@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rede.Language: Feature Map</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>Rede.Language: Feature Map</h1>
+  <p>What the Rede language has, what is planned, and what <code>rede-lang</code> does with it.</p>
+  <p class="small">Current as of 2026-12-24: language 0.1, tool 0.1.0, IR version 1. A feature whose name is a link has a page. The others don't have one yet.</p>
+</header>
+
+<section id="overview">
+  <h2>How the features fit together</h2>
+  <p>An <b>L</b> feature is a part of the Rede language. A <b>T</b> feature is something the tool does for every program, whatever it contains.</p>
+  <figure class="scroll">
+    <svg viewBox="0 0 920 236" role="img" aria-labelledby="fit-title">
+      <title id="fit-title">Rede source and capability declarations go through lexing, parsing and binding to become the IR and diagnostics, which the command line and the server give to other tools</title>
+      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0 10 5 0 10z"/></marker></defs>
+      <rect class="outside" x="10" y="54" width="140" height="48" rx="8"/><text class="mid" x="80" y="83">Rede source</text>
+      <rect class="outside" x="10" y="122" width="140" height="48" rx="8"/><text class="mid" x="80" y="143">Capability</text><text class="mid" x="80" y="160">declarations</text>
+      <rect class="frame" x="190" y="20" width="520" height="176" rx="12"/>
+      <text class="title" x="206" y="44">T001 Analysis</text>
+      <rect class="eval" x="208" y="80" width="130" height="64" rx="8"/><text class="mid title" x="273" y="107">Lexing</text><text class="mid dim" x="273" y="126">characters to words</text>
+      <rect class="eval" x="385" y="80" width="130" height="64" rx="8"/><text class="mid title" x="450" y="107">Parsing</text><text class="mid dim" x="450" y="126">words to structure</text>
+      <rect class="eval" x="562" y="80" width="130" height="64" rx="8"/><text class="mid title" x="627" y="107">Binding</text><text class="mid dim" x="627" y="126">structure to meaning</text>
+      <text class="mid dim" x="450" y="176">each L feature adds something to these stages</text>
+      <rect class="box" x="770" y="54" width="140" height="48" rx="8"/><text class="mid" x="840" y="83">T002 The IR</text>
+      <rect class="box" x="770" y="122" width="140" height="48" rx="8"/><text class="mid" x="840" y="151">Diagnostics</text>
+      <path class="line" marker-end="url(#a)" d="M150 78C180 78 178 104 206 104"/><path class="line" marker-end="url(#a)" d="M150 146C180 146 178 120 206 120"/>
+      <path class="line" marker-end="url(#a)" d="M338 112H383"/><path class="line" marker-end="url(#a)" d="M515 112H560"/>
+      <path class="line" marker-end="url(#a)" d="M692 104C740 104 730 78 768 78"/><path class="line" marker-end="url(#a)" d="M692 120C740 120 730 146 768 146"/>
+      <text class="mid" x="460" y="224">T003 Command line and T004 Server: how other tools ask for all of this</text>
+    </svg>
+    <figcaption>Capabilities go through the same stages as the program that uses them.</figcaption>
+  </figure>
+</section>
+
+<section id="language-features">
+  <h2>Language features</h2>
+  <p>The rules say exactly what is allowed (<code>G</code>, in the <a href="../Language/Grammar.md">Grammar</a>) and what happens when a program runs (<code>S</code>, in the <a href="../Language/Semantics.md">Semantics</a>). Every rule belongs to one feature here.</p>
+  <div class="scroll"><table>
+    <tr><th>ID</th><th>Feature</th><th>Stage</th><th>Summary</th><th>Rules</th></tr>
+    <tr id="L001"><td class="id">L001</td><td>Contexts and records</td><td><span class="chip yes">implemented</span></td><td>The data a program is made of: descriptions that name types, data names, defaults, and the primary value.</td><td><a href="../Language/Grammar.md#g-data-1">G-DATA-1</a>, <a href="../Language/Grammar.md#g-data-2">G-DATA-2</a>, <a href="../Language/Grammar.md#g-data-3">G-DATA-3</a>, <a href="../Language/Grammar.md#g-data-4">G-DATA-4</a>, <a href="../Language/Semantics.md#s-model-1">S-MODEL-1</a>, <a href="../Language/Semantics.md#s-state-1">S-STATE-1</a></td></tr>
+    <tr id="L002"><td class="id">L002</td><td>Operations and <code>when initialized</code></td><td><span class="chip yes">implemented</span></td><td>Declaring an operation: what it requires, when it occurs, and its logic. An operation must have an evaluation condition. Running at startup is the only qualification so far.</td><td><a href="../Language/Grammar.md#g-op-1">G-OP-1</a>, <a href="../Language/Grammar.md#g-op-2">G-OP-2</a>, <a href="../Language/Grammar.md#g-op-3">G-OP-3</a>, <a href="../Language/Semantics.md#s-init-1">S-INIT-1</a></td></tr>
+    <tr id="L003"><td class="id">L003</td><td><a href="L003_Evaluate.html">Evaluate, literals and <code>as</code></a></td><td><span class="chip yes">implemented</span></td><td>What an operation's logic can do: turn a string into a context and evaluate it, so that other operations occur.</td><td><a href="../Language/Grammar.md#g-eval-1">G-EVAL-1</a>, <a href="../Language/Grammar.md#g-val-1">G-VAL-1</a>, <a href="../Language/Grammar.md#g-val-2">G-VAL-2</a>, <a href="../Language/Grammar.md#g-lex-4">G-LEX-4</a>, <a href="../Language/Semantics.md#s-eval-1">S-EVAL-1</a>, <a href="../Language/Semantics.md#s-as-1">S-AS-1</a>, <a href="../Language/Semantics.md#s-conc-1">S-CONC-1</a>, <a href="../Language/Semantics.md#s-term-1">S-TERM-1</a></td></tr>
+    <tr id="L004"><td class="id">L004</td><td>Capabilities and external operations</td><td><span class="chip yes">implemented</span></td><td>Contexts and operations that come from outside the program, declared in Rede and performed by a binding on each target.</td><td><a href="../Language/Semantics.md#s-cap-1">S-CAP-1</a>, <a href="../Language/Semantics.md#s-err-1">S-ERR-1</a></td></tr>
+    <tr id="L005"><td class="id">L005</td><td>Operation ordering</td><td><span class="chip part">planned</span></td><td>Saying that an operation occurs <code>before</code> or <code>after</code> another. Without it, order is unspecified.</td><td><a href="../Language/Semantics.md#s-ord-1">S-ORD-1</a></td></tr>
+    <tr id="L006"><td class="id">L006</td><td>Words, names and comments</td><td><span class="chip yes">implemented</span></td><td>The text of a document: words, keywords, numbers, names of several words, comments, and how declarations follow each other.</td><td><a href="../Language/Grammar.md#g-lex-1">G-LEX-1</a>, <a href="../Language/Grammar.md#g-lex-2">G-LEX-2</a>, <a href="../Language/Grammar.md#g-lex-3">G-LEX-3</a>, <a href="../Language/Grammar.md#g-prog-1">G-PROG-1</a>, <a href="../Language/Grammar.md#g-name-1">G-NAME-1</a></td></tr>
+    <tr id="L007"><td class="id">L007</td><td>Evaluating several contexts together</td><td><span class="chip yes">implemented</span></td><td><code>evaluate &lt;a, b&gt;</code>, for operations that require more than one context. Rede.Compiler and Rede.Net need to add support before it can run.</td><td><a href="../Language/Grammar.md#g-val-3">G-VAL-3</a>, <a href="../Language/Semantics.md#s-eval-2">S-EVAL-2</a></td></tr>
+    <tr id="L008"><td class="id">L008</td><td>Number literals in statements</td><td><span class="chip part">planned</span></td><td><code>evaluate 7 as Score</code>. The likely next step.</td><td>none yet</td></tr>
+    <tr id="L009"><td class="id">L009</td><td>Starting with contexts</td><td><span class="chip part">planned</span></td><td>Contexts supplied when the application starts, for <code>when initialized</code> operations that require them.</td><td>none yet</td></tr>
+    <tr id="L010"><td class="id">L010</td><td>Conditions on contexts</td><td><span class="chip part">planned</span></td><td><code>when number % 2 = 0</code>: operations that occur only for some values of the contexts they require.</td><td>none yet</td></tr>
+    <tr id="L011"><td class="id">L011</td><td>Same name in two capabilities</td><td><span class="chip part">planned</span></td><td>Using two capabilities that happen to declare the same name, through an alias for each.</td><td>none yet</td></tr>
+    <tr id="L012"><td class="id">L012</td><td>A capability's language version</td><td><span class="chip part">planned</span></td><td>Checking each capability by the version of Rede it was written for.</td><td>none yet</td></tr>
+  </table></div>
+</section>
+
+<section id="plans">
+  <h2>Plans</h2>
+  <p>The direction for each planned feature. Its syntax and rules are settled when its design starts.</p>
+
+  <h3>L005 · Operation ordering</h3>
+  <p>An operation can say that it occurs before or after another, by name, or before or after all others. This follows <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-3-evaluating-with-operations/3.2-expanding-on-when">book 3.2</a>. The IR and the compiler already have a place for it. The checker will report orders that contradict each other. Where nothing is stated, the order stays unspecified but repeatable. The compiler is the likely place to choose it, so that Reder can show it.</p>
+
+  <h3>L008 · Number literals in statements</h3>
+  <p>A whole number, with an optional <code>-</code>, becomes a value like a string is today. Contexts that hold an <code>Int</code> can already be declared, but nothing can create one. The IR and the compiler already support it, so the work is in the grammar and the checker.</p>
+
+  <h3>L009 · Starting with contexts</h3>
+  <p>Like the startup arguments of other applications. Contexts are defined for a project in Reder, which has the runtime start the application with them. A <code>when initialized</code> operation that requires contexts occurs only if the application was started with them. For example, one that requires a <code>Production</code> context occurs only in production. One that requires nothing always occurs. Until then, requiring a context at startup is an error (<code>RL2013</code>).</p>
+  <p class="small">To settle: how the values are passed to the runtime, including secrets, and how they are checked against the program's contexts.</p>
+
+  <h3>L010 · Conditions on contexts</h3>
+  <p>A <code>when</code> can test the contexts an operation requires, so several operations can respond to the same context in different cases. It needs field access, operators and number literals (L008) first.</p>
+
+  <h3>L011 · Same name in two capabilities</h3>
+  <p>All names in a program share one set today, so two capabilities that both declare <code>Message</code> can't be used together (<code>RL2001</code>), and neither author can fix that. Instead, each capability will keep its own names:</p>
+  <ul>
+    <li>A name that only one capability declares is used as it is now.</li>
+    <li>When several declare it, the program gives a capability an alias and names the one it means through that. Only an ambiguous use is an error, not the declarations.</li>
+    <li>Inside a capability, its own names come first.</li>
+  </ul>
+  <p class="small">To settle: the syntax for an alias, and whether the program's own names win over a capability's or must differ. The IR already keeps the two apart (T007) and has a place for the alias.</p>
+
+  <h3>L012 · A capability's language version</h3>
+  <p>A capability's file states a <code>languageVersion</code>, which is read and then ignored. That is harmless while 0.1 is the only version. Before 0.2, each capability should be checked by its own version's rules, so that a newer program can use an older capability. One that needs a version the tool doesn't have should be an error that says so. The server needs a field for it too, because Reder sends capabilities there.</p>
+</section>
+
+<section id="later">
+  <h2>Later</h2>
+  <p>Expected from the book, without a design. Each gets an ID when its design starts, and large ones will be split.</p>
+  <div class="scroll"><table>
+    <tr><th>Area</th><th>What it adds</th><th>Book</th></tr>
+    <tr><td>Values inside an operation</td><td>Naming a value with <code>is</code>, reading a context's data, mapping with <code>to</code>, arithmetic, and text with values in it</td><td>3.2</td></tr>
+    <tr><td>Changing state</td><td>Changing a context, how long one lives, and what a binding may do to it. Console input decides this: a binding would create a context or change one it was given, and the runtime would evaluate the result.</td><td>3.2, 4</td></tr>
+    <tr><td>Other ways to evaluate</td><td><code>\evaluate</code>, which doesn't wait, and <code>or</code> and <code>and</code>, which depend on whether anything occurred</td><td>3.2</td></tr>
+    <tr><td>Qualification values</td><td><code>where</code>, which works out a value while deciding whether an operation occurs</td><td>3.2</td></tr>
+    <tr><td>Operation hierarchies</td><td>Operations that share a parent's contexts and conditions, and <code>default</code></td><td>3.3</td></tr>
+    <tr><td>Behaviors</td><td>Operations that apply while something is active, and reactions to change with <code>whenever</code></td><td>4</td></tr>
+    <tr><td>Compositions and operables</td><td>Groups of contexts as values and declared types. L007 is the first small part.</td><td>5</td></tr>
+    <tr><td>Contracts and context identifiers</td><td>Abstracting over contexts, and telling instances apart</td><td>6</td></tr>
+  </table></div>
+</section>
+
+<section id="tool-features">
+  <h2>Tool features</h2>
+  <div class="scroll"><table>
+    <tr><th>ID</th><th>Feature</th><th>Stage</th><th>Summary</th></tr>
+    <tr id="T001"><td class="id">T001</td><td>Analysis and diagnostics</td><td><span class="chip yes">implemented</span></td><td>Runs every stage over the whole program. Bad source never crashes it: each problem has a stable <code>RL</code> code, a message and a place, and there is always a program to show, even if partial.</td></tr>
+    <tr id="T002"><td class="id">T002</td><td>The IR</td><td><span class="chip yes">implemented</span></td><td>The analyzed program as JSON, with its own version: declarations, types, defaults, places in source, and what depends on what.</td></tr>
+    <tr id="T003"><td class="id">T003</td><td>Command line</td><td><span class="chip yes">implemented</span></td><td><code>rede-lang</code> <code>check</code>, <code>analyze</code> and <code>version</code>, with exit codes that scripts can rely on.</td></tr>
+    <tr id="T004"><td class="id">T004</td><td>Server</td><td><span class="chip yes">implemented</span></td><td><code>rede-lang server --stdio</code>, which Reder keeps open to check unsaved text as it is edited.</td></tr>
+    <tr id="T005"><td class="id">T005</td><td>Project and capability inputs</td><td><span class="chip yes">implemented</span></td><td>The local project and capability files that the command line reads when no host provides them.</td></tr>
+    <tr id="T006"><td class="id">T006</td><td>Versions, packaging and installation</td><td><span class="chip yes">implemented</span></td><td>Independent versions for the tool, language, IR and protocol, and side-by-side installs from a release index.</td></tr>
+    <tr id="T007"><td class="id">T007</td><td>Origins and symbol ids</td><td><span class="chip yes">implemented</span></td><td>Every declaration has an id that says where it came from. The application's origin is <code>$app</code>, and no capability id may begin with <code>$</code>, so a capability can be called anything else, even <code>app</code>.</td></tr>
+  </table></div>
+</section>
+
+<section id="conventions">
+  <h2>Conventions</h2>
+  <ul>
+    <li><b>L IDs are shared</b> with <a href="https://github.com/rede-org/rede-compiler">Rede.Compiler</a> and assigned here. The same ID is the same part of the language in both. IDs are never reused, and their order means nothing.</li>
+    <li><b>Stages:</b> In design, Planned, Implemented and Replaced. Implemented means that this project's part is done.</li>
+    <li><b>A page starts as a plan and becomes the record.</b> Once built, it describes what exists and is updated when that changes.</li>
+    <li><b>Every page has the same parts:</b> Summary, Behaviour, Language rules, How it works, and Record. A page that grows too long is split into two features.</li>
+    <li><b>Each fact has one home.</b> The rules define the language. Pages explain it and say how it is built.</li>
+    <li><b>Links are tested.</b> A rule without a feature, a feature that doesn't exist, or a broken link fails the build's tests.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

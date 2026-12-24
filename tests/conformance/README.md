@@ -1,6 +1,6 @@
 # Conformance tests
 
-Each directory here is one **conformance case**: a small Rede project together with the exact output `rede-lang analyze` must produce for it. These cases are the executable form of the language documents in [`docs/language/`](../../docs/language/). When the Glossary or Grammar Rulebook defines something, a case here shows it working.
+Each directory here is one **conformance case**: a small Rede project together with the exact output `rede-lang analyze` must produce for it. These cases are the executable form of the language documents in [`.dev/Language/`](../../.dev/Language/README.md). When the Glossary or Grammar Rulebook defines something, a case here shows it working.
 
 `ConformanceTests` (in `tests/Rede.Language.Cli.Tests`) runs every case as part of `dotnet test`.
 

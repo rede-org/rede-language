@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L003: Evaluate, literals and as (implemented)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L003 · Evaluate, literals and <code>as</code></h1>
+  <p>Stage: <b>implemented</b>, for language 0.1 and IR version 1.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L001">L001 · Contexts and records</a> and <a href="FeatureMap.html#L002">L002 · Operations and <code>when initialized</code></a>. Extended by <a href="FeatureMap.html#L007">L007 · Evaluating several contexts together</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>This is what an operation's logic can do today. It takes a piece of text, treats it as a context with <code>as</code>, and evaluates that context with <code>evaluate</code>. Every operation that requires such a context then occurs.</p>
+  <p>That is how one operation causes others in Rede. Nothing is called by name: the code says what is now the case, and the operations that care about it respond.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <p>Hello world uses the whole feature in one statement:</p>
+<pre><code>Output Hello World ::
+    operation when initialized?
+        evaluate "Hello World!" as Console Message.</code></pre>
+  <ul>
+    <li><b>The literal</b>, <code>"Hello World!"</code>, is a <code>String</code>. It stays on one line, and <code>\"</code>, <code>\\</code>, <code>\n</code> and <code>\t</code> stand for a quote, a backslash, a new line and a tab.</li>
+    <li><b><code>as Console Message</code></b> makes a new <code>Console Message</code> whose primary value is that text. Any other data it has starts at its default.</li>
+    <li><b><code>evaluate</code></b> makes every operation that requires a <code>Console Message</code> occur, and waits for all of them. If there are none, nothing happens, and that isn't an error.</li>
+  </ul>
+  <p>An operation's logic is a list of these statements, separated by commas. They run in the order written, each one finishing before the next begins.</p>
+
+  <h3>What is reported</h3>
+  <div class="scroll"><table>
+    <tr><th>Written</th><th>Code</th><th>Why</th></tr>
+    <tr><td><code>evaluate "Hello"</code></td><td class="tight"><code>RL2012</code></td><td>Text alone isn't a context. The message suggests <code>as</code>.</td></tr>
+    <tr><td><code>"Hello" as Console message</code></td><td class="tight"><code>RL2008</code></td><td>No such name. Capital letters count.</td></tr>
+    <tr><td><code>"Hello" as Point</code></td><td class="tight"><code>RL2009</code></td><td><code>Point</code> is a record. An operation's name is refused the same way.</td></tr>
+    <tr><td><code>"Hello" as Started</code></td><td class="tight"><code>RL2010</code></td><td><code>Started</code> holds no data, so there is nowhere to put the text.</td></tr>
+    <tr><td><code>"Hello" as Count</code></td><td class="tight"><code>RL2011</code></td><td><code>Count</code>'s primary value is an <code>Int</code>.</td></tr>
+    <tr><td><code>evaluate 7 as Count</code></td><td class="tight"><code>RL1009</code></td><td>Number literals aren't accepted here yet (<a href="FeatureMap.html#L008">L008</a>).</td></tr>
+    <tr><td><code>"Hello \(name)"</code></td><td class="tight"><code>RL0006</code></td><td>Putting values into text isn't supported yet.</td></tr>
+  </table></div>
+  <p>A missing part is a syntax error: the statement (<code>RL1008</code>), the value (<code>RL1009</code>), or the name after <code>as</code> (<code>RL1010</code>). So is text that isn't closed (<code>RL0002</code>) or has an unknown escape (<code>RL0003</code>). One mistake is normally one error. The exception is text that isn't closed: it takes the statement's <code>.</code> with it, so that is reported as missing too (<code>RL1001</code>).</p>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it settles</th></tr>
+    <tr><td class="id"><a href="../Language/Grammar.md#g-lex-4">G-LEX-4</a></td><td>How text is written</td></tr>
+    <tr><td class="id"><a href="../Language/Grammar.md#g-val-1">G-VAL-1</a></td><td>What counts as a value</td></tr>
+    <tr><td class="id"><a href="../Language/Grammar.md#g-val-2">G-VAL-2</a></td><td>What <code>as</code> accepts</td></tr>
+    <tr><td class="id"><a href="../Language/Grammar.md#g-eval-1">G-EVAL-1</a></td><td>What can be evaluated</td></tr>
+    <tr><td class="id"><a href="../Language/Semantics.md#s-as-1">S-AS-1</a></td><td>What <code>as</code> creates</td></tr>
+    <tr><td class="id"><a href="../Language/Semantics.md#s-eval-1">S-EVAL-1</a></td><td>Which operations occur, and that they are waited for</td></tr>
+    <tr><td class="id"><a href="../Language/Semantics.md#s-conc-1">S-CONC-1</a></td><td>That only one operation runs at a time</td></tr>
+    <tr><td class="id"><a href="../Language/Semantics.md#s-term-1">S-TERM-1</a></td><td>What happens when operations keep causing each other</td></tr>
+  </table></div>
+  <p>When several operations occur for one <code>evaluate</code>, their order is unspecified (<a href="../Language/Semantics.md#s-ord-1">S-ORD-1</a>).</p>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p>The checker doesn't run anything. It works out what each statement means and records it in the IR, and the compiler and runtime do the rest.</p>
+  <figure class="scroll">
+    <svg viewBox="0 0 900 262" role="img" aria-labelledby="ir-title">
+      <title id="ir-title">The parts of the statement evaluate "Hello World!" as Console Message, and the IR node that each becomes</title>
+      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0 10 5 0 10z"/></marker></defs>
+      <text class="title" x="20" y="24">Source</text><text class="title" x="500" y="24">IR</text>
+      <rect class="eval" x="20" y="42" width="330" height="48" rx="8"/><text class="mono" x="36" y="71">evaluate</text>
+      <rect class="as" x="20" y="116" width="330" height="48" rx="8"/><text class="mono" x="36" y="145">as Console Message</text>
+      <rect class="push" x="20" y="190" width="330" height="48" rx="8"/><text class="mono" x="36" y="219">"Hello World!"</text>
+      <rect class="eval" x="500" y="42" width="380" height="48" rx="8"/><text class="mono" x="516" y="71">evaluate</text>
+      <rect class="as" x="500" y="116" width="380" height="48" rx="8"/><text class="mono" x="516" y="145">as rede.console:Console Message</text>
+      <rect class="push" x="500" y="190" width="380" height="48" rx="8"/><text class="mono" x="516" y="219">literal String "Hello World!"</text>
+      <path class="line" marker-end="url(#a)" d="M350 66H498"/><path class="line" marker-end="url(#a)" d="M350 140H498"/><path class="line" marker-end="url(#a)" d="M350 214H498"/>
+      <text class="mid dim" x="424" y="58">is a context?</text><text class="mid dim" x="424" y="132">find the name</text><text class="mid dim" x="424" y="206">decode the text</text>
+      <path class="line" d="M690 90V116M690 164V190"/><text class="dim" x="700" y="108">target</text><text class="dim" x="700" y="182">value</text>
+    </svg>
+    <figcaption>Each part of the statement becomes one node, checked on the way.</figcaption>
+  </figure>
+  <ol>
+    <li><b>Lexing</b> turns the text between quotes into one token that holds both what was written and what it means, with escapes decoded.</li>
+    <li><b>Parsing</b> builds the statement. Where a part is missing, it puts an empty placeholder there and carries on, so one mistake doesn't hide the rest of the file.</li>
+    <li><b>Binding</b> starts from the value. It gives the text its type, finds the context that <code>as</code> names among every declaration in the program and its capabilities, and compares the text's type with the context's primary value. Last, it checks that what is evaluated is a context.</li>
+  </ol>
+  <p>A part that fails gets an <i>error type</i>, which is accepted everywhere. That keeps a wrong name or type from causing further messages. The program is then marked incomplete, and the compiler refuses it.</p>
+  <p>The operation also lists the context among the things it <i>depends on</i>, so that tools know what to recompile when the context changes. The IR doesn't list which operations an <code>evaluate</code> will cause. That is the runtime's choice, made from what each operation requires.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>Reading text and its escapes</td><td><code>LexString</code> in <code>Lexing/Lexer.cs</code></td></tr>
+    <tr><td>Building statements and values</td><td><code>ParseStatement</code> and <code>ParseExpression</code> in <code>Syntax/Parser.cs</code></td></tr>
+    <tr><td>Checking them</td><td><code>BindEvaluate</code>, <code>BindExpression</code> and <code>BindAs</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>What they become</td><td><code>IrEvaluate</code>, <code>IrLiteral</code> and <code>IrAs</code> in <code>Ir/IrNodes.cs</code></td></tr>
+  </table></div>
+
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance cases:</b> <code>hello-world</code> for the result, <code>operation-errors</code> and <code>operation-syntax-errors</code> for the mistakes above.</li>
+    <li><b>Unit tests:</b> <code>OperationBindingTests</code> for meaning, <code>ParserTests</code> for structure, and <code>TextAndLexingTests</code> for text and escapes.</li>
+  </ul>
+
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>Only text can be a value.</b> A context whose primary value is an <code>Int</code> or a record can be declared, but nothing can create one.</li>
+    <li><b><code>as</code> sets only the primary value.</b> Other data can't be given values yet.</li>
+    <li><b>A context can't be kept.</b> It exists for the statement that evaluates it, and can't be named or used again.</li>
+  </ul>
+
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>An <code>evaluate</code> that nothing responds to is valid.</b> A program shouldn't break because an operation was removed or a capability has nothing to do.</li>
+    <li><b>Names must match exactly.</b> Guessing at a near match would hide mistakes.</li>
+    <li><b>The error message for a plain value suggests <code>as</code></b>, since leaving it out is the most likely mistake.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

@@ -10,7 +10,7 @@ namespace Rede.Language.Ir;
 // Procedural code exists only inside operation bodies. Every name is resolved to a symbol id and every
 // expression has a type, so consumers never repeat analysis. Serialized via Export/ContractMapper.
 //
-// PROVISIONAL: the concepts are settled, the details will follow docs/language/grammar.md.
+// PROVISIONAL: the concepts are settled, the details will follow .dev/Language/Grammar.md.
 
 /// <summary>Where a declaration or document came from.</summary>
 public readonly record struct IrOrigin

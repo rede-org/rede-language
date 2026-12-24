@@ -80,7 +80,7 @@ public class ConformanceTests
             root.TryGetProperty("description", out var description) ? description.GetString() ?? "" : "");
     }
 
-    private static string FindRepositoryRoot()
+    internal static string FindRepositoryRoot()
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
         {

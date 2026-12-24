@@ -23,7 +23,7 @@ internal sealed record BoundDeclarations(
 
 /// <summary>
 /// Turns syntax into IR for the whole program at once: application code and capability declarations refer
-/// to each other's names, in any order. Rule IDs refer to docs/language/grammar.md.
+/// to each other's names, in any order. Rule IDs refer to .dev/Language/Grammar.md.
 /// </summary>
 /// <remarks>
 /// Passes:

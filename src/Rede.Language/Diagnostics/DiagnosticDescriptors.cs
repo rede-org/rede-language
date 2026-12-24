@@ -2,7 +2,7 @@ namespace Rede.Language.Diagnostics;
 
 /// <summary>
 /// Every diagnostic the analyzer can report. Once a version is released, codes are a public contract:
-/// never reuse or renumber one. Each code names the grammar rule (docs/language/grammar.md) it enforces.
+/// never reuse or renumber one. Each code names the grammar rule (.dev/Language/Grammar.md) it enforces.
 /// Ranges: RL0xxx lexical, RL1xxx syntax, RL2xxx semantics, RL3xxx capabilities, RL9xxx options.
 /// </summary>
 public static class DiagnosticDescriptors

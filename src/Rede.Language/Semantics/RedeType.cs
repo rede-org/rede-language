@@ -3,7 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace Rede.Language.Semantics;
 
 /// <summary>
-/// A Rede type, compared by name. Built-in types are listed in docs/language/glossary.md ("Built-in types");
+/// A Rede type, compared by name. Built-in types are listed in .dev/Language/Glossary.md ("Built-in types");
 /// declared contexts and records are named by their symbol id (e.g. <c>$app:Position</c>).
 /// <see cref="Error"/> marks something that failed analysis and is compatible with everything,
 /// so one error does not cascade into many.

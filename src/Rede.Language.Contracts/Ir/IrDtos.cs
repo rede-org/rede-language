@@ -12,7 +12,7 @@ namespace Rede.Language.Contracts.Ir;
 // per-target bindings implement them.
 //
 // PROVISIONAL: the concepts are settled, the details are not. Fields and node kinds will be finalized
-// from docs/language/grammar.md. Bump ContractVersions.Ir on breaking changes.
+// from .dev/Language/Grammar.md. Bump ContractVersions.Ir on breaking changes.
 //
 // Symbol ids are "<origin>:<name>", where origin is "$app" (the application) or a capability id, which never
 // begins with '$' (e.g. "rede.console:Text Output"). A capability id may contain ':'; a name never does.

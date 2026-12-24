@@ -4,7 +4,7 @@ using Rede.Language.Text;
 
 namespace Rede.Language.Lexing;
 
-// Every token kind corresponds to an entry in docs/language/glossary.md (rule IDs in grammar.md).
+// Every token kind corresponds to an entry in .dev/Language/Glossary.md (rule IDs in Grammar.md).
 public enum TokenKind
 {
     /// <summary>An unexpected character (already diagnosed, RL0001).</summary>

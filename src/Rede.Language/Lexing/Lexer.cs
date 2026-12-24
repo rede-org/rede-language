@@ -6,7 +6,7 @@ using Rede.Language.Text;
 namespace Rede.Language.Lexing;
 
 /// <summary>
-/// Turns source text into tokens, following docs/language/glossary.md and the G-LEX rules in grammar.md.
+/// Turns source text into tokens, following .dev/Language/Glossary.md and the G-LEX rules in Grammar.md.
 /// Whitespace, line breaks and comments (G-LEX-1) become trivia on the tokens, so concatenating every
 /// token's full text reproduces the source exactly.
 /// </summary>

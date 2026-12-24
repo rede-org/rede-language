@@ -1,0 +1,532 @@
+# Rede Grammar Rulebook
+
+The structure of every valid Rede code unit, and what each structure means. Words and symbols used here are defined in the [Glossary](Glossary.md).
+
+## Notation
+
+Rules use a compact EBNF:
+
+| Notation | Meaning |
+|---|---|
+| `rule-name = … ;` | Defines a rule |
+| `"word"` | Literal text: a keyword or symbol from the Glossary |
+| `rule-name` | Another rule |
+| `a , b` | `a` followed by `b` |
+| `a \| b` | `a` or `b` |
+| `[ a ]` | Optional `a` |
+| `{ a }` | Zero or more `a` |
+| `( a )` | Grouping |
+| `? text ?` | A set of characters described in words |
+| `WORD`, `NUMBER`, … | Token classes defined by the G-LEX rules and the Glossary |
+
+Whitespace and comments ([G-LEX-1](#g-lex-1)) may appear between any two tokens unless a rule says otherwise. They separate tokens but are not part of any production.
+
+## Rule format
+
+One section per rule. The heading is the rule's **ID** and name. IDs are `G-<AREA>-<n>` and are never reused.
+
+| Field | Meaning |
+|---|---|
+| **Syntax** | The EBNF production(s) |
+| **Meaning** | What a construct of this shape declares or denotes, and how it relates to contexts and operations. Run-time behaviour belongs in Semantics. |
+| **Semantics** | The [Execution Semantics](Semantics.md) rules that govern what it does at run time, by ID (none for purely declarative constructs) |
+| **Constraints** | Rules a syntactically valid construct must also satisfy (checked by the analyzer); each becomes a diagnostic |
+| **Valid examples** | Code that must be accepted |
+| **Invalid examples** | Code that must be rejected, with the reason |
+| **Produces** | What it contributes to the analyzed program (IR); assigned when implemented |
+| **Feature** | The feature it belongs to in the [feature map](../Features/FeatureMap.html) |
+| **Since** | Language version that introduced it |
+| **Status** | `Draft`, `Specified` or `Implemented` |
+| **Conformance** | Conformance case(s) covering it, under `tests/conformance/` |
+
+Group rules by area: lexical structure first, then top-down: program structure, names, declarations (contexts and records, operations, behaviors, compositions, capability aliasing), conditions ("when"), ordering, procedural statements, expressions.
+
+---
+
+## Lexical structure
+
+### G-LEX-1
+
+**Comment**
+
+- **Syntax:**
+  ```ebnf
+  comment           = "`" , { comment-character } , "`" ;
+  comment-character = ? any character except "`" ? ;
+  ```
+- **Meaning:** A comment is text for readers. It may appear wherever whitespace may (before, after or between any two tokens, inside a description, or in an otherwise empty document) and may span any number of lines. It has no effect on what the program means or does, but it is kept in the syntax tree, so tools such as Reder preserve it when editing a program.
+- **Semantics:** none
+- **Constraints:**
+  - A comment must be closed. An unclosed comment is an error (**RL0005**, reported at its opening backtick) and extends to the end of the document.
+  - A comment can't contain a backtick: the first backtick after the opening one always closes it. Comments therefore don't nest, and there is no escape sequence.
+  - A comment separates tokens: `` a`note`b `` is the two words `a` and `b`.
+  - A backtick inside a string literal ([G-LEX-4](#g-lex-4)) is part of the string, not a comment.
+  - A byte-order mark (U+FEFF) that begins a document is ignored, like whitespace. Anywhere else it is an unexpected character (**RL0001**).
+- **Valid examples:**
+  ```rede
+  `A comment on its own line.`
+
+  `A comment
+   that spans lines.`
+
+  ``
+  ```
+  The last line is an empty comment.
+- **Invalid examples:**
+  - `` `Never closed `` (no closing backtick): RL0005, and everything to the end of the document becomes part of the comment.
+  - `// Not a comment`: `/` is not a Rede symbol (RL0001).
+- **Produces:** nothing in the IR; `SyntaxTriviaKind.Comment` trivia in the syntax tree
+- **Feature:** [L006](../Features/FeatureMap.html#L006)
+- **Since:** 0.1
+- **Status:** Implemented
+- **Conformance:** `comments`, `unterminated-comment`
+
+### G-LEX-2
+
+**Words and keywords**
+
+- **Syntax:**
+  ```ebnf
+  WORD         = word-start , { word-part } ;
+  word-start   = ? a letter ? | "_" ;
+  word-part    = ? a letter or digit ? | "_" ;
+  ```
+- **Meaning:** Words are the building blocks of names and data names. A word that spells a [keyword](Glossary.md#keywords) is that keyword instead. Keywords are lowercase and case-sensitive, so `Context` is an ordinary word.
+- **Semantics:** none
+- **Constraints:** none beyond the syntax. Any other character outside a description or comment is an error (**RL0001**).
+- **Valid examples:** `Position`, `x`, `_count2`, `Größe`
+- **Invalid examples:** `#tag` (`#` is not a Rede character: RL0001)
+- **Produces:** `TokenKind.Word`, or a keyword token
+- **Feature:** [L006](../Features/FeatureMap.html#L006)
+- **Since:** 0.1
+- **Status:** Implemented
+- **Conformance:** `context-declarations`
+
+### G-LEX-3
+
+**Numbers and periods**
+
+- **Syntax:**
+  ```ebnf
+  NUMBER = digit , { digit } , [ "." , digit , { digit } ] ;
+  digit  = ? "0" to "9" ? ;
+  ```
+- **Meaning:** A number written directly in source. A period is part of a number only when it stands directly between two digits; every other period is the declaration terminator (outside descriptions, where periods are prose). The minus sign is not part of a number (see [G-DATA-4](#g-data-4)).
+- **Semantics:** none
+- **Constraints:** A number too large to represent is an error (**RL0004**).
+- **Valid examples:** `1`, `42`, `2.5`. In `x[1].` the period after `]` ends the declaration.
+- **Invalid examples:** none at the lexical level; `1.` is the number `1` followed by a period.
+- **Produces:** `TokenKind.Number`
+- **Feature:** [L006](../Features/FeatureMap.html#L006)
+- **Since:** 0.1
+- **Status:** Implemented
+- **Conformance:** `context-declarations`, `declaration-errors`
+
+### G-LEX-4
+
+**String literals**
+
+- **Syntax:**
+  ```ebnf
+  STRING         = '"' , { string-character | escape } , '"' ;
+  string-character = ? any character except '"', '\' and a line break ? ;
+  escape         = '\' , ( '"' | '\' | "n" | "t" ) ;
+  ```
+- **Meaning:** A `String` value written in source. Escapes stand for a double quote, a backslash, a new line and a tab.
+- **Semantics:** none
+- **Constraints:**
+  - A string must close on the same line (**RL0002**); an unclosed string ends at the line break.
+  - Any other escape is an error (**RL0003**). `\(` (string interpolation, used in the book) is reserved and reported as not supported yet (**RL0006**).
+- **Valid examples:** `"Hello World!"`, `""`, `"say \"hi\""`, `"line one\nline two"`
+- **Invalid examples:** `"Hello` (unclosed: RL0002), `"\q"` (RL0003), `"Hello \(name)"` (RL0006, for now)
+- **Produces:** `TokenKind.String`, whose value is the decoded text
+- **Feature:** [L003](../Features/FeatureMap.html#L003)
+- **Since:** 0.1
+- **Status:** Implemented
+- **Conformance:** `hello-world`, `operation-syntax-errors`
+
+---
+
+## Program structure
+
+### G-PROG-1
+
+**Document**
+
+- **Syntax:**
+  ```ebnf
+  document         = { declaration } ;
+  declaration      = declaration-head , ( data-type-rest | operation-rest ) ;
+  declaration-head = name , "::" , [ description , ":" ] ;
+  ```
+- **Meaning:** A Rede document is a sequence of declarations, in any order. Every declaration starts the same way: a name, `::`, and optionally a description ending with `:`. Then a keyword says what is declared: `context` or `record` ([G-DATA-1](#g-data-1)) or `operation` ([G-OP-1](#g-op-1)). Declarations from every document of a program (and from the capabilities it includes) share one set of names, and may refer to each other regardless of order or document.
+- **No description:** when the first word after `::` is `context`, `record` or `operation`, the declaration has no description and no `:` (e.g. `Output Hello World :: operation …`, `Log Settings :: context.`). So a description can't begin with one of those words.
+- **Semantics:** none
+- **Constraints:** Anything that doesn't start a declaration is an error (**RL1002**); so is a word other than `context`, `record` or `operation` after the head (**RL1003**). Parsing resumes at the next declaration.
+- **Valid examples:**
+  ```rede
+  Point :: Int, Int : record x, y.
+  Position :: a Point : context at.
+  ```
+- **Invalid examples:** `. Point :: Int : record.` (the leading `.` doesn't start a declaration: RL1002)
+- **Produces:** the program's declarations
+- **Feature:** [L006](../Features/FeatureMap.html#L006)
+- **Since:** 0.1
+- **Status:** Implemented (behaviors, compositions and others will be added)
+- **Conformance:** `context-declarations`, `declaration-syntax-errors`
+
+---
+
+## Names
+
+### G-NAME-1
+
+**Names**
+
+- **Syntax:**
+  ```ebnf
+  name = WORD , { WORD } ;
+  ```
+- **Meaning:** A name identifies a declared thing (a context, record or operation), or a value within one (a data or parameter name). It is one or more words, separated by spaces, written **on one line**; a line break ends a name. Keywords can't be words of a name. A name is identified by its exact words, compared case-sensitively, so `Some Int`, `Some  Int` and `Some` + `Int` split by whitespace are the same name, while `some int` is not.
+- **Semantics:** none
+- **Constraints:**
+  - Declared names are unique across the whole program, including capabilities, and can't reuse a built-in type's name (**RL2001**). Contexts, records and operations share one set of names.
+  - Where a name refers to a declaration (e.g. after `as`), it must match a declared name exactly (**RL2008**).
+  - By convention every word of a name is capitalized, so names stand apart from lowercase prose. This isn't enforced.
+- **Valid examples:** `Position`, `Some Int`, `Plain Position`
+- **Invalid examples:**
+  ```rede
+  Some Int :: Int : context.
+  Some Int :: Int : record.
+  ```
+  The second declaration reuses the name (RL2001).
+- **Produces:** the declaration's symbol id, `<origin>:<name>` (e.g. `$app:Some Int`, where `$app` is the application)
+- **Feature:** [L006](../Features/FeatureMap.html#L006)
+- **Since:** 0.1
+- **Status:** Implemented
+- **Conformance:** `context-declarations`, `declaration-errors`
+
+---
+
+## Declarations
+
+### G-DATA-1
+
+**Context and record declaration**
+
+- **Syntax:**
+  ```ebnf
+  data-type-declaration = declaration-head , data-type-rest ;
+  data-type-rest        = ( "context" | "record" ) , [ data-names ] , "." ;
+  ```
+- **Meaning:** Declares a **context** or **record** type named `name`. The description (optional, see [G-PROG-1](#g-prog-1)) says, in prose, what the type holds; the type names it mentions are the types of its data ([G-DATA-2](#g-data-2)). The data names that follow name those values in order ([G-DATA-3](#g-data-3)). Contexts and records are written identically; `context` or `record` decides which it is. Declaring a type doesn't create an instance.
+- **Semantics:** [S-MODEL-1](Semantics.md#s-model-1) (contexts versus records), [S-STATE-1](Semantics.md#s-state-1) (default values)
+- **Constraints:** see G-DATA-2 to G-DATA-4. Syntax errors: a missing `::`, `:` or `.` (**RL1001**), a word other than `context`, `record` or `operation` after the `:` (**RL1003**). After an error, parsing resumes at the next declaration; a missing `.` never swallows the following declaration.
+- **Valid examples** (from *A General Introduction to Contextual Programming*, 2.1):
+  ```rede
+  `An adaptation of the built-in Int type.`
+  Some Int :: Int : context.
+
+  Position :: a 2D location represented by Int and Int : context x, y.
+  Position :: Int, Int : context x, y.     `the same, less descriptive`
+
+  Some Int :: Int : context itself[-1].
+  Position :: a 2D location represented by Int and Int : context x[-1], y[-1].
+  ```
+  (Each pair shows alternative forms of one declaration; a program would contain only one of each.)
+
+  `Log Settings :: context.` declares a context with no description and no data: a *flag*.
+- **Invalid examples:**
+  - `Position :: Int, Int : struct x, y.`: `struct` isn't `context`, `record` or `operation` (RL1003).
+  - `Position :: Int, Int : context x, y` followed by another declaration: missing `.` (RL1001).
+- **Produces:** `IrDataType` in the IR's `contexts` or `records`
+- **Feature:** [L001](../Features/FeatureMap.html#L001)
+- **Since:** 0.1
+- **Status:** Implemented
+- **Conformance:** `context-declarations`, `declaration-errors`, `declaration-syntax-errors`
+
+### G-DATA-2
+
+**Description and its types**
+
+- **Syntax:**
+  ```ebnf
+  description      = { description-part } ;
+  description-part = DESCRIPTION-WORD | DESCRIPTION-SYMBOL ;
+  DESCRIPTION-WORD   = ? a run of letters, digits and "_" ? ;
+  DESCRIPTION-SYMBOL = ? any other single character except ":" and "`" ? ;
+  ```
+  A description runs from the `::` to the first `:` after it, and may span lines.
+- **Meaning:** The description says in prose what the type holds. **Only type names are read from it**: every name of a built-in type, record or context that appears in it, in order, is a type of the declaration's data. A type name matches a run of consecutive description words, separated only by whitespace or comments (not punctuation), that equals the name's words exactly and case-sensitively. Scanning left to right, the longest name starting at each word wins (`Some Int` rather than `Int`). Everything else in a description is ignored, including punctuation, periods, commas, quotes and numbers.
+- **Semantics:** none
+- **Constraints:**
+  - A description can't contain `:`; the first one ends it. If a description contains `::`, its `:` is missing and the `::` begins the next declaration; the words just before the `::` on that line are that declaration's name (**RL1001** for the missing `:`).
+  - Every occurrence of a type name counts, so mention types only where they're meant. Lowercase prose ("some int") never matches a capitalized name (`Some Int`).
+  - A **context** can't be a type of another context or record: contexts can't be part of other contexts or records (**RL2003**, at the name in the description).
+  - A **record** can't contain itself, directly or through other records (**RL2007**).
+- **Valid examples:**
+  ```rede
+  Segment :: from one Point to another Point (approx. 2.5 units; not "some int") : context start, finish.
+  Tally :: a Some Count, a Count and an Int : record total, other, extra.
+  ```
+  `Segment`'s types are `Point`, `Point`. `Tally`'s types are `Some Count`, `Count`, `Int`.
+- **Invalid examples:**
+  - `Holder :: holds a Some Int : record value.` where `Some Int` is a context (RL2003).
+  - `Node :: a Node : record next.` (RL2007).
+- **Produces:** the types of the `IrDataType`'s fields; each field's `typeLocation`; the normalized `description` text
+- **Feature:** [L001](../Features/FeatureMap.html#L001)
+- **Since:** 0.1
+- **Status:** Implemented
+- **Conformance:** `context-declarations`, `declaration-errors`, `declaration-syntax-errors`
+
+### G-DATA-3
+
+**Data names**
+
+- **Syntax:**
+  ```ebnf
+  data-names = data-name , { "," , data-name } ;
+  data-name  = ( name | "itself" ) , [ stand-in ] ;
+  ```
+- **Meaning:** Data names name the data values of the type, corresponding **in order** to the types found in the description. `itself` names the type's **primary value**, the value it adapts. When names are omitted and the description has exactly one type, that type is the primary value (an adaptation of it). When names are omitted and there are no types, the declaration has no data.
+- **Semantics:** [S-STATE-1](Semantics.md#s-state-1)
+- **Constraints:**
+  - The number of data names equals the number of types; with no names there must be at most one type (**RL2002**).
+  - `itself` names at most one data value (**RL2004**).
+  - Data names are unique within a declaration (**RL2005**).
+  - A data name must be a name (one or more words, on one line: `first name`) or `itself` (**RL1004**).
+- **Valid examples:**
+  ```rede
+  Some Int :: Int : context.                 `one unnamed type: the primary value`
+  Started :: a signal : context.             `no types, no data`
+  Position :: Int, Int : context x, y.
+  Input User Name :: the full name of the user as a String and a String : context
+      first name, last name.
+  ```
+- **Invalid examples:**
+  - `Pair :: Int and Int : context first.`: two types, one name (RL2002).
+  - `Twice :: Int and Int : context itself, itself.` (RL2004).
+  - `Same :: Int and Int : context x, x.` (RL2005).
+- **Produces:** `IrField`s: name, type, whether it is the primary value, and location
+- **Feature:** [L001](../Features/FeatureMap.html#L001)
+- **Since:** 0.1
+- **Status:** Implemented
+- **Conformance:** `context-declarations`, `declaration-errors`
+
+### G-DATA-4
+
+**Stand-in defaults**
+
+- **Syntax:**
+  ```ebnf
+  stand-in = "[" , ( [ "-" ] , NUMBER | STRING ) , "]" ;
+  ```
+- **Meaning:** Square brackets enclose a **stand-in**: a value that takes the place of another in specific circumstances. After a data name, the stand-in is that data value's **default**. Without a stand-in, a data value's default is its type's default (`Int`: `0`; a record: its own defaults). `-` makes the number negative.
+- **Semantics:** [S-STATE-1](Semantics.md#s-state-1)
+- **Constraints:**
+  - The stand-in must suit the data value's type (**RL2006**): an `Int` needs a number without a decimal point, a `String` needs a string, and a literal can't stand in for a record.
+  - Only numbers and strings may appear in a stand-in for now (**RL1005**).
+- **Valid examples:** `context itself[-1].`, `context x[-1], y[-1].`, `record count[3].`, `context text["Hello"].`
+- **Invalid examples:**
+  - `Ratio :: Int : context value[1.5].`: `1.5` isn't an `Int` (RL2006), and neither is `1.0`.
+  - `context x[y].`: a stand-in needs a number (RL1005).
+- **Produces:** each `IrField`'s `default` and `isDefaultExplicit`
+- **Feature:** [L001](../Features/FeatureMap.html#L001)
+- **Since:** 0.1
+- **Status:** Implemented
+- **Conformance:** `context-declarations`, `declaration-errors`, `declaration-syntax-errors`
+
+---
+
+## Operations
+
+### G-OP-1
+
+**Operation declaration**
+
+- **Syntax:**
+  ```ebnf
+  operation-declaration = declaration-head , operation-rest ;
+  operation-rest        = "operation" , condition , [ "?" , logic ] , "." ;
+  condition             = parameters | qualifications | parameters , qualifications ;
+  logic                 = statement , { "," , statement } ;
+  statement             = evaluate-statement ;
+  ```
+- **Meaning:** Declares an **operation**: procedural logic and a prescription of *when* it occurs. Its parts are its name, an optional description (which names the types of the contexts it requires, [G-OP-2](#g-op-2)), its parameters, its qualifications ([G-OP-3](#g-op-3)), and, after `?`, its logic: statements separated by commas. The parameters and qualifications are the operation's **evaluation condition**: they say when it occurs. At least one of them is required, since an operation without a condition could never occur. An operation without logic has no `?` and ends with `.` directly; one declared in a capability is *external*, with its logic supplied per target by a binding. Whitespace and line breaks inside the declaration have no meaning; punctuation decides its structure.
+- **Semantics:** [S-INIT-1](Semantics.md#s-init-1), [S-EVAL-1](Semantics.md#s-eval-1), [S-CAP-1](Semantics.md#s-cap-1), [S-ERR-1](Semantics.md#s-err-1)
+- **Constraints:**
+  - An operation must have parameters or a qualification (**RL1011**).
+  - A statement is expected after `?` and after each `,` in the logic (**RL1008**).
+  - Anything else before the final `.` is an error (**RL1006** where a qualification was expected, **RL1001** otherwise).
+- **Valid examples** (from the book, 3.1):
+  ```rede
+  Output Hello World ::
+      operation when initialized?
+          evaluate "Hello World!" as Console Message.
+  ```
+  ```rede
+  Write Console Message :: writes a Console Message to the console : operation <message>.
+  ```
+- **Invalid examples:**
+  - `Hello :: operation? evaluate "Hello" as Console Message.`: nothing says when it occurs (RL1011).
+  - `Hello :: operation when initialized? "Hello" as Console Message.`: the logic needs a statement such as `evaluate` (RL1008).
+- **Produces:** `IrOperation`: description, parameters, qualifications, body (statements), whether it is external, and what it depends on
+- **Feature:** [L002](../Features/FeatureMap.html#L002)
+- **Since:** 0.1
+- **Status:** Implemented
+- **Conformance:** `hello-world`, `operation-errors`, `operation-syntax-errors`
+
+### G-OP-2
+
+**Parameters**
+
+- **Syntax:**
+  ```ebnf
+  parameters = "<" , name , { "," , name } , ">" ;
+  ```
+- **Meaning:** Names the contexts the operation requires. Their types are the type names in the description ([G-DATA-2](#g-data-2)), and they correspond **in order**. The operation qualifies only when contexts of exactly those types are evaluated: one with [S-EVAL-1](Semantics.md#s-eval-1), several together with [S-EVAL-2](Semantics.md#s-eval-2).
+- **Semantics:** [S-EVAL-1](Semantics.md#s-eval-1), [S-EVAL-2](Semantics.md#s-eval-2)
+- **Constraints:**
+  - The number of parameter names equals the number of types in the description (**RL2002**).
+  - Parameter names are unique within the operation (**RL2005**).
+  - Every parameter type must be a **context**, not a record or built-in type (**RL2009**).
+  - A parameter name is a name: one or more words on one line (**RL1010**).
+- **Valid examples:**
+  ```rede
+  Write Console Message :: writes a Console Message to the console : operation <message>.
+  Request Input User Name :: asks the user their name to update an Input User Name : operation <input name>.
+  ```
+- **Invalid examples:**
+  - `Show :: shows a Console Message : operation when initialized.`: one type, no parameter names (RL2002).
+  - `Place :: places a Point : operation <point>.` where `Point` is a record (RL2009).
+- **Produces:** the `IrOperation`'s `parameters` (name, type, locations)
+- **Feature:** [L002](../Features/FeatureMap.html#L002)
+- **Since:** 0.1
+- **Status:** Implemented
+- **Conformance:** `hello-world`, `operation-errors`
+
+### G-OP-3
+
+**Qualifications**
+
+- **Syntax:**
+  ```ebnf
+  qualifications = qualification , { "," , qualification } ;
+  qualification  = "when" , "initialized" ;
+  ```
+- **Meaning:** Qualifications prescribe **when** the operation occurs. `when initialized` is a *circumstantial* qualification: it qualifies the operation when the application starts. More qualification forms (conditions on contexts, `where`, ordering with `before`/`after`, `default`, …) will be added from the book.
+- **Semantics:** [S-INIT-1](Semantics.md#s-init-1)
+- **Constraints:**
+  - `when` must be followed by `initialized`; conditions are not supported yet (**RL1007**).
+  - An operation with parameters can't be qualified `when initialized` (**RL2013**), because an application can't be started with contexts yet.
+  - Anything other than a qualification, `?` or `.` after the parameters is an error (**RL1006**).
+- **Valid examples:** `operation when initialized?`. A qualification may be repeated, and qualifications may be on separate lines.
+- **Invalid examples:** `operation when number % 2 = 0?` (not supported yet: RL1007)
+- **Produces:** the `IrOperation`'s `qualifications` (`whenInitialized`)
+- **Feature:** [L002](../Features/FeatureMap.html#L002)
+- **Since:** 0.1
+- **Status:** Implemented (`when initialized` only)
+- **Conformance:** `hello-world`, `operation-errors`, `operation-syntax-errors`
+
+---
+
+## Procedural statements
+
+### G-EVAL-1
+
+**Evaluate statement**
+
+- **Syntax:**
+  ```ebnf
+  evaluate-statement = "evaluate" , ( value | contexts-together ) ;
+  ```
+- **Meaning:** Tells the runtime to perform the operations qualified by the context that `value` produces, or by several contexts together ([G-VAL-3](#g-val-3)), and waits for them to finish before the current operation continues. It is the only way procedural code causes operations to occur.
+- **Semantics:** [S-EVAL-1](Semantics.md#s-eval-1), [S-EVAL-2](Semantics.md#s-eval-2), [S-ORD-1](Semantics.md#s-ord-1), [S-CONC-1](Semantics.md#s-conc-1), [S-TERM-1](Semantics.md#s-term-1)
+- **Constraints:**
+  - Only contexts can be evaluated (**RL2012**); use `as` ([G-VAL-2](#g-val-2)) to treat a value as a context.
+  - `evaluate` must be followed by a value (**RL1009**).
+- **Valid examples:**
+  ```rede
+  evaluate "Hello World!" as Console Message.
+  ```
+- **Invalid examples:**
+  - `evaluate "Hello".`: a `String` is not a context (RL2012).
+- **Produces:** `IrEvaluate`
+- **Feature:** [L003](../Features/FeatureMap.html#L003)
+- **Since:** 0.1
+- **Status:** Implemented (the book's `\evaluate`, which doesn't wait, comes later)
+- **Conformance:** `hello-world`, `operation-errors`
+
+---
+
+## Values
+
+### G-VAL-1
+
+**Literal values**
+
+- **Syntax:**
+  ```ebnf
+  value   = literal , [ "as" , name ] ;
+  literal = STRING ;
+  ```
+- **Meaning:** A value written directly in source. So far, string literals ([G-LEX-4](#g-lex-4)), of the built-in type `String`.
+- **Semantics:** none
+- **Constraints:** A value is required where one is expected (**RL1009**).
+- **Valid examples:** `"Hello World!"`
+- **Invalid examples:** `evaluate as Console Message.` (no value: RL1009)
+- **Produces:** `IrLiteral` of type `String`
+- **Feature:** [L003](../Features/FeatureMap.html#L003)
+- **Since:** 0.1
+- **Status:** Implemented (strings only)
+- **Conformance:** `hello-world`, `operation-syntax-errors`
+
+### G-VAL-2
+
+**Treating a value as a context (`as`)**
+
+- **Syntax:** `value as name` (see [G-VAL-1](#g-val-1))
+- **Meaning:** Treats the value as an instance of the named **context**: the instance's primary value (`itself`) is the value, and its other data take their defaults. This happens before the instance is used, e.g. by `evaluate`.
+- **Semantics:** [S-AS-1](Semantics.md#s-as-1)
+- **Constraints:**
+  - The name must match a declared context exactly (**RL2008**), and must be a context, not a record or operation (**RL2009**).
+  - The context must have a primary value (**RL2010**) whose type the value suits (**RL2011**): `"…" as Console Message` requires `Console Message` to adapt `String`, e.g. `Console Message :: a String … : context.`
+  - A name is required after `as` (**RL1010**).
+- **Valid examples:** `"Hello World!" as Console Message`, given a context `Console Message :: a String of text to show in the console : context.`
+- **Invalid examples:**
+  - `"Hello" as Console message`: names match exactly (RL2008).
+  - `"Hello" as Count` where `Count :: Int : context.` (RL2011).
+- **Produces:** `IrAs` (the value, and the context's symbol id)
+- **Feature:** [L003](../Features/FeatureMap.html#L003)
+- **Since:** 0.1
+- **Status:** Implemented
+- **Conformance:** `hello-world`, `operation-errors`
+
+### G-VAL-3
+
+**Contexts evaluated together**
+
+- **Syntax:**
+  ```ebnf
+  contexts-together = "<" , value , { "," , value } , ">" ;
+  ```
+- **Meaning:** Groups contexts so that one `evaluate` evaluates them together, for operations that require all of them. The book calls the group an *operable*. It can only follow `evaluate` for now: operables as named values and declared types come later.
+- **Semantics:** [S-EVAL-2](Semantics.md#s-eval-2)
+- **Constraints:**
+  - Every value must be a context (**RL2012**).
+  - At least one value is required, and groups don't nest (**RL1009**). The group must be closed (**RL1001**).
+- **Valid examples:**
+  ```rede
+  Greet Visitor :: greets a Visitor with a Console Message : operation <visitor, greeting>?
+      evaluate "Greeted a visitor." as Console Message.
+  Start :: operation when initialized?
+      evaluate <"Welcome!" as Console Message, "Ada" as Visitor>.
+  ```
+- **Invalid examples:**
+  - `evaluate <"Welcome!" as Console Message, "Ada">`: `"Ada"` is a `String`, not a context (RL2012).
+  - `evaluate <>` (RL1009)
+- **Produces:** `IrOperable`, or just the context when there is only one
+- **Feature:** [L007](../Features/FeatureMap.html#L007)
+- **Since:** 0.1
+- **Status:** Implemented
+- **Conformance:** `several-contexts`, `operation-errors`, `operation-syntax-errors`

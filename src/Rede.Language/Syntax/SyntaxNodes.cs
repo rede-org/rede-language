@@ -12,7 +12,7 @@ namespace Rede.Language.Syntax;
 // The tree carries no meaning; the binder (Semantics) turns it into the analyzed IR.
 //
 // Every node must list ALL of its tokens, in source order, in DescendantTokens(); the round-trip tests
-// catch any node that forgets one. Grammar rule IDs refer to docs/language/grammar.md.
+// catch any node that forgets one. Grammar rule IDs refer to .dev/Language/Grammar.md.
 
 public abstract class SyntaxNode
 {
