@@ -47,10 +47,10 @@ public enum TokenKind
     /// <summary><c>?</c> ends an operation's qualifications and introduces its logic.</summary>
     Question,
 
-    /// <summary><c>&lt;</c> opens an operation's parameters.</summary>
+    /// <summary><c>&lt;</c> opens an operation's parameters, or the contexts evaluated together.</summary>
     LessThan,
 
-    /// <summary><c>&gt;</c> closes an operation's parameters.</summary>
+    /// <summary><c>&gt;</c> closes what <c>&lt;</c> opened.</summary>
     GreaterThan,
 
     /// <summary><c>::</c> separates a declaration's name from its description.</summary>
@@ -126,7 +126,7 @@ public sealed record Token(TokenKind Kind, TextSpan Span, string Text, object? V
 
 public enum SyntaxTriviaKind
 {
-    /// <summary>Spaces, tabs and other non-line-break whitespace.</summary>
+    /// <summary>Spaces, tabs and other non-line-break whitespace, and a byte-order mark that begins the document.</summary>
     Whitespace,
 
     /// <summary>A single line break: <c>\n</c>, <c>\r\n</c> or <c>\r</c>.</summary>

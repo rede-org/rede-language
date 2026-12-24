@@ -183,6 +183,14 @@ public static class IrPrinter
                 builder.Append("as ").AppendLine(asExpression.Context.ToString());
                 PrintExpression(builder, asExpression.Value, depth + 1);
                 break;
+            case IrOperable operable:
+                builder.AppendLine("together");
+                foreach (var context in operable.Contexts)
+                {
+                    PrintExpression(builder, context, depth + 1);
+                }
+
+                break;
             case IrErrorExpression:
                 builder.AppendLine("error");
                 break;

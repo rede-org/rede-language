@@ -34,7 +34,8 @@ internal sealed record BoundDeclarations(
 /// data names (G-DATA-3) and check stand-in defaults (G-DATA-4).</item>
 /// <item>Check records don't contain themselves (G-DATA-2).</item>
 /// <item>Bind operations: parameters from the description (G-OP-2), qualifications (G-OP-3) and logic:
-/// <c>evaluate</c> (G-EVAL-1) of values (G-VAL-1) treated as contexts with <c>as</c> (G-VAL-2).</item>
+/// <c>evaluate</c> (G-EVAL-1) of values (G-VAL-1) treated as contexts with <c>as</c> (G-VAL-2), one or several
+/// together (G-VAL-3).</item>
 /// </list>
 /// Still to come with their grammar rules: capability aliasing, conditions, ordering, behaviors, compositions.
 /// </remarks>
@@ -277,7 +278,7 @@ internal sealed class ProgramBinder(
             object? value = standIn.Value.Kind switch
             {
                 TokenKind.String when type == RedeType.String => (string)standIn.Value.Value!,
-                TokenKind.Number when type == RedeType.Int && standIn.Value.Value is decimal number && number == decimal.Truncate(number)
+                TokenKind.Number when type == RedeType.Int && standIn.Value.Value is decimal number && !standIn.Value.Text.Contains('.')
                     => standIn.Minus is null ? number : -number,
                 _ => null,
             };
@@ -307,7 +308,8 @@ internal sealed class ProgramBinder(
         // G-OP-2: the description's types are the parameters' types, in order; they must be contexts.
         var types = FindTypes(syntax.Description, source, matcher, contextsOnly: true, dependsOn, recordsUsed: null);
         var names = syntax.Parameters?.Names ?? [];
-        if (names.Length != types.Count)
+        var hasCondition = syntax.Parameters is not null || !syntax.Qualifications.IsEmpty;
+        if (names.Length != types.Count && hasCondition) // without a condition, the parser already reported it (RL1011)
         {
             ReportCountMismatch(symbol, types, names.Length == 0 ? "no parameters" : $"{names.Length} parameter(s)");
         }
@@ -340,7 +342,13 @@ internal sealed class ProgramBinder(
         {
             if (qualification is WhenInitializedSyntax { WhenKeyword.IsMissing: false, InitializedKeyword.IsMissing: false })
             {
-                qualifications.Add(new IrWhenInitialized(new SourceLocation(source, qualification.Span)));
+                var location = new SourceLocation(source, qualification.Span);
+                if (syntax.Parameters is not null && qualifications.Count == 0)
+                {
+                    diagnostics.Report(DiagnosticDescriptors.InitializedWithParameters, location, symbol.Name);
+                }
+
+                qualifications.Add(new IrWhenInitialized(location));
             }
         }
 
@@ -366,16 +374,31 @@ internal sealed class ProgramBinder(
             new SourceLocation(source, syntax.Span));
     }
 
-    /// <summary>G-EVAL-1: only contexts can be evaluated.</summary>
+    /// <summary>G-EVAL-1: only contexts can be evaluated, one or several together (G-VAL-3).</summary>
     private IrEvaluate BindEvaluate(EvaluateStatementSyntax evaluate, SourceText source, List<IrSymbolId> dependsOn)
     {
-        var target = BindExpression(evaluate.Target, source, dependsOn);
-        if (!target.Type.IsError && !IsContext(target.Type))
+        var target = evaluate.Target is OperableExpressionSyntax operable
+            ? BindOperable(operable, source, dependsOn)
+            : BindEvaluated(evaluate.Target, source, dependsOn);
+        return new IrEvaluate(target, new SourceLocation(source, evaluate.Span));
+    }
+
+    /// <summary>G-VAL-3: every value between the brackets must be a context; one context alone is just that context.</summary>
+    private IrExpression BindOperable(OperableExpressionSyntax operable, SourceText source, List<IrSymbolId> dependsOn)
+    {
+        var contexts = operable.Contexts.Select(c => BindEvaluated(c, source, dependsOn)).ToImmutableArray();
+        return contexts is [var only] ? only : new IrOperable(contexts, new SourceLocation(source, operable.Span));
+    }
+
+    private IrExpression BindEvaluated(ExpressionSyntax expression, SourceText source, List<IrSymbolId> dependsOn)
+    {
+        var value = BindExpression(expression, source, dependsOn);
+        if (!value.Type.IsError && !IsContext(value.Type))
         {
-            diagnostics.Report(DiagnosticDescriptors.EvaluateRequiresContext, new SourceLocation(source, evaluate.Target.Span), Describe(target.Type));
+            diagnostics.Report(DiagnosticDescriptors.EvaluateRequiresContext, new SourceLocation(source, expression.Span), Describe(value.Type));
         }
 
-        return new IrEvaluate(target, new SourceLocation(source, evaluate.Span));
+        return value;
     }
 
     private IrExpression BindExpression(ExpressionSyntax expression, SourceText source, List<IrSymbolId> dependsOn)
@@ -481,7 +504,7 @@ internal sealed class ProgramBinder(
 
     private static string DisplayName(RedeType type)
     {
-        var colon = type.Name.IndexOf(':');
+        var colon = type.Name.LastIndexOf(':'); // a capability id may contain ':', a name can't
         return colon >= 0 ? type.Name[(colon + 1)..] : type.Name;
     }
 

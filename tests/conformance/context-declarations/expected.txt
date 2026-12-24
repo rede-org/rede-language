@@ -1,28 +1,28 @@
 program (language 0.1, complete)
-  document main.rede (app)
-  context app:Some Int "Int"
+  document main.rede ($app)
+  context $app:Some Int "Int"
     field itself : Int (primary), default -1 (stand-in)
-  context app:Position "a 2D location represented by Int and Int"
+  context $app:Position "a 2D location represented by Int and Int"
     field x : Int, default -1 (stand-in)
     field y : Int, default -1 (stand-in)
-  context app:Plain Position "Int, Int"
+  context $app:Plain Position "Int, Int"
     field x : Int, default 0
     field y : Int, default 0
-  context app:Segment "from one Point to another Point (approx. 2.5 units; not some int)"
-    depends on app:Point
-    field start : app:Point, default from app:Point
-    field finish : app:Point, default from app:Point
-  context app:Started "a signal that something began"
-  record app:Point "Int, Int"
+  context $app:Segment "from one Point to another Point (approx. 2.5 units; not some int)"
+    depends on $app:Point
+    field start : $app:Point, default from $app:Point
+    field finish : $app:Point, default from $app:Point
+  context $app:Started "a signal that something began"
+  record $app:Point "Int, Int"
     field x : Int, default 0
     field y : Int, default 0
-  record app:Count "Int"
+  record $app:Count "Int"
     field itself : Int (primary), default 0
-  record app:Some Count "Int"
+  record $app:Some Count "Int"
     field itself : Int (primary), default 0
-  record app:Tally "a Some Count, a Count and an Int"
-    depends on app:Some Count, app:Count
-    field total : app:Some Count, default from app:Some Count
-    field other : app:Count, default from app:Count
+  record $app:Tally "a Some Count, a Count and an Int"
+    depends on $app:Some Count, $app:Count
+    field total : $app:Some Count, default from $app:Some Count
+    field other : $app:Count, default from $app:Count
     field extra : Int, default 3 (stand-in)
 0 error(s), 0 warning(s)

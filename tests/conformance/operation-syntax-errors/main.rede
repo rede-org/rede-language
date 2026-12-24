@@ -6,5 +6,8 @@ Missing Value :: operation when initialized? evaluate as Console Message.
 Missing Context Name :: operation when initialized? evaluate "Hello" as.
 Interpolation :: operation when initialized? evaluate "Hello \(name)" as Console Message.
 Unclosed String :: operation when initialized? evaluate "Hello as Console Message.
+No Condition :: operation? evaluate "Hello" as Console Message.
+No Condition Or Logic :: operation.
+Nothing Together :: operation when initialized? evaluate <>.
 
 Fine :: operation when initialized? evaluate "Fine" as Console Message.

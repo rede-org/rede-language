@@ -5,19 +5,19 @@ main.rede(6,32): error RL1005: Expected a number or string inside '[' and ']' bu
 main.rede(7,38): error RL1001: Expected ']' but found '.'.
 main.rede(8,31): error RL1001: Expected '.' but found '5'.
 program (language 0.1, partial)
-  document main.rede (app)
-  context app:Missing Colons "Int context x."
+  document main.rede ($app)
+  context $app:Missing Colons "Int context x."
     field itself : Int (primary), default 0
-  context app:Missing Period "Int"
+  context $app:Missing Period "Int"
     field x : Int, default 0
-  context app:Missing Kind "Int"
+  context $app:Missing Kind "Int"
     field x : Int, default 0
-  context app:Bad Default "Int"
+  context $app:Bad Default "Int"
     field x : Int, default 0
-  context app:Unclosed Default "Int"
+  context $app:Unclosed Default "Int"
     field x : Int, default 1 (stand-in)
-  context app:Extra Words "Int"
+  context $app:Extra Words "Int"
     field x : Int, default 0
-  context app:Fine "Int"
+  context $app:Fine "Int"
     field value : Int, default 0
 6 error(s), 0 warning(s)

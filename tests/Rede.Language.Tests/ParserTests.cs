@@ -184,6 +184,13 @@ public class ParserTests
     [InlineData("A :: operation when initialized? evaluate \"x\" as.", "RL1010")]  // missing name
     [InlineData("A :: operation <> when initialized.", "RL1010")]  // missing parameter name
     [InlineData("A :: operation x.", "RL1006")]          // not a qualification
+    [InlineData("A :: operation.", "RL1011")]            // no evaluation condition
+    [InlineData("A :: operation? evaluate \"x\" as B.", "RL1011")]  // the same, with logic
+    [InlineData("A :: operation", "RL1011")]             // the same, at the end of the document
+    [InlineData("A :: operation\nB :: Int : context.", "RL1011")]  // the same, before another declaration
+    [InlineData("A :: operation when initialized? evaluate <>.", "RL1009")]  // no value between the brackets
+    [InlineData("A :: operation when initialized? evaluate <\"x\" as B.", "RL1001")]  // missing '>'
+    [InlineData("A :: operation when initialized? evaluate <<\"x\" as B>>.", "RL1009")]  // no nesting
     [InlineData(". A :: Int : context.", "RL1002")]      // not a declaration
     [InlineData("A :: Int", "RL1001")]                   // description never ends
     public void Reports_syntax_errors(string source, string code)

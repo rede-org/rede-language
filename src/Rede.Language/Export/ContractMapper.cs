@@ -216,6 +216,12 @@ public static class ContractMapper
             Context = asExpression.Context.ToString(),
             Location = ToDtoOrNull(asExpression.Location),
         },
+        IrOperable operable => new IrOperableDto
+        {
+            Type = operable.Type.Name,
+            Contexts = [.. operable.Contexts.Select(ToDto)],
+            Location = ToDtoOrNull(operable.Location),
+        },
         IrErrorExpression error => new IrErrorExpressionDto
         {
             Type = error.Type.Name,

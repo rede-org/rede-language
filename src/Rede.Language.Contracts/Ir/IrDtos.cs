@@ -14,7 +14,8 @@ namespace Rede.Language.Contracts.Ir;
 // PROVISIONAL: the concepts are settled, the details are not. Fields and node kinds will be finalized
 // from docs/language/grammar.md. Bump ContractVersions.Ir on breaking changes.
 //
-// Symbol ids are "<origin>:<name>", where origin is "app" or a capability id (e.g. "rede.console:TextOutput").
+// Symbol ids are "<origin>:<name>", where origin is "$app" (the application) or a capability id, which never
+// begins with '$' (e.g. "rede.console:Text Output"). A capability id may contain ':'; a name never does.
 
 /// <summary>The root of the serialized IR.</summary>
 /// <remarks>
@@ -69,7 +70,7 @@ public sealed record IrDocumentDto
 {
     public required string Path { get; init; }
 
-    /// <summary><c>app</c>, or the id of the capability the document belongs to.</summary>
+    /// <summary><c>$app</c>, or the id of the capability the document belongs to.</summary>
     public required string Origin { get; init; }
 }
 
@@ -225,7 +226,10 @@ public abstract record IrStatementDto
     public LocationDto? Location { get; init; }
 }
 
-/// <summary>Evaluates a context, letting operations whose conditions it satisfies occur.</summary>
+/// <summary>
+/// Evaluates a context, or several together when the target is an <see cref="IrOperableDto"/>, so that the
+/// operations they qualify occur.
+/// </summary>
 public sealed record IrEvaluateStatementDto : IrStatementDto
 {
     public required IrExpressionDto Target { get; init; }
@@ -242,6 +246,7 @@ public sealed record IrExpressionStatementDto : IrStatementDto
 [JsonDerivedType(typeof(IrContextTypeReferenceDto), "contextType")]
 [JsonDerivedType(typeof(IrFieldAccessDto), "fieldAccess")]
 [JsonDerivedType(typeof(IrAsDto), "as")]
+[JsonDerivedType(typeof(IrOperableDto), "operable")]
 [JsonDerivedType(typeof(IrErrorExpressionDto), "error")]
 public abstract record IrExpressionDto
 {
@@ -291,6 +296,15 @@ public sealed record IrAsDto : IrExpressionDto
 
     /// <summary>The context's symbol id.</summary>
     public required string Context { get; init; }
+}
+
+/// <summary>
+/// Two or more contexts evaluated together, in the order written (grammar G-VAL-3, semantics S-EVAL-2).
+/// Appears only as the target of an evaluate statement. Its type is <c>Operable</c>.
+/// </summary>
+public sealed record IrOperableDto : IrExpressionDto
+{
+    public required IReadOnlyList<IrExpressionDto> Contexts { get; init; }
 }
 
 /// <summary>Stands in for a construct that could not be analyzed. Only present when the program is partial.</summary>

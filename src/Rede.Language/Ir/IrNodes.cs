@@ -15,6 +15,12 @@ namespace Rede.Language.Ir;
 /// <summary>Where a declaration or document came from.</summary>
 public readonly record struct IrOrigin
 {
+    /// <summary>
+    /// Begins every origin that is Rede's own rather than a capability's. No capability id may begin with it,
+    /// so a capability can be called anything else, <c>app</c> included.
+    /// </summary>
+    public const char ReservedPrefix = '$';
+
     private IrOrigin(string? capabilityId) => CapabilityId = capabilityId;
 
     public static IrOrigin Application { get; } = new(null);
@@ -26,11 +32,14 @@ public readonly record struct IrOrigin
 
     public bool IsApplication => CapabilityId is null;
 
-    /// <summary><c>app</c>, or the capability id.</summary>
-    public override string ToString() => CapabilityId ?? "app";
+    /// <summary><c>$app</c>, or the capability id.</summary>
+    public override string ToString() => CapabilityId ?? $"{ReservedPrefix}app";
 }
 
-/// <summary>A program-wide symbol identity: <c>&lt;origin&gt;:&lt;name&gt;</c>.</summary>
+/// <summary>
+/// A program-wide symbol identity: <c>&lt;origin&gt;:&lt;name&gt;</c>. A name never contains ':' but a
+/// capability id may, so the last ':' is the one that separates them.
+/// </summary>
 public readonly record struct IrSymbolId(IrOrigin Origin, string Name)
 {
     public override string ToString() => $"{Origin}:{Name}";
@@ -155,7 +164,10 @@ public sealed record IrComposition(IrSymbolId Id, ImmutableArray<IrSymbolId> Con
 
 public abstract record IrStatement(SourceLocation? Location);
 
-/// <summary>Evaluates a context, letting operations whose conditions it satisfies occur.</summary>
+/// <summary>
+/// Evaluates a context, or several together (<see cref="IrOperable"/>), so that the operations they qualify occur
+/// (S-EVAL-1, S-EVAL-2).
+/// </summary>
 public sealed record IrEvaluate(IrExpression Target, SourceLocation? Location) : IrStatement(Location);
 
 public sealed record IrExpressionStatement(IrExpression Expression, SourceLocation? Location) : IrStatement(Location);
@@ -181,6 +193,13 @@ public sealed record IrFieldAccess(IrExpression Target, string Field, RedeType T
 /// <summary><c>value as Context</c> (G-VAL-2): an instance of the context whose primary value is <see cref="Value"/>.</summary>
 public sealed record IrAs(IrExpression Value, IrSymbolId Context, SourceLocation? Location)
     : IrExpression(RedeType.Named(Context.ToString()), Location);
+
+/// <summary>
+/// <c>&lt;value, value&gt;</c> (G-VAL-3): two or more contexts evaluated together, in the order written.
+/// A single context in angle brackets is that context, so it never appears as one of these.
+/// </summary>
+public sealed record IrOperable(ImmutableArray<IrExpression> Contexts, SourceLocation? Location)
+    : IrExpression(RedeType.Operable, Location);
 
 /// <summary>A construct that could not be analyzed; a diagnostic has already been reported.</summary>
 public sealed record IrErrorExpression(SourceLocation? Location) : IrExpression(RedeType.Error, Location);

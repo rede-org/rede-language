@@ -7,23 +7,23 @@ main.rede(15,34): error RL2005: 'x' is named more than once in 'Same'.
 main.rede(18,29): error RL2006: '1.5' can't stand in for 'value', which is an Int.
 main.rede(21,1): error RL2007: Record 'Node' contains itself (Node → Node).
 program (language 0.1, partial)
-  document main.rede (app)
-  context app:Some Int "Int"
+  document main.rede ($app)
+  context $app:Some Int "Int"
     field itself : Int (primary), default 0
-  context app:Pair "Int and Int"
+  context $app:Pair "Int and Int"
     field first : Int, default 0
-  context app:Twice "Int and Int"
+  context $app:Twice "Int and Int"
     field itself : Int (primary), default 0
     field itself : Int (primary), default 0
-  context app:Same "Int and Int"
+  context $app:Same "Int and Int"
     field x : Int, default 0
     field x : Int, default 0
-  context app:Ratio "Int"
+  context $app:Ratio "Int"
     field value : Int, default 0
-  record app:Holder "holds a Some Int"
-    depends on app:Some Int
+  record $app:Holder "holds a Some Int"
+    depends on $app:Some Int
     field value : ?error
-  record app:Node "a Node"
-    depends on app:Node
-    field next : app:Node, default from app:Node
+  record $app:Node "a Node"
+    depends on $app:Node
+    field next : $app:Node, default from $app:Node
 8 error(s), 0 warning(s)

@@ -170,7 +170,7 @@ try {
         }
         if ($Case -eq 'hello-world') {
             Check ($result.success -and $result.ir.isComplete) 'hello world analyzes without errors'
-            Check ((@($result.ir.operations).id) -contains 'app:Output Hello World') 'the IR contains app:Output Hello World'
+            Check ((@($result.ir.operations).id) -contains '$app:Output Hello World') 'the IR contains $app:Output Hello World'
         }
         if ($ShowIr) { $result.ir | ConvertTo-Json -Depth 30 }
     }

@@ -307,6 +307,14 @@ internal sealed class Parser
             }
         }
 
+        // G-OP-1: parameters or a qualification must say when the operation occurs.
+        if (parameters is null && qualifications.Count == 0
+            && (Current.Kind is TokenKind.Question or TokenKind.Period or TokenKind.EndOfFile || AtDeclarationStart()))
+        {
+            var afterPrevious = new TextSpan(_tokens[_position - 1].Span.End, 0);
+            Report(DiagnosticDescriptors.ExpectedEvaluationCondition, afterPrevious, TokenFacts.Describe(Current));
+        }
+
         // '?' introduces the logic: statements separated by commas.
         Token? question = null;
         var statements = ImmutableArray.CreateBuilder<StatementSyntax>();
@@ -364,7 +372,24 @@ internal sealed class Parser
         var evaluate = Current.Kind == TokenKind.EvaluateKeyword
             ? NextToken()
             : Missing(TokenKind.EvaluateKeyword, DiagnosticDescriptors.ExpectedStatement);
-        return new EvaluateStatementSyntax(evaluate, ParseExpression());
+        return new EvaluateStatementSyntax(evaluate, Current.Kind == TokenKind.LessThan ? ParseOperable() : ParseExpression());
+    }
+
+    /// <summary>G-VAL-3: <c>&lt; value { , value } &gt;</c>, contexts evaluated together.</summary>
+    private OperableExpressionSyntax ParseOperable()
+    {
+        var lessThan = NextToken();
+        var contexts = ImmutableArray.CreateBuilder<ExpressionSyntax>();
+        var separators = ImmutableArray.CreateBuilder<Token>();
+        contexts.Add(ParseExpression());
+        while (Current.Kind == TokenKind.Comma)
+        {
+            separators.Add(NextToken());
+            contexts.Add(ParseExpression());
+        }
+
+        var greaterThan = Match(TokenKind.GreaterThan);
+        return new OperableExpressionSyntax(lessThan, contexts.ToImmutable(), separators.ToImmutable(), greaterThan);
     }
 
     /// <summary>G-VAL-1, G-VAL-2: a value, optionally followed by <c>as Context Name</c>.</summary>

@@ -99,9 +99,34 @@ public sealed class CliTests : IDisposable
         Assert.True(result.Success);
         Assert.Equal("rede.console", Assert.Single(result.Ir!.Capabilities).Id);
         Assert.Equal(
-            [("console/console.rede", "rede.console"), ("main.rede", "app")],
+            [("console/console.rede", "rede.console"), ("main.rede", "$app")],
             result.Ir.Documents.Select(d => (d.Path, d.Origin)));
         Assert.True(File.Exists(Path.Combine(_directory, "out.ir.json")));
+    }
+
+    [Fact]
+    public async Task Emit_ir_creates_the_folder()
+    {
+        WriteProject("`nothing yet`");
+
+        var (exitCode, _, error) = await RunAsync("analyze", "--emit-ir", "out/nested/program.ir.json");
+
+        Assert.Equal((ExitCodes.Success, string.Empty), (exitCode, error));
+        var json = await File.ReadAllTextAsync(Path.Combine(_directory, "out", "nested", "program.ir.json"), TestContext.Current.CancellationToken);
+        Assert.True(JsonSerializer.Deserialize(json, RedeJson.Indented.IrProgramDto)!.IsComplete);
+    }
+
+    [Fact]
+    public async Task Emit_ir_to_a_path_that_cannot_be_written_is_an_input_error()
+    {
+        WriteProject("`nothing yet`");
+        Write("taken", "a file, not a folder");
+
+        var (exitCode, output, error) = await RunAsync("analyze", "--emit-ir", "taken/program.ir.json");
+
+        Assert.Equal((ExitCodes.UsageError, string.Empty), (exitCode, output));
+        Assert.StartsWith("error: can't write the IR to 'taken/program.ir.json': ", error);
+        Assert.Single(error.TrimEnd().ReplaceLineEndings("\n").Split('\n'));
     }
 
     [Fact]

@@ -279,6 +279,28 @@ public class LexerTests
     }
 
     [Fact]
+    public void Reports_a_number_too_large_to_represent()
+    {
+        var digits = new string('9', 40);
+        var (tokens, diagnostics) = Lex($"a {digits} b");
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal("RL0004", diagnostic.Code);
+        Assert.Contains(digits, diagnostic.Message);
+        Assert.Equal([TokenKind.Word, TokenKind.Number, TokenKind.Word, TokenKind.EndOfFile], tokens.Select(t => t.Kind));
+    }
+
+    [Fact]
+    public void A_byte_order_mark_is_ignored_only_at_the_start()
+    {
+        var (tokens, diagnostics) = Lex("\uFEFFa");
+        Assert.Empty(diagnostics);
+        Assert.Equal(new TextSpan(1, 1), tokens[0].Span); // offsets still count it, as they do in the client's text
+
+        Assert.Equal(["RL0001"], Lex("a \uFEFF b").Diagnostics.Select(d => d.Code));
+    }
+
+    [Fact]
     public void Reports_unexpected_characters_and_continues()
     {
         var (tokens, diagnostics) = Lex("a # b");

@@ -90,6 +90,12 @@ public static class CliApplication
 
         var result = RedeAnalyzer.Analyze(input);
 
+        // Written before anything is printed, so a path that can't be written isn't reported after a success line.
+        if (parsed.GetValue("--emit-ir") is { } irPath)
+        {
+            WriteIr(irPath, result.Program, environment);
+        }
+
         if (format == FormatJson)
         {
             var dto = ContractMapper.ToDto(result, includeIr);
@@ -112,13 +118,27 @@ public static class CliApplication
             environment.Out.WriteLine($"{errors} error(s), {warnings} warning(s)");
         }
 
-        if (parsed.GetValue("--emit-ir") is { } irPath)
-        {
-            var json = JsonSerializer.Serialize(ContractMapper.ToDto(result.Program), RedeJson.Indented.IrProgramDto);
-            File.WriteAllText(environment.ResolvePath(irPath), json);
-        }
-
         return result.HasErrors ? ExitCodes.AnalysisErrors : ExitCodes.Success;
+    }
+
+    /// <summary>Writes the IR as JSON, creating the folder if needed. A path that can't be written is an input error.</summary>
+    private static void WriteIr(string irPath, IrProgram program, CliEnvironment environment)
+    {
+        var json = JsonSerializer.Serialize(ContractMapper.ToDto(program), RedeJson.Indented.IrProgramDto);
+        try
+        {
+            var path = Path.GetFullPath(environment.ResolvePath(irPath));
+            if (Path.GetDirectoryName(path) is { Length: > 0 } directory)
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            File.WriteAllText(path, json);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            throw new CliUsageException($"can't write the IR to '{irPath}': {ex.Message}");
+        }
     }
 
     private static async Task<int> ServerAsync(IEnumerable<string> args, CliEnvironment environment)

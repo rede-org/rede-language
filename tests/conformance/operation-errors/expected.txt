@@ -6,56 +6,75 @@ main.rede(21,25): error RL2010: 'Started' has no primary value, so a String can'
 main.rede(23,14): error RL2011: A String can't be used as 'Count', whose primary value is an Int.
 main.rede(26,1): error RL2002: 'Missing Parameter' describes 1 type(s) (Console Message) but names no parameters; types and names must correspond in order.
 main.rede(27,30): error RL2009: 'Point' is a record, but a context is required here.
+main.rede(30,74): error RL2013: 'Startup With Parameters' has parameters, so it can't occur 'when initialized'; an application can't be started with contexts yet.
+main.rede(35,43): error RL2012: Only contexts can be evaluated, but this is a String; use 'as' to treat a value as a context.
 program (language 0.1, partial)
   capability rede.console@0.1.0
   document ../_capabilities/console/console.rede (rede.console)
-  document main.rede (app)
+  document main.rede ($app)
   context rede.console:Console Message "a String of text to show in the console"
     field itself : String (primary), default ""
-  context app:Started "a signal with no data"
-  context app:Count "Int"
+  context $app:Started "a signal with no data"
+  context $app:Count "Int"
     field itself : Int (primary), default 0
-  record app:Point "Int, Int"
+  record $app:Point "Int, Int"
     field x : Int, default 0
     field y : Int, default 0
   operation rede.console:Write Console Message "writes a Console Message to the console" (external)
     depends on rede.console:Console Message
     parameter message : rede.console:Console Message
-  operation app:Evaluate A String
+  operation $app:Evaluate A String
     when initialized
     body
       evaluate
         literal String "Hello"
-  operation app:Misspelled Context
+  operation $app:Misspelled Context
     when initialized
     body
       evaluate
         error
-  operation app:Record Target
+  operation $app:Record Target
     when initialized
     body
       evaluate
         error
       evaluate
         error
-  operation app:No Primary Value
-    depends on app:Started
+  operation $app:No Primary Value
+    depends on $app:Started
     when initialized
     body
       evaluate
-        as app:Started
+        as $app:Started
           literal String "Hello"
-  operation app:Wrong Primary Value
-    depends on app:Count
+  operation $app:Wrong Primary Value
+    depends on $app:Count
     when initialized
     body
       evaluate
-        as app:Count
+        as $app:Count
           literal String "Hello"
-  operation app:Missing Parameter "shows a Console Message"
+  operation $app:Missing Parameter "shows a Console Message"
     depends on rede.console:Console Message
     when initialized
-  operation app:Record Parameter "places a Point"
-    depends on app:Point
+  operation $app:Record Parameter "places a Point"
+    depends on $app:Point
     parameter point : ?error
-8 error(s), 0 warning(s)
+  operation $app:Startup With Parameters "shows a Console Message"
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+    when initialized
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Hello"
+  operation $app:Evaluate A String With A Context
+    depends on rede.console:Console Message
+    when initialized
+    body
+      evaluate
+        together
+          as rede.console:Console Message
+            literal String "Hello"
+          literal String "Hello"
+10 error(s), 0 warning(s)

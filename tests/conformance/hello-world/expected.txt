@@ -1,13 +1,13 @@
 program (language 0.1, complete)
   capability rede.console@0.1.0
   document ../_capabilities/console/console.rede (rede.console)
-  document main.rede (app)
+  document main.rede ($app)
   context rede.console:Console Message "a String of text to show in the console"
     field itself : String (primary), default ""
   operation rede.console:Write Console Message "writes a Console Message to the console" (external)
     depends on rede.console:Console Message
     parameter message : rede.console:Console Message
-  operation app:Output Hello World
+  operation $app:Output Hello World
     depends on rede.console:Console Message
     when initialized
     body

@@ -28,6 +28,9 @@ internal sealed class Lexer
     /// <summary>The comment delimiter (glossary: backtick; grammar: G-LEX-1).</summary>
     internal const char CommentDelimiter = '`';
 
+    /// <summary>Some editors begin a file with this. It is ignored there (G-LEX-1) and an error anywhere else.</summary>
+    private const char ByteOrderMark = '\uFEFF';
+
     private readonly SourceText _source;
     private readonly DiagnosticBag _diagnostics;
     private int _position;
@@ -214,6 +217,11 @@ internal sealed class Lexer
                 {
                     break;
                 }
+            }
+            else if (start == 0 && Current == ByteOrderMark)
+            {
+                _position++;
+                trivia.Add(Trivia(SyntaxTriviaKind.Whitespace, start));
             }
             else if (char.IsWhiteSpace(Current))
             {

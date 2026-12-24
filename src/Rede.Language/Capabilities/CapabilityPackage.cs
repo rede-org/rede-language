@@ -1,3 +1,4 @@
+using Rede.Language.Ir;
 using Rede.Language.Text;
 
 namespace Rede.Language.Capabilities;
@@ -21,8 +22,12 @@ namespace Rede.Language.Capabilities;
 public sealed record CapabilityPackage(string Id, string Version, IReadOnlyList<SourceText> Documents)
 {
     /// <summary>
-    /// Identity values are opaque: they only need to be present. Their format is the host's business.
+    /// Identity values are opaque: they only need to be present. Their format is the host's business,
+    /// except that an id can't begin with <see cref="IrOrigin.ReservedPrefix"/> (<see cref="IsReservedId"/>).
     /// </summary>
     public static bool IsValidIdentity(string id, string version) =>
         !string.IsNullOrWhiteSpace(id) && !string.IsNullOrWhiteSpace(version);
+
+    /// <summary>True for an id that could be mistaken for one of Rede's own origins, such as the application's.</summary>
+    public static bool IsReservedId(string id) => id.StartsWith(IrOrigin.ReservedPrefix);
 }

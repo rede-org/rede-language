@@ -28,6 +28,7 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor ExpectedStatement = Error("RL1008", "Expected a statement (such as 'evaluate') but found {0}.");            // G-OP-1
     public static readonly DiagnosticDescriptor ExpectedValue = Error("RL1009", "Expected a value (such as a string) but found {0}.");                     // G-VAL-1
     public static readonly DiagnosticDescriptor ExpectedName = Error("RL1010", "Expected a name but found {0}.");                                          // G-NAME-1
+    public static readonly DiagnosticDescriptor ExpectedEvaluationCondition = Error("RL1011", "Expected an evaluation condition after 'operation' (parameters such as '<message>', or 'when initialized') but found {0}."); // G-OP-1
 
     // ---- RL2xxx: semantics ----
     public static readonly DiagnosticDescriptor DuplicateName = Error("RL2001", "'{0}' is already declared ({1}).");                                       // G-NAME-1
@@ -42,10 +43,12 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor NoPrimaryValue = Error("RL2010", "'{0}' has no primary value, so a {1} can't be used as it.");           // G-VAL-2
     public static readonly DiagnosticDescriptor PrimaryValueMismatch = Error("RL2011", "A {0} can't be used as '{1}', whose primary value is {2}.");     // G-VAL-2
     public static readonly DiagnosticDescriptor EvaluateRequiresContext = Error("RL2012", "Only contexts can be evaluated, but this is {0}; use 'as' to treat a value as a context."); // G-EVAL-1
+    public static readonly DiagnosticDescriptor InitializedWithParameters = Error("RL2013", "'{0}' has parameters, so it can't occur 'when initialized'; an application can't be started with contexts yet."); // G-OP-3
 
     // ---- RL3xxx: capabilities ----
     public static readonly DiagnosticDescriptor DuplicateCapability = Error("RL3001", "Capability '{0}' is included more than once.");
     public static readonly DiagnosticDescriptor InvalidCapabilityIdentity = Error("RL3002", "A capability must have a non-empty id and version (got '{0}@{1}').");
+    public static readonly DiagnosticDescriptor ReservedCapabilityId = Error("RL3003", "Capability id '{0}' begins with '$', which is reserved for Rede's own origins, such as '$app' for the application.");
 
     // ---- RL9xxx: options ----
     public static readonly DiagnosticDescriptor UnsupportedLanguageVersion = Error("RL9001", "Language version '{0}' is not supported. Supported versions: {1}.");

@@ -25,3 +25,11 @@ Wrong Primary Value :: operation when initialized?
 `RL2002 and RL2009: parameters correspond to the description's types, and must be contexts.`
 Missing Parameter :: shows a Console Message : operation when initialized.
 Record Parameter :: places a Point : operation <point>.
+
+`RL2013: the application can't be started with contexts yet.`
+Startup With Parameters :: shows a Console Message : operation <message> when initialized?
+    evaluate "Hello" as Console Message.
+
+`RL2012: each value evaluated together must be a context.`
+Evaluate A String With A Context :: operation when initialized?
+    evaluate <"Hello" as Console Message, "Hello">.

@@ -32,7 +32,7 @@ public class AnalyzerTests
         var capability = Assert.Single(result.Program.Capabilities);
         Assert.Equal(("rede.console", "1.0.0", (string?)null), (capability.Id, capability.Version, capability.Alias));
         Assert.Equal(
-            [("console/console.rede", "rede.console"), ("main.rede", "app")],
+            [("console/console.rede", "rede.console"), ("main.rede", "$app")],
             result.Program.Documents.Select(d => (d.Path, d.Origin.ToString())));
     }
 
@@ -74,6 +74,41 @@ public class AnalyzerTests
 
         Assert.Empty(result.Diagnostics);
         Assert.Equal((id, version), (result.Program.Capabilities[0].Id, result.Program.Capabilities[0].Version));
+    }
+
+    [Fact]
+    public void A_capability_called_app_is_distinct_from_the_application()
+    {
+        var result = RedeAnalyzer.Analyze(new AnalysisInput
+        {
+            Documents = [SourceText.From("Ours :: context.", "main.rede")],
+            Capabilities = [Package("app", ("app.rede", "Theirs :: context."))],
+        });
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal(["app:Theirs", "$app:Ours"], result.Program.Contexts.Select(c => c.Id.ToString()));
+    }
+
+    [Fact]
+    public void Rejects_a_capability_id_that_begins_with_the_reserved_prefix()
+    {
+        var result = RedeAnalyzer.Analyze(new AnalysisInput { Capabilities = [Package("$app"), Package("a$pp")] });
+
+        Assert.Equal(["RL3003"], Codes(result));
+        Assert.Equal("a$pp", Assert.Single(result.Program.Capabilities).Id);
+    }
+
+    [Theory]
+    [InlineData("1.0")]
+    [InlineData("-3.0")]
+    [InlineData("1.5")]
+    public void An_int_default_has_no_decimal_point(string standIn)
+    {
+        var result = RedeAnalyzer.Analyze(new AnalysisInput { Documents = [SourceText.From($"Some Int :: Int : context itself[{standIn}].")] });
+
+        var diagnostic = Assert.Single(result.Diagnostics);
+        Assert.Equal("RL2006", diagnostic.Code);
+        Assert.Contains($"'{standIn}'", diagnostic.Message);
     }
 
     [Fact]
@@ -148,7 +183,7 @@ public class DeclarationBindingTests
         Assert.Empty(result.Diagnostics);
         Assert.Equal(["Line"], result.Program.Contexts.Select(c => c.Id.Name));
         Assert.Equal(["Point"], result.Program.Records.Select(r => r.Id.Name));
-        Assert.Equal([("start", "app:Point", false, null, false), ("finish", "app:Point", false, null, false)], Fields(Type(result, "Line")));
+        Assert.Equal([("start", "$app:Point", false, null, false), ("finish", "$app:Point", false, null, false)], Fields(Type(result, "Line")));
     }
 
     [Fact]
@@ -160,7 +195,7 @@ public class DeclarationBindingTests
             """);
 
         Assert.Empty(result.Diagnostics);
-        Assert.Equal(["app:Some Int", "Int"], Type(result, "Count").Fields.Select(f => f.Type.Name));
+        Assert.Equal(["$app:Some Int", "Int"], Type(result, "Count").Fields.Select(f => f.Type.Name));
     }
 
     [Theory]
@@ -237,8 +272,8 @@ public class DeclarationBindingTests
             """);
 
         Assert.Empty(result.Diagnostics);
-        Assert.Equal(["app:Point", "app:Marker"], Type(result, "Segment").DependsOn.Select(id => id.ToString()));
-        Assert.Equal(["app:Point"], Type(result, "Marker").DependsOn.Select(id => id.ToString()));
+        Assert.Equal(["$app:Point", "$app:Marker"], Type(result, "Segment").DependsOn.Select(id => id.ToString()));
+        Assert.Equal(["$app:Point"], Type(result, "Marker").DependsOn.Select(id => id.ToString()));
         Assert.Empty(Type(result, "Point").DependsOn);
         Assert.Empty(Type(result, "Lone").DependsOn);
     }
@@ -248,7 +283,7 @@ public class DeclarationBindingTests
     {
         var result = Analyze("A :: Int : context.\nB :: holds an A : record a.");
 
-        Assert.Equal(["app:A"], Type(result, "B").DependsOn.Select(id => id.ToString()));
+        Assert.Equal(["$app:A"], Type(result, "B").DependsOn.Select(id => id.ToString()));
     }
 
     [Fact]
@@ -293,7 +328,7 @@ public class IrContractTests
             [new IrDocument("console/console.rede", Console), new IrDocument("main.rede", IrOrigin.Application)],
             [
                 new IrDataType(output, IrDataTypeKind.Context, "an Int", [new IrField("itself", RedeType.Int, true, new IrLiteral(RedeType.Int, 0m, null), false, null, null)], [], null),
-                new IrDataType(greeting, IrDataTypeKind.Context, "a Point", [new IrField("at", RedeType.Named("app:Point"), false, null, false, null, null)], [point], null),
+                new IrDataType(greeting, IrDataTypeKind.Context, "a Point", [new IrField("at", RedeType.Named("$app:Point"), false, null, false, null, null)], [point], null),
             ],
             [
                 new IrDataType(point, IrDataTypeKind.Record, "Int, Int", [new IrField("x", RedeType.Int, false, new IrLiteral(RedeType.Int, -1m, null), true, null, null)], [], null),
@@ -325,18 +360,18 @@ public class IrContractTests
             program (language 0.1, complete)
               capability rede.console@1.0.0 as console
               document console/console.rede (rede.console)
-              document main.rede (app)
+              document main.rede ($app)
               context rede.console:Text Output "an Int"
                 field itself : Int (primary), default 0
-              context app:Greeting "a Point"
-                depends on app:Point
-                field at : app:Point, default from app:Point
-              record app:Point "Int, Int"
+              context $app:Greeting "a Point"
+                depends on $app:Point
+                field at : $app:Point, default from $app:Point
+              record $app:Point "Int, Int"
                 field x : Int, default -1 (stand-in)
               operation rede.console:Write "writes Text Output" (external)
                 depends on rede.console:Text Output
                 parameter output : rede.console:Text Output
-              operation app:Greet
+              operation $app:Greet
                 depends on rede.console:Text Output
                 when initialized
                 before rede.console:Write
@@ -344,10 +379,10 @@ public class IrContractTests
                   evaluate
                     as rede.console:Text Output
                       literal Int 42
-              behavior app:Greeting
-                operation app:Greet
-              composition app:Session
-                context app:Greeting
+              behavior $app:Greeting
+                operation $app:Greet
+              composition $app:Session
+                context $app:Greeting
 
             """.ReplaceLineEndings("\n"),
             printed);
@@ -371,7 +406,7 @@ public class IrContractTests
         var point = Assert.Single(dto.Records);
         Assert.Equal(("-1", true), (point.Fields[0].Default!.Value, point.Fields[0].IsDefaultExplicit));
         Assert.Null(dto.Contexts[1].Fields[0].Default);
-        Assert.Equal(["app:Point"], dto.Contexts[1].DependsOn);
+        Assert.Equal(["$app:Point"], dto.Contexts[1].DependsOn);
         Assert.Empty(output.DependsOn);
 
         var write = dto.Operations[0];
@@ -490,10 +525,13 @@ public class OperationBindingTests
     [InlineData("Flag :: context.\nA :: operation when initialized? evaluate \"x\" as Flag.", "RL2010")]          // no primary value
     [InlineData("Count :: Int : context.\nA :: operation when initialized? evaluate \"x\" as Count.", "RL2011")]  // String isn't an Int
     [InlineData("A :: a Console Message and a Console Message : operation <m>.", "RL2002")]                        // two types, one name
-    [InlineData("A :: a Console Message : operation.", "RL2002")]                                                  // a type, no names
+    [InlineData("A :: a Console Message : operation when initialized.", "RL2002")]                                 // a type, no names
+    [InlineData("A :: a Console Message : operation.", "RL1011")]                                                  // no evaluation condition: said once
+    [InlineData("A :: a Console Message : operation <m> when initialized.", "RL2013")]                             // startup has no contexts to give
+    [InlineData("A :: a Console Message : operation <m> when initialized, when initialized.", "RL2013")]           // said once
     [InlineData("A :: a Console Message and a Console Message : operation <m, m>.", "RL2005")]                     // duplicate parameter
     [InlineData("A :: an Int : operation <n>.", "RL2009")]                                                         // parameters must be contexts
-    [InlineData("Output Hello World :: operation.\nOutput Hello World :: context.", "RL2001")]                    // one set of names
+    [InlineData("Output Hello World :: operation when initialized.\nOutput Hello World :: context.", "RL2001")]                    // one set of names
     public void Reports_semantic_errors(string source, string code)
     {
         var result = Analyze(source);
@@ -513,9 +551,53 @@ public class OperationBindingTests
         Assert.Empty(result.Diagnostics);
         var greet = Operation(result, "Greet");
         Assert.Equal(
-            [("guest", "app:Visitor"), ("greeting", "console:Console Message")],
+            [("guest", "$app:Visitor"), ("greeting", "console:Console Message")],
             greet.Parameters.Select(p => (p.Name, p.Type.Name)));
-        Assert.Equal(["app:Visitor", "console:Console Message"], greet.DependsOn.Select(d => d.ToString()));
+        Assert.Equal(["$app:Visitor", "console:Console Message"], greet.DependsOn.Select(d => d.ToString()));
+    }
+
+    [Fact]
+    public void Evaluates_several_contexts_together()
+    {
+        var result = Analyze("""
+            Visitor :: a String : context.
+            Greet :: greets a Visitor with a Console Message : operation <guest, greeting>.
+            Start :: operation when initialized? evaluate <"Hello" as Console Message, "Ada" as Visitor>.
+            """);
+
+        Assert.Empty(result.Diagnostics);
+        var start = Operation(result, "Start");
+        var operable = Assert.IsType<IrOperable>(Assert.IsType<IrEvaluate>(Assert.Single(start.Body)).Target);
+        Assert.Equal(["console:Console Message", "$app:Visitor"], operable.Contexts.Select(c => c.Type.Name));
+        Assert.Equal(["console:Console Message", "$app:Visitor"], start.DependsOn.Select(d => d.ToString()));
+
+        var json = JsonSerializer.Serialize(ContractMapper.ToDto(result.Program), RedeJson.Compact.IrProgramDto);
+        Assert.Contains("\"kind\":\"operable\",\"contexts\":[{\"kind\":\"as\"", json);
+    }
+
+    [Fact]
+    public void One_context_in_angle_brackets_is_that_context()
+    {
+        var result = Analyze("Start :: operation when initialized? evaluate <\"Hello\" as Console Message>.");
+
+        Assert.Empty(result.Diagnostics);
+        Assert.IsType<IrAs>(Assert.IsType<IrEvaluate>(Assert.Single(Operation(result, "Start").Body)).Target);
+    }
+
+    [Fact]
+    public void Each_value_evaluated_together_must_be_a_context()
+    {
+        var result = Analyze("Start :: operation when initialized? evaluate <\"a\", \"b\" as Console Message, \"c\">.");
+
+        Assert.Equal(["RL2012", "RL2012"], Codes(result));
+    }
+
+    [Fact]
+    public void When_initialized_can_be_repeated_on_separate_lines()
+    {
+        var result = Analyze("Start :: operation\n    when initialized,\n    when initialized?\n    evaluate \"a\" as Console Message.");
+
+        Assert.Empty(result.Diagnostics);
     }
 
     [Fact]

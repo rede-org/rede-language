@@ -285,7 +285,7 @@ public sealed class WhenInitializedSyntax(Token whenKeyword, Token initializedKe
 
 public abstract class StatementSyntax : SyntaxNode;
 
-/// <summary>G-EVAL-1: <c>evaluate value</c>.</summary>
+/// <summary>G-EVAL-1: <c>evaluate value</c>, or <c>evaluate &lt;value, value&gt;</c>.</summary>
 public sealed class EvaluateStatementSyntax(Token evaluateKeyword, ExpressionSyntax target) : StatementSyntax
 {
     public Token EvaluateKeyword { get; } = evaluateKeyword;
@@ -333,6 +333,19 @@ public sealed class AsExpressionSyntax(ExpressionSyntax value, Token asKeyword, 
     public Token AsKeyword { get; } = asKeyword;
     public NameSyntax Target { get; } = target;
     public override IEnumerable<Token> DescendantTokens() => Value.DescendantTokens().Append(AsKeyword).Concat(Target.DescendantTokens());
+}
+
+/// <summary>G-VAL-3: <c>&lt;value, value&gt;</c>, the contexts one <c>evaluate</c> evaluates together.</summary>
+public sealed class OperableExpressionSyntax(
+    Token lessThan, ImmutableArray<ExpressionSyntax> contexts, ImmutableArray<Token> separators, Token greaterThan) : ExpressionSyntax
+{
+    public Token LessThan { get; } = lessThan;
+    public ImmutableArray<ExpressionSyntax> Contexts { get; } = contexts;
+    public ImmutableArray<Token> Separators { get; } = separators;
+    public Token GreaterThan { get; } = greaterThan;
+
+    public override IEnumerable<Token> DescendantTokens() =>
+        Separated(Contexts, Separators).Prepend(LessThan).Append(GreaterThan);
 }
 
 /// <summary>Inserted where a value was required but missing. Already diagnosed; has no tokens.</summary>

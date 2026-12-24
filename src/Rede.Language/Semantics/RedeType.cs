@@ -4,7 +4,7 @@ namespace Rede.Language.Semantics;
 
 /// <summary>
 /// A Rede type, compared by name. Built-in types are listed in docs/language/glossary.md ("Built-in types");
-/// declared contexts and records are named by their symbol id (e.g. <c>app:Position</c>).
+/// declared contexts and records are named by their symbol id (e.g. <c>$app:Position</c>).
 /// <see cref="Error"/> marks something that failed analysis and is compatible with everything,
 /// so one error does not cascade into many.
 /// </summary>
@@ -21,6 +21,9 @@ public sealed record RedeType
 
     /// <summary>Glossary: <c>String</c>, a sequence of characters. Default "" (empty).</summary>
     public static RedeType String { get; } = new("String", "");
+
+    /// <summary>Several contexts evaluated together (G-VAL-3). Source can't name this type yet, so it isn't in <see cref="BuiltIns"/>.</summary>
+    public static RedeType Operable { get; } = new("Operable", null);
 
     public static RedeType Error { get; } = new("?error", null);
 

@@ -68,6 +68,12 @@ public static class RedeAnalyzer
                 continue;
             }
 
+            if (CapabilityPackage.IsReservedId(package.Id))
+            {
+                diagnostics.Report(DiagnosticDescriptors.ReservedCapabilityId, null, package.Id);
+                continue;
+            }
+
             if (capabilities.Any(c => c.Id == package.Id))
             {
                 diagnostics.Report(DiagnosticDescriptors.DuplicateCapability, null, package.Id);
