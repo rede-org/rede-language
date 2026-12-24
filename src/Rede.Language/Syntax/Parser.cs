@@ -6,7 +6,7 @@ using Rede.Language.Text;
 namespace Rede.Language.Syntax;
 
 /// <summary>
-/// Recursive-descent parser for the grammar in docs/language/grammar.md (rule IDs in comments).
+/// Recursive-descent parser for the grammar in .dev/Language/Grammar.md (rule IDs in comments).
 /// Recovers from errors by inserting missing tokens so later stages always get a full tree, keeps every
 /// skipped character as trivia (the tree is lossless), reports at most one diagnostic per source
 /// position, and resynchronizes at declaration boundaries.
@@ -181,7 +181,7 @@ internal sealed class Parser
             _position = nameStart;
         }
 
-        var description = _tokens[descriptionStart.._position].ToImmutableArray();
+        var description = _tokens.AsSpan(descriptionStart, _position - descriptionStart).ToImmutableArray();
 
         // No description: the kind keyword follows '::' directly, without a ':'.
         Token? colon = description.IsEmpty && TokenFacts.IsDeclarationKindKeyword(Current.Kind) && !doubleColon.IsMissing

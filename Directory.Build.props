@@ -7,6 +7,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Code-style rules in .editorconfig are checked by the build, not only the IDE. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <Deterministic>true</Deterministic>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- Missing XML docs are not errors; public API docs are encouraged but not enforced yet. -->
     <NoWarn>$(NoWarn);CS1591</NoWarn>
@@ -21,5 +25,15 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/rede-org/rede-language</RepositoryUrl>
   </PropertyGroup>
+
+  <!--
+    Determinism: the same source must always give the same diagnostics and IR, so shipping code may not use
+    clocks, random numbers or GUIDs (BannedSymbols.txt). The library also may not touch files or the console
+    (src/Rede.Language/BannedSymbols.Library.txt). Tests are exempt.
+  -->
+  <ItemGroup Condition="!$(MSBuildProjectName.EndsWith('.Tests'))">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+  </ItemGroup>
 
 </Project>

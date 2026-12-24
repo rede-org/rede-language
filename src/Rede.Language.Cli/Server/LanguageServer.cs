@@ -13,7 +13,7 @@ namespace Rede.Language.Cli.Server;
 /// </summary>
 public sealed class LanguageServer(Stream input, Stream output, TextWriter log)
 {
-    private static readonly JsonElement JsonNull = JsonDocument.Parse("null").RootElement.Clone();
+    private static readonly JsonElement JsonNull = JsonElement.Parse("null");
 
     private bool _initialized;
     private bool _shutdownRequested;
@@ -43,7 +43,7 @@ public sealed class LanguageServer(Stream input, Stream output, TextWriter log)
         }
         catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException)
         {
-            await log.WriteLineAsync($"rede-lang server: {ex.Message}");
+            await log.WriteLineAsync($"rede-lang server: {ex.Message}".AsMemory(), cancellationToken);
             return 1;
         }
 

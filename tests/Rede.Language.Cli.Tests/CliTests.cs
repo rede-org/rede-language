@@ -224,7 +224,7 @@ public class LanguageServerTests
         var responses = new List<JsonElement>();
         while (await reader.ReadAsync(TestContext.Current.CancellationToken) is { } body)
         {
-            responses.Add(JsonDocument.Parse(body).RootElement.Clone());
+            responses.Add(JsonElement.Parse(body));
         }
 
         return (exitCode, responses);
@@ -285,7 +285,7 @@ public class LanguageServerTests
 
         output.Position = 0;
         var body = await new MessageReader(output).ReadAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(1, JsonDocument.Parse(body!).RootElement.GetProperty("result").GetProperty("protocolVersion").GetInt32());
+        Assert.Equal(1, JsonElement.Parse(body!).GetProperty("result").GetProperty("protocolVersion").GetInt32());
     }
 
     [Fact]
