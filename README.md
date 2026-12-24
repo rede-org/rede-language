@@ -480,4 +480,4 @@ Then, in code:
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Copyright (c) 2026 rede-org. Licensed under the [Apache License 2.0 with LLVM Exceptions](LICENSE) (`Apache-2.0 WITH LLVM-exception`).
