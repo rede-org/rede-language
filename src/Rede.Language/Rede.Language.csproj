@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The language analysis library: text, lexing, parsing, capabilities, semantics, IR. No console or file I/O. -->
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+    <RootNamespace>Rede.Language</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Rede.Language.Contracts/Rede.Language.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rede.Language.Tests" />
+  </ItemGroup>
+
+</Project>

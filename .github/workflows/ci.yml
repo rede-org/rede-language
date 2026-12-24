@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build Rede.Language.slnx -c Release
+
+      - name: Test
+        run: dotnet test --solution Rede.Language.slnx -c Release --no-build
+
+  # Verifies the CLI still compiles under Native AOT and that the published binary works.
+  aot-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Publish (Native AOT)
+        shell: pwsh
+        run: ./eng/publish.ps1 -Rid linux-x64
+
+      - name: Run published binary
+        run: |
+          ./artifacts/publish/linux-x64/rede-lang version --json
+          ./artifacts/publish/linux-x64/rede-lang analyze --project tests/conformance/hello-world

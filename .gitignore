@@ -17,3 +17,6 @@
 # NuGet packages
 *.nupkg
 *.snupkg
+
+# Local publish / release output (eng/publish.ps1)
+[Aa]rtifacts/

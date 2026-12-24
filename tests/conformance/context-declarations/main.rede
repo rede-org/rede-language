@@ -1,0 +1,25 @@
+`Examples from "A General Introduction to Contextual Programming", 2.1 Organizing Data.`
+
+`An adaptation of the built-in Int type.`
+Some Int :: Int : context itself[-1].
+
+Position :: a 2D location represented by Int and Int : context x[-1], y[-1].
+
+`The shorter, less descriptive form.`
+Plain Position :: Int, Int : context x, y.
+
+`Records hold organized data for use within contexts.`
+Point :: Int, Int : record x, y.
+
+`Everything in a description other than type names is ignored: punctuation, numbers such as 2.5,
+ "quotes", and lowercase prose like "some int" (names match exactly). Comments work too.`
+Segment :: from one Point to another Point (approx. 2.5 units; not some int) `two ends` :
+    context start, finish.
+
+`The longest matching name wins: "Some Count" is one type here, not "Some" and "Count".`
+Count :: Int : record.
+Some Count :: Int : record.
+Tally :: a Some Count, a Count and an Int : record total, other, extra[3].
+
+`A context with no data.`
+Started :: a signal that something began : context.

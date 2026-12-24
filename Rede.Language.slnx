@@ -1,3 +1,11 @@
 <Solution>
-  <Project Path="Rede.Language.csproj" />
+  <Folder Name="/src/">
+    <Project Path="src/Rede.Language.Contracts/Rede.Language.Contracts.csproj" />
+    <Project Path="src/Rede.Language/Rede.Language.csproj" />
+    <Project Path="src/Rede.Language.Cli/Rede.Language.Cli.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Rede.Language.Tests/Rede.Language.Tests.csproj" />
+    <Project Path="tests/Rede.Language.Cli.Tests/Rede.Language.Cli.Tests.csproj" />
+  </Folder>
 </Solution>

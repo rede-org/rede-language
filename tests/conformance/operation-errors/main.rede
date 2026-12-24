@@ -1,0 +1,27 @@
+`Contexts used below.`
+Point :: Int, Int : record x, y.
+Started :: a signal with no data : context.
+Count :: Int : context.
+
+`RL2012: only contexts can be evaluated.`
+Evaluate A String :: operation when initialized?
+    evaluate "Hello".
+
+`RL2008: 'as' must name a declared context (names match exactly, case-sensitively).`
+Misspelled Context :: operation when initialized?
+    evaluate "Hello" as Console message.
+
+`RL2009: 'as' must name a context, not a record or an operation.`
+Record Target :: operation when initialized?
+    evaluate "Hello" as Point,
+    evaluate "Hello" as Write Console Message.
+
+`RL2010 and RL2011: the value must suit the context's primary value.`
+No Primary Value :: operation when initialized?
+    evaluate "Hello" as Started.
+Wrong Primary Value :: operation when initialized?
+    evaluate "Hello" as Count.
+
+`RL2002 and RL2009: parameters correspond to the description's types, and must be contexts.`
+Missing Parameter :: shows a Console Message : operation when initialized.
+Record Parameter :: places a Point : operation <point>.

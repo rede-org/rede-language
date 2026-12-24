@@ -1,0 +1,391 @@
+using System.Collections.Immutable;
+using Rede.Language.Diagnostics;
+using Rede.Language.Lexing;
+using Rede.Language.Text;
+
+namespace Rede.Language.Syntax;
+
+/// <summary>
+/// Recursive-descent parser for the grammar in docs/language/grammar.md (rule IDs in comments).
+/// Recovers from errors by inserting missing tokens so later stages always get a full tree, keeps every
+/// skipped character as trivia (the tree is lossless), reports at most one diagnostic per source
+/// position, and resynchronizes at declaration boundaries.
+/// </summary>
+internal sealed class Parser
+{
+    private readonly SourceText _source;
+    private readonly DiagnosticBag _diagnostics;
+    private readonly Token[] _tokens;
+    private int _position;
+    private int _lastErrorPosition = -1;
+
+    public Parser(SourceText source, DiagnosticBag diagnostics)
+    {
+        _source = source;
+        _diagnostics = diagnostics;
+
+        // Bad tokens were already diagnosed by the lexer and the grammar never consumes them. To stay
+        // lossless, each becomes skipped-text trivia on the following token (there always is one: EOF).
+        var tokens = new List<Token>();
+        var pending = ImmutableArray.CreateBuilder<SyntaxTrivia>();
+        foreach (var token in Lexer.Lex(source, diagnostics))
+        {
+            if (token.Kind == TokenKind.Bad)
+            {
+                pending.AddRange(AsSkippedTrivia(token));
+                continue;
+            }
+
+            tokens.Add(pending.Count == 0 ? token : PrependTrivia(token, pending.ToImmutable()));
+            pending.Clear();
+        }
+
+        _tokens = [.. tokens];
+    }
+
+    private static ImmutableArray<SyntaxTrivia> AsSkippedTrivia(Token token) =>
+        [.. token.LeadingTrivia, new SyntaxTrivia(SyntaxTriviaKind.SkippedText, token.Span, token.Text), .. token.TrailingTrivia];
+
+    private static Token PrependTrivia(Token token, ImmutableArray<SyntaxTrivia> trivia) =>
+        token with { LeadingTrivia = [.. trivia, .. token.LeadingTrivia] };
+
+    private Token Current => Peek(0);
+
+    private Token Peek(int offset) => _tokens[Math.Min(_position + offset, _tokens.Length - 1)];
+
+    private Token NextToken()
+    {
+        var current = Current;
+        if (_position < _tokens.Length - 1)
+        {
+            _position++;
+        }
+
+        return current;
+    }
+
+    /// <summary>Skips the current token (never end of file) during error recovery, keeping its text as trivia.</summary>
+    private void SkipCurrentToken()
+    {
+        var skipped = _tokens[_position];
+        _tokens[_position + 1] = PrependTrivia(_tokens[_position + 1], AsSkippedTrivia(skipped));
+        _position++;
+    }
+
+    private Token Match(TokenKind kind) =>
+        Current.Kind == kind ? NextToken() : Missing(kind, DiagnosticDescriptors.ExpectedToken, TokenFacts.GetDisplayName(kind));
+
+    /// <summary>
+    /// Reports that <paramref name="kind"/> was expected and returns a zero-width missing token. The report
+    /// points right after the previous token's text (where a reader expects the missing piece); the token
+    /// itself sits after the previous token's trailing trivia, keeping the tree's pieces in source order.
+    /// </summary>
+    private Token Missing(TokenKind kind, DiagnosticDescriptor descriptor, string? expected = null)
+    {
+        var reportAt = _position > 0 ? _tokens[_position - 1].Span.End : Current.Span.Start;
+        object?[] args = expected is null ? [TokenFacts.Describe(Current)] : [expected, TokenFacts.Describe(Current)];
+        Report(descriptor, new TextSpan(reportAt, 0), args);
+        return new Token(kind, new TextSpan(Current.FullSpan.Start, 0), string.Empty, IsMissing: true);
+    }
+
+    /// <summary>Reports at <paramref name="span"/>, at most once per current-token position.</summary>
+    private void Report(DiagnosticDescriptor descriptor, TextSpan span, params object?[] args)
+    {
+        if (Current.Span.Start == _lastErrorPosition)
+        {
+            return;
+        }
+
+        _lastErrorPosition = Current.Span.Start;
+        _diagnostics.Report(descriptor, new SourceLocation(_source, span), args);
+    }
+
+    /// <summary>G-PROG-1: a document is any number of declarations.</summary>
+    public CompilationUnitSyntax ParseCompilationUnit()
+    {
+        var declarations = ImmutableArray.CreateBuilder<DeclarationSyntax>();
+        while (Current.Kind != TokenKind.EndOfFile)
+        {
+            if (Current.Kind == TokenKind.Word)
+            {
+                declarations.Add(ParseDeclaration());
+            }
+            else
+            {
+                Report(DiagnosticDescriptors.ExpectedDeclaration, Current.Span, TokenFacts.Describe(Current));
+                SkipCurrentToken();
+            }
+        }
+
+        return new CompilationUnitSyntax(declarations.ToImmutable(), Current);
+    }
+
+    /// <summary>True when the upcoming tokens are a name followed by '::', i.e. a new declaration starts here.</summary>
+    private bool AtDeclarationStart()
+    {
+        var offset = 0;
+        while (Peek(offset).Kind == TokenKind.Word && (offset == 0 || !LineBreakBetween(Peek(offset - 1), Peek(offset))))
+        {
+            offset++;
+        }
+
+        return offset > 0 && Peek(offset).Kind == TokenKind.DoubleColon;
+    }
+
+    /// <summary>G-NAME-1: a name is written on one line, so a line break between two words ends a name.</summary>
+    private static bool LineBreakBetween(Token previous, Token next) =>
+        previous.TrailingTrivia.Concat(next.LeadingTrivia).Any(t =>
+            t.Kind == SyntaxTriviaKind.EndOfLine || (t.Kind is SyntaxTriviaKind.Comment or SyntaxTriviaKind.SkippedText && t.Text.AsSpan().ContainsAny('\r', '\n')));
+
+    /// <summary>
+    /// G-PROG-1: <c>name :: [description :] kind …</c>, where the kind keyword (<c>context</c>, <c>record</c>,
+    /// <c>operation</c>) decides the rest. A declaration whose first word after '::' is a kind keyword has no
+    /// description (the lexer handles that).
+    /// </summary>
+    private DeclarationSyntax ParseDeclaration()
+    {
+        // G-NAME-1: one or more words, on one line.
+        var nameWords = ImmutableArray.CreateBuilder<Token>();
+        do
+        {
+            nameWords.Add(NextToken());
+        }
+        while (Current.Kind == TokenKind.Word && !LineBreakBetween(nameWords[^1], Current));
+
+        var doubleColon = Match(TokenKind.DoubleColon);
+
+        // G-DATA-2: the lexer delivers the description as prose tokens up to the next ':'.
+        var descriptionStart = _position;
+        while (Current.Kind is TokenKind.DescriptionWord or TokenKind.DescriptionSymbol)
+        {
+            NextToken();
+        }
+
+        // A '::' inside the description means this declaration is missing its ':' and the next declaration
+        // has begun: the description words just before '::' on the same line are that declaration's name.
+        if (doubleColon is { IsMissing: false } && Current.Kind == TokenKind.DoubleColon)
+        {
+            var nameStart = _position;
+            while (nameStart > descriptionStart
+                && _tokens[nameStart - 1].Kind == TokenKind.DescriptionWord
+                && !LineBreakBetween(_tokens[nameStart - 1], _tokens[nameStart]))
+            {
+                nameStart--;
+            }
+
+            for (var i = nameStart; i < _position; i++)
+            {
+                _tokens[i] = _tokens[i] with { Kind = TokenKind.Word };
+            }
+
+            _position = nameStart;
+        }
+
+        var description = _tokens[descriptionStart.._position].ToImmutableArray();
+
+        // No description: the kind keyword follows '::' directly, without a ':'.
+        Token? colon = description.IsEmpty && TokenFacts.IsDeclarationKindKeyword(Current.Kind) && !doubleColon.IsMissing
+            ? null
+            : Match(TokenKind.Colon);
+
+        switch (Current.Kind)
+        {
+            case TokenKind.OperationKeyword:
+                return ParseOperationRest(nameWords.ToImmutable(), doubleColon, description, colon, NextToken());
+            case TokenKind.ContextKeyword or TokenKind.RecordKeyword:
+                return ParseDataTypeRest(nameWords.ToImmutable(), doubleColon, description, colon, NextToken());
+            default:
+                var missingKind = Missing(TokenKind.ContextKeyword, DiagnosticDescriptors.ExpectedDeclarationKind);
+                return ParseDataTypeRest(nameWords.ToImmutable(), doubleColon, description, colon, missingKind);
+        }
+    }
+
+    /// <summary>G-DATA-1: the rest of <c>name :: [description :] (context | record) [data-names] .</c></summary>
+    private DataTypeDeclarationSyntax ParseDataTypeRest(
+        ImmutableArray<Token> nameWords, Token doubleColon, ImmutableArray<Token> description, Token? colon, Token kindKeyword)
+    {
+        // G-DATA-3: optional data names, separated by commas.
+        var dataNames = ImmutableArray.CreateBuilder<DataNameSyntax>();
+        var separators = ImmutableArray.CreateBuilder<Token>();
+        if (Current.Kind is TokenKind.Word or TokenKind.ItselfKeyword or TokenKind.OpenBracket or TokenKind.Comma && !AtDeclarationStart())
+        {
+            dataNames.Add(ParseDataName());
+            while (Current.Kind == TokenKind.Comma)
+            {
+                separators.Add(NextToken());
+                dataNames.Add(ParseDataName());
+            }
+        }
+
+        var period = MatchTerminator();
+        return new DataTypeDeclarationSyntax(
+            nameWords, doubleColon, description, colon, kindKeyword, dataNames.ToImmutable(), separators.ToImmutable(), period);
+    }
+
+    /// <summary>
+    /// The '.' ending a declaration. Anything left before it is reported once and kept as skipped trivia,
+    /// but never the start of the next declaration (so a missing '.' doesn't swallow it).
+    /// </summary>
+    private Token MatchTerminator(DiagnosticDescriptor? descriptor = null)
+    {
+        if (Current.Kind is not TokenKind.Period and not TokenKind.EndOfFile && !AtDeclarationStart())
+        {
+            if (descriptor is null)
+            {
+                Missing(TokenKind.Period, DiagnosticDescriptors.ExpectedToken, TokenFacts.GetDisplayName(TokenKind.Period));
+            }
+            else
+            {
+                Report(descriptor, Current.Span, TokenFacts.Describe(Current));
+            }
+
+            while (Current.Kind is not TokenKind.Period and not TokenKind.EndOfFile && !AtDeclarationStart())
+            {
+                SkipCurrentToken();
+            }
+        }
+
+        return Match(TokenKind.Period);
+    }
+
+    /// <summary>G-DATA-3: a name (words, or <c>itself</c>), optionally followed by a stand-in (G-DATA-4).</summary>
+    private DataNameSyntax ParseDataName()
+    {
+        var name = Current.Kind == TokenKind.ItselfKeyword
+            ? new NameSyntax([NextToken()])
+            : ParseName(DiagnosticDescriptors.ExpectedDataName);
+
+        return new DataNameSyntax(name, Current.Kind == TokenKind.OpenBracket ? ParseStandIn() : null);
+    }
+
+    /// <summary>G-NAME-1: one or more words on one line; reports <paramref name="descriptor"/> if there are none.</summary>
+    private NameSyntax ParseName(DiagnosticDescriptor descriptor)
+    {
+        if (Current.Kind != TokenKind.Word)
+        {
+            return new NameSyntax([Missing(TokenKind.Word, descriptor)]);
+        }
+
+        var words = ImmutableArray.CreateBuilder<Token>();
+        do
+        {
+            words.Add(NextToken());
+        }
+        while (Current.Kind == TokenKind.Word && !LineBreakBetween(words[^1], Current) && !AtDeclarationStart());
+
+        return new NameSyntax(words.ToImmutable());
+    }
+
+    /// <summary>G-DATA-4: <c>[ [-] number ]</c> or <c>[ string ]</c>.</summary>
+    private StandInSyntax ParseStandIn()
+    {
+        var open = NextToken();
+        var minus = Current.Kind == TokenKind.Minus ? NextToken() : null;
+        var value = Current.Kind == TokenKind.Number || (minus is null && Current.Kind == TokenKind.String)
+            ? NextToken()
+            : Missing(TokenKind.Number, DiagnosticDescriptors.ExpectedStandInValue);
+        var close = Match(TokenKind.CloseBracket);
+        return new StandInSyntax(open, minus, value, close);
+    }
+
+    /// <summary>G-OP-1: the rest of <c>name :: [description :] operation [&lt;parameters&gt;] [qualifications] [? logic] .</c></summary>
+    private OperationDeclarationSyntax ParseOperationRest(
+        ImmutableArray<Token> nameWords, Token doubleColon, ImmutableArray<Token> description, Token? colon, Token operationKeyword)
+    {
+        var parameters = Current.Kind == TokenKind.LessThan ? ParseParameters() : null;
+
+        // G-OP-3: qualifications, separated by commas.
+        var qualifications = ImmutableArray.CreateBuilder<QualificationSyntax>();
+        var qualificationSeparators = ImmutableArray.CreateBuilder<Token>();
+        if (Current.Kind == TokenKind.WhenKeyword)
+        {
+            qualifications.Add(ParseQualification());
+            while (Current.Kind == TokenKind.Comma)
+            {
+                qualificationSeparators.Add(NextToken());
+                qualifications.Add(ParseQualification());
+            }
+        }
+
+        // '?' introduces the logic: statements separated by commas.
+        Token? question = null;
+        var statements = ImmutableArray.CreateBuilder<StatementSyntax>();
+        var statementSeparators = ImmutableArray.CreateBuilder<Token>();
+        if (Current.Kind == TokenKind.Question)
+        {
+            question = NextToken();
+            statements.Add(ParseStatement());
+            while (Current.Kind == TokenKind.Comma)
+            {
+                statementSeparators.Add(NextToken());
+                statements.Add(ParseStatement());
+            }
+        }
+
+        var period = MatchTerminator(question is null ? DiagnosticDescriptors.ExpectedQualification : null);
+        return new OperationDeclarationSyntax(
+            nameWords, doubleColon, description, colon, operationKeyword, parameters,
+            qualifications.ToImmutable(), qualificationSeparators.ToImmutable(), question,
+            statements.ToImmutable(), statementSeparators.ToImmutable(), period);
+    }
+
+    /// <summary>G-OP-2: <c>&lt; name { , name } &gt;</c>.</summary>
+    private ParameterListSyntax ParseParameters()
+    {
+        var lessThan = NextToken();
+        var names = ImmutableArray.CreateBuilder<NameSyntax>();
+        var separators = ImmutableArray.CreateBuilder<Token>();
+        names.Add(ParseName(DiagnosticDescriptors.ExpectedName));
+        while (Current.Kind == TokenKind.Comma)
+        {
+            separators.Add(NextToken());
+            names.Add(ParseName(DiagnosticDescriptors.ExpectedName));
+        }
+
+        var greaterThan = Match(TokenKind.GreaterThan);
+        return new ParameterListSyntax(lessThan, names.ToImmutable(), separators.ToImmutable(), greaterThan);
+    }
+
+    /// <summary>G-OP-3: <c>when initialized</c> (the only qualification so far).</summary>
+    private QualificationSyntax ParseQualification()
+    {
+        var when = Current.Kind == TokenKind.WhenKeyword
+            ? NextToken()
+            : Missing(TokenKind.WhenKeyword, DiagnosticDescriptors.ExpectedQualification);
+        var initialized = Current.Kind == TokenKind.InitializedKeyword
+            ? NextToken()
+            : Missing(TokenKind.InitializedKeyword, DiagnosticDescriptors.ExpectedInitialized);
+        return new WhenInitializedSyntax(when, initialized);
+    }
+
+    /// <summary>G-EVAL-1: a statement of operation logic; <c>evaluate value</c> is the only one so far.</summary>
+    private StatementSyntax ParseStatement()
+    {
+        var evaluate = Current.Kind == TokenKind.EvaluateKeyword
+            ? NextToken()
+            : Missing(TokenKind.EvaluateKeyword, DiagnosticDescriptors.ExpectedStatement);
+        return new EvaluateStatementSyntax(evaluate, ParseExpression());
+    }
+
+    /// <summary>G-VAL-1, G-VAL-2: a value, optionally followed by <c>as Context Name</c>.</summary>
+    private ExpressionSyntax ParseExpression()
+    {
+        ExpressionSyntax value = Current.Kind == TokenKind.String
+            ? new StringLiteralSyntax(NextToken())
+            : MissingValue();
+
+        if (Current.Kind == TokenKind.AsKeyword)
+        {
+            var asKeyword = NextToken();
+            value = new AsExpressionSyntax(value, asKeyword, ParseName(DiagnosticDescriptors.ExpectedName));
+        }
+
+        return value;
+    }
+
+    private MissingExpressionSyntax MissingValue()
+    {
+        Report(DiagnosticDescriptors.ExpectedValue, Current.Span, TokenFacts.Describe(Current));
+        return new MissingExpressionSyntax(Current.FullSpan.Start);
+    }
+}

@@ -1,0 +1,131 @@
+using System.Text;
+using Rede.Language.Lexing;
+using Rede.Language.Syntax;
+using Rede.Language.Text;
+
+namespace Rede.Language.Tests;
+
+/// <summary>
+/// The syntax tree must be lossless: it reproduces the source exactly, and its tokens and trivia cover
+/// every character exactly once, in order. Reder depends on this to turn model edits back into source.
+/// These tests are grammar-independent in spirit and must keep passing as the grammar grows.
+/// </summary>
+public class LosslessSyntaxTests
+{
+    private static void AssertLossless(string text)
+    {
+        var tree = SyntaxTree.Parse(SourceText.From(text));
+
+        Assert.Equal(text, tree.Root.ToFullString());
+
+        // Tokens and trivia tile the source: contiguous, in order, and matching the source text.
+        var position = 0;
+        foreach (var token in tree.Root.DescendantTokens())
+        {
+            foreach (var trivia in token.LeadingTrivia)
+            {
+                position = AssertPiece(text, position, trivia.Span, trivia.Text);
+            }
+
+            position = AssertPiece(text, position, token.Span, token.Text);
+
+            foreach (var trivia in token.TrailingTrivia)
+            {
+                position = AssertPiece(text, position, trivia.Span, trivia.Text);
+            }
+        }
+
+        Assert.Equal(text.Length, position);
+    }
+
+    private static int AssertPiece(string text, int expectedStart, TextSpan span, string pieceText)
+    {
+        Assert.Equal(expectedStart, span.Start);
+        Assert.Equal(text.Substring(span.Start, span.Length), pieceText);
+        return span.End;
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   \t ")]
+    [InlineData("`only a comment`")]
+    [InlineData("``")]
+    [InlineData("`a comment\r\nacross lines` A :: Int : context.")]
+    [InlineData("A :: Int : context. `unterminated comment\n B.")]
+    [InlineData("Some Int :: Int : context itself[-1].\r\n`trailing`\n")]
+    [InlineData("Position :: a 2D location, \"really\"; 2.5 - ok! : context x[-1], y[-1].")]
+    [InlineData("A :: Int `inside` and Int : record x,\n  y.")]
+    [InlineData("A :: Int : context x\nB :: Int : context y.")]
+    [InlineData("A :: Int : context x 5 6.\nB.")]
+    [InlineData(". , ] [ - :: : 1 context record itself")]
+    [InlineData("# @ $")]
+    [InlineData("A # :: Int : context.")]
+    [InlineData("A :: never ends")]
+    [InlineData("A :: Int : context x[.")]
+    [InlineData("😀 A :: Int : context.")]
+    [InlineData("x `comment without newline`")]
+    [InlineData("Output Hello World ::\r\n    operation when initialized?\r\n        evaluate \"Hello World!\" as Console Message.")]
+    [InlineData("Greet :: greets a Visitor : operation <visitor> when initialized? evaluate \"x\" as Message, evaluate \"y\".")]
+    [InlineData("A :: operation when x? evaluate as. B :: operation <> when initialized.")]
+    [InlineData("A :: operation when initialized? evaluate \"unterminated\n B :: context.")]
+    public void Reproduces_the_source_exactly(string text) => AssertLossless(text);
+
+    [Fact]
+    public void Reproduces_random_input_exactly()
+    {
+        string[] pieces =
+        [
+            "A", "Some", "Int", "x", "_y", "1", "2.5", "context", "record", "itself", "::", ":", ",", ".", "[", "]", "-",
+            "\"", "\"text\"", "'", "!", "operation", "when", "initialized", "evaluate", "as", "?", "<", ">", " ", "\t", "\n", "\r\n", "\r", "`", "`c`", "`multi\nline`", "/", "#", "😀", " ",
+        ];
+        var random = new Random(20261213);
+
+        for (var i = 0; i < 3000; i++)
+        {
+            var builder = new StringBuilder();
+            var length = random.Next(0, 24);
+            for (var j = 0; j < length; j++)
+            {
+                builder.Append(pieces[random.Next(pieces.Length)]);
+            }
+
+            AssertLossless(builder.ToString());
+        }
+    }
+
+    [Fact]
+    public void Attaches_trivia_by_line()
+    {
+        var tree = SyntaxTree.Parse("A :: Int : context. `note`\n  B :: Int : context.");
+        var tokens = tree.Root.DescendantTokens().ToList();
+
+        var firstPeriod = tokens.First(t => t.Kind == TokenKind.Period);
+        Assert.Equal(
+            [SyntaxTriviaKind.Whitespace, SyntaxTriviaKind.Comment, SyntaxTriviaKind.EndOfLine],
+            firstPeriod.TrailingTrivia.Select(t => t.Kind));
+
+        var b = tokens.First(t => t.Text == "B");
+        Assert.Equal([SyntaxTriviaKind.Whitespace], b.LeadingTrivia.Select(t => t.Kind));
+    }
+
+    [Fact]
+    public void Keeps_unusable_text_as_skipped_trivia()
+    {
+        var tree = SyntaxTree.Parse("A # :: Int : context.");
+        var doubleColon = tree.Root.DescendantTokens().Single(t => t.Kind == TokenKind.DoubleColon);
+
+        var skipped = Assert.Single(doubleColon.LeadingTrivia, t => t.Kind == SyntaxTriviaKind.SkippedText);
+        Assert.Equal("#", skipped.Text);
+    }
+
+    [Fact]
+    public void Node_full_span_includes_trivia()
+    {
+        var tree = SyntaxTree.Parse("  A :: Int : context. `c`\n");
+        var declaration = Assert.Single(tree.Root.Declarations);
+
+        Assert.Equal(new TextSpan(2, 19), declaration.Span);
+        Assert.Equal(new TextSpan(0, 26), declaration.FullSpan);
+        Assert.Equal("  A :: Int : context. `c`\n", declaration.ToFullString());
+    }
+}

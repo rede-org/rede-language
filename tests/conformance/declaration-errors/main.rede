@@ -1,0 +1,21 @@
+Some Int :: Int : context.
+
+`RL2001: names are unique, and built-in names are taken.`
+Some Int :: Int : record.
+Int :: Int : record.
+
+`RL2002: types and data names correspond in order.`
+Pair :: Int and Int : context first.
+
+`RL2003: contexts can't be part of other contexts or records.`
+Holder :: holds a Some Int : record value.
+
+`RL2004 and RL2005: itself once; data names unique.`
+Twice :: Int and Int : context itself, itself.
+Same :: Int and Int : context x, x.
+
+`RL2006: a stand-in must suit its type.`
+Ratio :: Int : context value[1.5].
+
+`RL2007: records can't contain themselves.`
+Node :: a Node : record next.

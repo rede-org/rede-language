@@ -1,0 +1,53 @@
+namespace Rede.Language.Diagnostics;
+
+/// <summary>
+/// Every diagnostic the analyzer can report. Once a version is released, codes are a public contract:
+/// never reuse or renumber one. Each code names the grammar rule (docs/language/grammar.md) it enforces.
+/// Ranges: RL0xxx lexical, RL1xxx syntax, RL2xxx semantics, RL3xxx capabilities, RL9xxx options.
+/// </summary>
+public static class DiagnosticDescriptors
+{
+    private static DiagnosticDescriptor Error(string code, string format) => new(code, DiagnosticSeverity.Error, format);
+
+    // ---- RL0xxx: lexical ----
+    public static readonly DiagnosticDescriptor UnexpectedCharacter = Error("RL0001", "Unexpected character '{0}'.");
+    public static readonly DiagnosticDescriptor UnterminatedString = Error("RL0002", "Unterminated string: a string must close with '\"' on the same line.");   // G-LEX-4
+    public static readonly DiagnosticDescriptor InvalidEscapeSequence = Error("RL0003", "Invalid escape sequence '\\{0}'.");                                    // G-LEX-4
+    public static readonly DiagnosticDescriptor InvalidNumber = Error("RL0004", "The number '{0}' is too large.");                                             // G-LEX-3
+    public static readonly DiagnosticDescriptor UnterminatedComment = Error("RL0005", "Unterminated comment: a comment that opens with ` must close with `."); // G-LEX-1
+    public static readonly DiagnosticDescriptor InterpolationNotSupported = Error("RL0006", "String interpolation ('\\(…)') is not supported yet.");              // G-LEX-4
+
+    // ---- RL1xxx: syntax ----
+    public static readonly DiagnosticDescriptor ExpectedToken = Error("RL1001", "Expected {0} but found {1}.");
+    public static readonly DiagnosticDescriptor ExpectedDeclaration = Error("RL1002", "Expected a declaration (a name followed by '::') but found {0}.");    // G-PROG-1
+    public static readonly DiagnosticDescriptor ExpectedDeclarationKind = Error("RL1003", "Expected 'context', 'record' or 'operation' but found {0}.");    // G-PROG-1
+    public static readonly DiagnosticDescriptor ExpectedDataName = Error("RL1004", "Expected a data name or 'itself' but found {0}.");                     // G-DATA-3
+    public static readonly DiagnosticDescriptor ExpectedStandInValue = Error("RL1005", "Expected a number or string inside '[' and ']' but found {0}.");    // G-DATA-4
+    public static readonly DiagnosticDescriptor ExpectedQualification = Error("RL1006", "Expected a qualification (such as 'when initialized'), '?' or '.' but found {0}."); // G-OP-3
+    public static readonly DiagnosticDescriptor ExpectedInitialized = Error("RL1007", "Expected 'initialized' after 'when' but found {0}; other conditions are not supported yet."); // G-OP-3
+    public static readonly DiagnosticDescriptor ExpectedStatement = Error("RL1008", "Expected a statement (such as 'evaluate') but found {0}.");            // G-OP-1
+    public static readonly DiagnosticDescriptor ExpectedValue = Error("RL1009", "Expected a value (such as a string) but found {0}.");                     // G-VAL-1
+    public static readonly DiagnosticDescriptor ExpectedName = Error("RL1010", "Expected a name but found {0}.");                                          // G-NAME-1
+
+    // ---- RL2xxx: semantics ----
+    public static readonly DiagnosticDescriptor DuplicateName = Error("RL2001", "'{0}' is already declared ({1}).");                                       // G-NAME-1
+    public static readonly DiagnosticDescriptor CountMismatch = Error("RL2002", "'{0}' describes {1} type(s){2} but names {3}; types and names must correspond in order."); // G-DATA-3, G-OP-2
+    public static readonly DiagnosticDescriptor ContextAsData = Error("RL2003", "'{0}' is a context, and contexts can't be part of other contexts or records."); // G-DATA-2
+    public static readonly DiagnosticDescriptor DuplicateItself = Error("RL2004", "'itself' can name only one data value.");                               // G-DATA-3
+    public static readonly DiagnosticDescriptor DuplicateValueName = Error("RL2005", "'{0}' is named more than once in '{1}'.");                          // G-DATA-3, G-OP-2
+    public static readonly DiagnosticDescriptor InvalidStandIn = Error("RL2006", "'{0}' can't stand in for '{1}', which is {2}.");                        // G-DATA-4
+    public static readonly DiagnosticDescriptor RecursiveRecord = Error("RL2007", "Record '{0}' contains itself ({1}).");                                  // G-DATA-2
+    public static readonly DiagnosticDescriptor UnknownName = Error("RL2008", "No context or record named '{0}' is declared.");                            // G-NAME-1, G-VAL-2
+    public static readonly DiagnosticDescriptor ContextRequired = Error("RL2009", "'{0}' is {1}, but a context is required here.");                      // G-OP-2, G-VAL-2
+    public static readonly DiagnosticDescriptor NoPrimaryValue = Error("RL2010", "'{0}' has no primary value, so a {1} can't be used as it.");           // G-VAL-2
+    public static readonly DiagnosticDescriptor PrimaryValueMismatch = Error("RL2011", "A {0} can't be used as '{1}', whose primary value is {2}.");     // G-VAL-2
+    public static readonly DiagnosticDescriptor EvaluateRequiresContext = Error("RL2012", "Only contexts can be evaluated, but this is {0}; use 'as' to treat a value as a context."); // G-EVAL-1
+
+    // ---- RL3xxx: capabilities ----
+    public static readonly DiagnosticDescriptor DuplicateCapability = Error("RL3001", "Capability '{0}' is included more than once.");
+    public static readonly DiagnosticDescriptor InvalidCapabilityIdentity = Error("RL3002", "A capability must have a non-empty id and version (got '{0}@{1}').");
+
+    // ---- RL9xxx: options ----
+    public static readonly DiagnosticDescriptor UnsupportedLanguageVersion = Error("RL9001", "Language version '{0}' is not supported. Supported versions: {1}.");
+    public static readonly DiagnosticDescriptor FeatureNotAvailable = Error("RL9002", "{0} requires language version {1} or later.");
+}

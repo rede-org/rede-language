@@ -1,0 +1,541 @@
+using System.Collections.Immutable;
+using System.Text.Json;
+using Rede.Language.Analysis;
+using Rede.Language.Capabilities;
+using Rede.Language.Contracts;
+using Rede.Language.Contracts.Ir;
+using Rede.Language.Export;
+using Rede.Language.Ir;
+using Rede.Language.Semantics;
+using Rede.Language.Text;
+
+namespace Rede.Language.Tests;
+
+public class AnalyzerTests
+{
+    private static string[] Codes(AnalysisResult result) => [.. result.Diagnostics.Select(d => d.Code)];
+
+    private static CapabilityPackage Package(string id, params (string Path, string Text)[] documents) =>
+        new(id, "1.0.0", [.. documents.Select(d => SourceText.From(d.Text, d.Path))]);
+
+    [Fact]
+    public void Includes_capability_packages_and_their_documents_with_origins()
+    {
+        var result = RedeAnalyzer.Analyze(new AnalysisInput
+        {
+            Documents = [SourceText.From("`app`", "main.rede")],
+            Capabilities = [Package("rede.console", ("console/console.rede", "`declarations`"))],
+        });
+
+        Assert.Empty(result.Diagnostics);
+        Assert.True(result.Program.IsComplete);
+        var capability = Assert.Single(result.Program.Capabilities);
+        Assert.Equal(("rede.console", "1.0.0", (string?)null), (capability.Id, capability.Version, capability.Alias));
+        Assert.Equal(
+            [("console/console.rede", "rede.console"), ("main.rede", "app")],
+            result.Program.Documents.Select(d => (d.Path, d.Origin.ToString())));
+    }
+
+    [Fact]
+    public void Reports_syntax_errors_in_capability_documents()
+    {
+        var result = RedeAnalyzer.Analyze(new AnalysisInput
+        {
+            Capabilities = [Package("rede.console", ("console.rede", "."))],
+        });
+
+        var diagnostic = Assert.Single(result.Diagnostics, d => d.IsError);
+        Assert.Equal("RL1002", diagnostic.Code);
+        Assert.Equal("console.rede", diagnostic.Location!.Path);
+        Assert.False(result.Program.IsComplete);
+    }
+
+    [Fact]
+    public void Rejects_duplicate_and_invalid_capabilities()
+    {
+        var result = RedeAnalyzer.Analyze(new AnalysisInput
+        {
+            Capabilities = [Package("rede.console"), Package("rede.console"), Package(" ")],
+        });
+
+        Assert.Equal(["RL3001", "RL3002"], Codes(result));
+        Assert.Single(result.Program.Capabilities);
+    }
+
+    [Theory]
+    [InlineData("@acme/Console", "2026.12-beta")]
+    [InlineData("pkg:nuget/Acme.Console", "sha256:abc123")]
+    public void Treats_capability_identity_as_opaque(string id, string version)
+    {
+        var result = RedeAnalyzer.Analyze(new AnalysisInput
+        {
+            Capabilities = [new CapabilityPackage(id, version, [])],
+        });
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal((id, version), (result.Program.Capabilities[0].Id, result.Program.Capabilities[0].Version));
+    }
+
+    [Fact]
+    public void Rejects_unsupported_language_versions()
+    {
+        var result = RedeAnalyzer.Analyze(new AnalysisInput
+        {
+            Options = new AnalysisOptions { LanguageVersion = "9.9" },
+        });
+
+        Assert.Equal(["RL9001"], Codes(result));
+    }
+}
+
+/// <summary>G-NAME-1 and G-DATA-1 through G-DATA-4: binding context and record declarations.</summary>
+public class DeclarationBindingTests
+{
+    private static AnalysisResult Analyze(string text) =>
+        RedeAnalyzer.Analyze(new AnalysisInput { Documents = [SourceText.From(text, "main.rede")] });
+
+    private static string[] Codes(AnalysisResult result) => [.. result.Diagnostics.Select(d => d.Code)];
+
+    private static IrDataType Type(AnalysisResult result, string name) =>
+        result.Program.Contexts.Concat(result.Program.Records).Single(t => t.Id.Name == name);
+
+    private static List<(string Name, string Type, bool Primary, object? Default, bool Explicit)> Fields(IrDataType type) =>
+        [.. type.Fields.Select(f => (f.Name, f.Type.Name, f.IsPrimary, f.Default?.Value, f.IsDefaultExplicit))];
+
+    [Fact]
+    public void Binds_the_books_examples()
+    {
+        var result = Analyze("""
+            `An adaptation of the built-in Int type.`
+            Some Int :: Int : context itself[-1].
+            Position :: a 2D location represented by Int and Int : context x[-1], y[-1].
+            Plain Position :: Int, Int : context x, y.
+            """);
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal([("itself", "Int", true, -1m, true)], Fields(Type(result, "Some Int")));
+        Assert.Equal([("x", "Int", false, -1m, true), ("y", "Int", false, -1m, true)], Fields(Type(result, "Position")));
+        Assert.Equal([("x", "Int", false, 0m, false), ("y", "Int", false, 0m, false)], Fields(Type(result, "Plain Position")));
+        Assert.Equal("a 2D location represented by Int and Int", Type(result, "Position").Description);
+        Assert.All(result.Program.Contexts, c => Assert.Equal(IrDataTypeKind.Context, c.Kind));
+    }
+
+    [Fact]
+    public void An_unnamed_single_type_is_the_primary_value()
+    {
+        var result = Analyze("Some Int :: Int : context.");
+
+        Assert.Equal([("itself", "Int", true, 0m, false)], Fields(Type(result, "Some Int")));
+    }
+
+    [Fact]
+    public void A_declaration_may_have_no_data()
+    {
+        var result = Analyze("Started :: a signal, with no data : context.");
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Empty(Type(result, "Started").Fields);
+    }
+
+    [Fact]
+    public void Records_are_separate_from_contexts_and_can_be_used_inside_them()
+    {
+        var result = Analyze("""
+            Line :: from one Point to another Point : context start, finish.
+            Point :: Int, Int : record x, y.
+            """);
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal(["Line"], result.Program.Contexts.Select(c => c.Id.Name));
+        Assert.Equal(["Point"], result.Program.Records.Select(r => r.Id.Name));
+        Assert.Equal([("start", "app:Point", false, null, false), ("finish", "app:Point", false, null, false)], Fields(Type(result, "Line")));
+    }
+
+    [Fact]
+    public void The_longest_matching_name_wins()
+    {
+        var result = Analyze("""
+            Count :: holds Some Int, then an Int : record a, b.
+            Some Int :: Int : record.
+            """);
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal(["app:Some Int", "Int"], Type(result, "Count").Fields.Select(f => f.Type.Name));
+    }
+
+    [Theory]
+    [InlineData("holds some int and an Int", "Int")]      // case-sensitive: "some int" isn't "Some Int"
+    [InlineData("holds Some, Int and Int", "Int, Int")]   // punctuation breaks a multi-word name
+    [InlineData("an Integer, Int.", "Int")]                // whole words only
+    public void Names_match_whole_words_exactly(string description, string expectedTypes)
+    {
+        var result = Analyze($"""
+            Count :: {description} : record value{(expectedTypes.Contains(',') ? ", other" : "")}.
+            Some Int :: Int : record.
+            """);
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal(expectedTypes, string.Join(", ", Type(result, "Count").Fields.Select(f => f.Type.Name)));
+    }
+
+    [Fact]
+    public void Everything_in_a_description_except_type_names_is_ignored()
+    {
+        var result = Analyze("Reading :: one Int; units: none — e.g. \"3.5\" (approx.), see notes! : context value.");
+
+        // The ':' in "units:" ends the description, so "none — e.g. ..." is after it: an error. Keep descriptions colon-free.
+        Assert.Contains("RL1003", Codes(result));
+
+        result = Analyze("Reading :: one Int; units none — e.g. \"3.5\" (approx.), see notes! : context value.");
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal([("value", "Int", false, 0m, false)], Fields(Type(result, "Reading")));
+    }
+
+    [Fact]
+    public void Types_from_capabilities_and_other_documents_are_found()
+    {
+        var result = RedeAnalyzer.Analyze(new AnalysisInput
+        {
+            Documents = [SourceText.From("Shape :: has an Anchor : context anchor.", "a.rede")],
+            Capabilities = [new CapabilityPackage("geo", "1", [SourceText.From("Anchor :: Int, Int : record x, y.", "geo.rede")])],
+        });
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal("geo:Anchor", Assert.Single(Type(result, "Shape").Fields).Type.Name);
+    }
+
+    [Theory]
+    [InlineData("A :: Int : context.\nA :: Int : record.", "RL2001")]                          // duplicate name
+    [InlineData("Int :: Int : record.", "RL2001")]                                              // built-in name
+    [InlineData("A :: Int and Int : context x.", "RL2002")]                                     // fewer names than types
+    [InlineData("A :: Int and Int : context.", "RL2002")]                                       // several types need names
+    [InlineData("A :: no types here : context x.", "RL2002")]                                   // names without types
+    [InlineData("A :: Int : context.\nB :: holds an A : context a.", "RL2003")]                 // context inside a context
+    [InlineData("A :: Int : context.\nB :: holds an A : record a.", "RL2003")]                  // context inside a record
+    [InlineData("A :: Int and Int : context itself, itself.", "RL2004")]                        // itself twice
+    [InlineData("A :: Int and Int : context x, x.", "RL2005")]                                  // duplicate data name
+    [InlineData("A :: Int : context x[1.5].", "RL2006")]                                        // not an Int
+    [InlineData("P :: Int : record.\nA :: a P : context p[1].", "RL2006")]                       // a number can't stand in for a record
+    [InlineData("A :: a B : record b.\nB :: an A : record a.", "RL2007")]                       // records containing each other
+    [InlineData("A :: an A : record a.", "RL2007")]                                             // record containing itself
+    public void Reports_semantic_errors(string source, string code)
+    {
+        var result = Analyze(source);
+
+        Assert.Equal([code], Codes(result));
+        Assert.False(result.Program.IsComplete);
+    }
+
+    [Fact]
+    public void Records_what_each_declaration_depends_on()
+    {
+        var result = Analyze("""
+            Segment :: from one Point to another Point, near a Marker : context start, finish, near.
+            Point :: Int, Int : record x, y.
+            Marker :: a Point and an Int : record at, size.
+            Lone :: just an Int : record value.
+            """);
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal(["app:Point", "app:Marker"], Type(result, "Segment").DependsOn.Select(id => id.ToString()));
+        Assert.Equal(["app:Point"], Type(result, "Marker").DependsOn.Select(id => id.ToString()));
+        Assert.Empty(Type(result, "Point").DependsOn);
+        Assert.Empty(Type(result, "Lone").DependsOn);
+    }
+
+    [Fact]
+    public void A_context_named_in_error_is_still_a_dependency()
+    {
+        var result = Analyze("A :: Int : context.\nB :: holds an A : record a.");
+
+        Assert.Equal(["app:A"], Type(result, "B").DependsOn.Select(id => id.ToString()));
+    }
+
+    [Fact]
+    public void Errors_point_at_the_offending_text()
+    {
+        var result = Analyze("A :: Int : context.\nB :: holds an A : context a.");
+
+        var diagnostic = Assert.Single(result.Diagnostics);
+        Assert.Equal((2, 15), (diagnostic.Location!.Start.Line + 1, diagnostic.Location.Start.Column + 1));
+    }
+
+    [Fact]
+    public void Records_type_locations_for_tools()
+    {
+        var result = Analyze("Position :: two Int values : context x, y.");
+
+        var x = Type(result, "Position").Fields[0];
+        Assert.Equal(new TextSpan(16, 3), x.TypeLocation!.Span);
+        Assert.Equal(new TextSpan(37, 1), x.Location!.Span);
+    }
+}
+
+/// <summary>
+/// Operations, behaviors and compositions aren't bound yet, so these tests build IR by hand to pin down the
+/// IR's printed and serialized forms (the contract Reder and Rede.Compiler consume).
+/// </summary>
+public class IrContractTests
+{
+    private static readonly IrOrigin Console = IrOrigin.Capability("rede.console");
+
+    private static IrProgram SampleProgram()
+    {
+        var output = new IrSymbolId(Console, "Text Output");
+        var greeting = new IrSymbolId(IrOrigin.Application, "Greeting");
+        var point = new IrSymbolId(IrOrigin.Application, "Point");
+        var write = new IrSymbolId(Console, "Write");
+        var greet = new IrSymbolId(IrOrigin.Application, "Greet");
+
+        return new IrProgram(
+            LanguageVersion.Latest,
+            [new IrCapability("rede.console", "1.0.0", "console")],
+            [new IrDocument("console/console.rede", Console), new IrDocument("main.rede", IrOrigin.Application)],
+            [
+                new IrDataType(output, IrDataTypeKind.Context, "an Int", [new IrField("itself", RedeType.Int, true, new IrLiteral(RedeType.Int, 0m, null), false, null, null)], [], null),
+                new IrDataType(greeting, IrDataTypeKind.Context, "a Point", [new IrField("at", RedeType.Named("app:Point"), false, null, false, null, null)], [point], null),
+            ],
+            [
+                new IrDataType(point, IrDataTypeKind.Record, "Int, Int", [new IrField("x", RedeType.Int, false, new IrLiteral(RedeType.Int, -1m, null), true, null, null)], [], null),
+            ],
+            [
+                new IrOperation(
+                    write, "writes Text Output", [new IrParameter("output", RedeType.Named(output.ToString()), null, null)],
+                    [], [], [], IsExternal: true, [output], null),
+                new IrOperation(
+                    greet, "", [],
+                    [new IrWhenInitialized(null)],
+                    [new IrOrdering(IrOrderingRelation.Before, write)],
+                    ImmutableArray.Create<IrStatement>(
+                        new IrEvaluate(new IrAs(new IrLiteral(RedeType.Int, 42m, null), output, null), null)),
+                    IsExternal: false, [output], null),
+            ],
+            [new IrBehavior(new IrSymbolId(IrOrigin.Application, "Greeting"), [greet], null)],
+            [new IrComposition(new IrSymbolId(IrOrigin.Application, "Session"), [greeting], null)],
+            isComplete: true);
+    }
+
+    [Fact]
+    public void Prints_declarations()
+    {
+        var printed = IrPrinter.Print(SampleProgram()).ReplaceLineEndings("\n");
+
+        Assert.Equal(
+            """
+            program (language 0.1, complete)
+              capability rede.console@1.0.0 as console
+              document console/console.rede (rede.console)
+              document main.rede (app)
+              context rede.console:Text Output "an Int"
+                field itself : Int (primary), default 0
+              context app:Greeting "a Point"
+                depends on app:Point
+                field at : app:Point, default from app:Point
+              record app:Point "Int, Int"
+                field x : Int, default -1 (stand-in)
+              operation rede.console:Write "writes Text Output" (external)
+                depends on rede.console:Text Output
+                parameter output : rede.console:Text Output
+              operation app:Greet
+                depends on rede.console:Text Output
+                when initialized
+                before rede.console:Write
+                body
+                  evaluate
+                    as rede.console:Text Output
+                      literal Int 42
+              behavior app:Greeting
+                operation app:Greet
+              composition app:Session
+                context app:Greeting
+
+            """.ReplaceLineEndings("\n"),
+            printed);
+    }
+
+    [Fact]
+    public void Serializes_with_symbol_ids_and_kind_discriminators()
+    {
+        var json = JsonSerializer.Serialize(ContractMapper.ToDto(SampleProgram()), RedeJson.Compact.IrProgramDto);
+        var dto = JsonSerializer.Deserialize(json, RedeJson.Compact.IrProgramDto)!;
+
+        Assert.Contains("\"kind\":\"evaluate\"", json);
+        Assert.Contains("\"kind\":\"as\"", json);
+        Assert.Contains("\"kind\":\"whenInitialized\"", json);
+
+        var output = dto.Contexts[0];
+        Assert.Equal(("rede.console:Text Output", "Text Output", "rede.console", "an Int"), (output.Id, output.Name, output.Origin, output.Description));
+        var itself = Assert.Single(output.Fields);
+        Assert.Equal(("itself", "Int", true, "0", false), (itself.Name, itself.Type, itself.IsPrimary, itself.Default!.Value, itself.IsDefaultExplicit));
+
+        var point = Assert.Single(dto.Records);
+        Assert.Equal(("-1", true), (point.Fields[0].Default!.Value, point.Fields[0].IsDefaultExplicit));
+        Assert.Null(dto.Contexts[1].Fields[0].Default);
+        Assert.Equal(["app:Point"], dto.Contexts[1].DependsOn);
+        Assert.Empty(output.DependsOn);
+
+        var write = dto.Operations[0];
+        Assert.Equal(("rede.console:Write", true, "writes Text Output"), (write.Id, write.IsExternal, write.Description));
+        Assert.Equal(("output", "rede.console:Text Output"), (Assert.Single(write.Parameters).Name, write.Parameters[0].Type));
+        Assert.Empty(write.Body);
+
+        var greet = dto.Operations[1];
+        Assert.IsType<IrWhenInitializedDto>(Assert.Single(greet.Qualifications));
+        Assert.Equal("before", Assert.Single(greet.Ordering).Relation);
+        Assert.Equal(["rede.console:Text Output"], greet.DependsOn);
+        var evaluate = Assert.IsType<IrEvaluateStatementDto>(Assert.Single(greet.Body));
+        var asValue = Assert.IsType<IrAsDto>(evaluate.Target);
+        Assert.Equal(("rede.console:Text Output", "42"), (asValue.Context, Assert.IsType<IrLiteralDto>(asValue.Value).Value));
+    }
+}
+
+public class ContractSerializationTests
+{
+    [Fact]
+    public void Omitted_optional_properties_keep_their_defaults()
+    {
+        var dto = JsonSerializer.Deserialize("""{"id":"x","version":"1"}""", RedeJson.Compact.CapabilityPackageManifestDto)!;
+
+        Assert.Empty(dto.Sources);
+        Assert.Equal(ContractVersions.CapabilityPackage, dto.SchemaVersion);
+    }
+}
+
+/// <summary>G-OP-1 to G-OP-3, G-EVAL-1, G-VAL-1, G-VAL-2: binding operations.</summary>
+public class OperationBindingTests
+{
+    private const string Console = """
+        Console Message :: a String of text to show in the console : context.
+        Write Console Message :: writes a Console Message to the console : operation <message>.
+        """;
+
+    private static AnalysisResult Analyze(string app, string? capability = Console) =>
+        RedeAnalyzer.Analyze(new AnalysisInput
+        {
+            Documents = [SourceText.From(app, "main.rede")],
+            Capabilities = capability is null ? [] : [new CapabilityPackage("console", "1", [SourceText.From(capability, "console.rede")])],
+        });
+
+    private static string[] Codes(AnalysisResult result) => [.. result.Diagnostics.Select(d => d.Code)];
+
+    private static IrOperation Operation(AnalysisResult result, string name) =>
+        result.Program.Operations.Single(o => o.Id.Name == name);
+
+    [Fact]
+    public void Binds_hello_world()
+    {
+        var result = Analyze("""
+            Output Hello World ::
+                operation when initialized?
+                    evaluate "Hello World!" as Console Message.
+            """);
+
+        Assert.Empty(result.Diagnostics);
+        Assert.True(result.Program.IsComplete);
+
+        var operation = Operation(result, "Output Hello World");
+        Assert.Equal("", operation.Description);
+        Assert.Empty(operation.Parameters);
+        Assert.IsType<IrWhenInitialized>(Assert.Single(operation.Qualifications));
+        Assert.False(operation.IsExternal);
+        Assert.Equal(["console:Console Message"], operation.DependsOn.Select(d => d.ToString()));
+
+        var evaluate = Assert.IsType<IrEvaluate>(Assert.Single(operation.Body));
+        var asValue = Assert.IsType<IrAs>(evaluate.Target);
+        Assert.Equal("console:Console Message", asValue.Context.ToString());
+        Assert.Equal("console:Console Message", asValue.Type.Name);
+        Assert.Equal("Hello World!", Assert.IsType<IrLiteral>(asValue.Value).Value);
+        Assert.Equal(RedeType.String, asValue.Value.Type);
+    }
+
+    [Fact]
+    public void A_capability_operation_without_logic_is_external()
+    {
+        var result = Analyze("");
+
+        var write = Operation(result, "Write Console Message");
+        Assert.True(write.IsExternal);
+        Assert.Equal("writes a Console Message to the console", write.Description);
+        var parameter = Assert.Single(write.Parameters);
+        Assert.Equal(("message", "console:Console Message"), (parameter.Name, parameter.Type.Name));
+        Assert.Empty(write.Qualifications);
+        Assert.Empty(write.Body);
+    }
+
+    [Fact]
+    public void An_application_operation_without_logic_is_not_external()
+    {
+        var result = Analyze("Started :: operation when initialized.");
+
+        Assert.Empty(result.Diagnostics);
+        Assert.False(Operation(result, "Started").IsExternal);
+    }
+
+    [Fact]
+    public void Without_the_capability_the_context_is_unknown()
+    {
+        var result = Analyze("Hello :: operation when initialized? evaluate \"Hi\" as Console Message.", capability: null);
+
+        var diagnostic = Assert.Single(result.Diagnostics);
+        Assert.Equal("RL2008", diagnostic.Code);
+        Assert.Contains("'Console Message'", diagnostic.Message);
+        Assert.False(result.Program.IsComplete);
+    }
+
+    [Theory]
+    [InlineData("A :: operation when initialized? evaluate \"x\".", "RL2012")]                                   // a String isn't a context
+    [InlineData("A :: operation when initialized? evaluate \"x\" as Consol Message.", "RL2008")]                  // unknown name
+    [InlineData("P :: String : record.\nA :: operation when initialized? evaluate \"x\" as P.", "RL2009")]        // a record isn't a context
+    [InlineData("A :: operation when initialized? evaluate \"x\" as Write Console Message.", "RL2009")]           // an operation isn't a context
+    [InlineData("Flag :: context.\nA :: operation when initialized? evaluate \"x\" as Flag.", "RL2010")]          // no primary value
+    [InlineData("Count :: Int : context.\nA :: operation when initialized? evaluate \"x\" as Count.", "RL2011")]  // String isn't an Int
+    [InlineData("A :: a Console Message and a Console Message : operation <m>.", "RL2002")]                        // two types, one name
+    [InlineData("A :: a Console Message : operation.", "RL2002")]                                                  // a type, no names
+    [InlineData("A :: a Console Message and a Console Message : operation <m, m>.", "RL2005")]                     // duplicate parameter
+    [InlineData("A :: an Int : operation <n>.", "RL2009")]                                                         // parameters must be contexts
+    [InlineData("Output Hello World :: operation.\nOutput Hello World :: context.", "RL2001")]                    // one set of names
+    public void Reports_semantic_errors(string source, string code)
+    {
+        var result = Analyze(source);
+
+        Assert.Equal([code], Codes(result));
+        Assert.False(result.Program.IsComplete);
+    }
+
+    [Fact]
+    public void Binds_parameters_in_description_order()
+    {
+        var result = Analyze("""
+            Visitor :: a String : context.
+            Greet :: greets a Visitor with a Console Message : operation <guest, greeting>.
+            """);
+
+        Assert.Empty(result.Diagnostics);
+        var greet = Operation(result, "Greet");
+        Assert.Equal(
+            [("guest", "app:Visitor"), ("greeting", "console:Console Message")],
+            greet.Parameters.Select(p => (p.Name, p.Type.Name)));
+        Assert.Equal(["app:Visitor", "console:Console Message"], greet.DependsOn.Select(d => d.ToString()));
+    }
+
+    [Fact]
+    public void A_context_can_be_declared_without_a_description()
+    {
+        var result = Analyze("Log Settings :: context.");
+
+        Assert.Empty(result.Diagnostics);
+        var settings = result.Program.Contexts.Single(c => c.Id.Name == "Log Settings");
+        Assert.Equal("", settings.Description);
+        Assert.Empty(settings.Fields);
+    }
+
+    [Fact]
+    public void Strings_can_stand_in_as_defaults()
+    {
+        var result = Analyze("Greeting :: a String : context text[\"Hello\"].\nBad :: a String : context text[5].");
+
+        Assert.Equal(["RL2006"], Codes(result));
+        var field = Assert.Single(result.Program.Contexts.Single(c => c.Id.Name == "Greeting").Fields);
+        Assert.Equal(("Hello", true), (field.Default!.Value, field.IsDefaultExplicit));
+    }
+}
