@@ -146,29 +146,6 @@ public partial class DocumentationTests
     }
 
     [Fact]
-    public void Every_issue_has_details_and_every_fixed_issue_names_a_test()
-    {
-        var record = Read(".dev/Issues/IssueRecord.html");
-        var issues = Regex.Matches(record, """<tr id="(I\d{3})">(.*?)</tr>""").ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
-        var details = Regex.Matches(record, """<h3 id="(I\d{3})-details">(.*?)(?=<h3|</section>)""", RegexOptions.Singleline)
-            .ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
-        Assert.NotEmpty(issues);
-        Assert.Equal(issues.Keys.Order(StringComparer.Ordinal), details.Keys.Order(StringComparer.Ordinal));
-
-        var tests = string.Concat(Files("tests", ".cs").Select(File.ReadAllText));
-        var untested =
-            from issue in issues
-            where issue.Value.Contains(">fixed<", StringComparison.Ordinal)
-            let named = Regex.Match(details[issue.Key], "<b>Test:</b>(.*?)</p>").Groups[1].Value
-            let names = Regex.Matches(named, "<code>(.*?)</code>").Select(m => m.Groups[1].Value).ToList()
-            where names.Count == 0 || !names.All(n =>
-                tests.Contains($" {n}(", StringComparison.Ordinal) || Directory.Exists(Path.Combine(ConformanceTests.ConformanceDirectory, n)))
-            select issue.Key;
-
-        Assert.Empty(untested);
-    }
-
-    [Fact]
     public void Links_between_documents_work()
     {
         var broken = new List<string>();

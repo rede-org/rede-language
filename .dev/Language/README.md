@@ -20,6 +20,6 @@ The tests in `tests/Rede.Language.Cli.Tests/DocumentationTests.cs` fail when a r
 4. Implement it, make the case active, and review the output it generates.
 5. Rewrite the feature's page to describe what was built.
 
-A mistake in something that already exists goes in the [issue record](../Issues/IssueRecord.html) instead.
+A mistake in something that already exists goes in the [known issues](../Issues/KnownIssues.html) instead, until it is fixed.
 
 Something that changes what valid programs mean belongs to a new language version (`LanguageVersion.Supported` in `src/Rede.Language/Analysis/LanguageVersion.cs`).

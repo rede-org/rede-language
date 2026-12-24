@@ -10,7 +10,7 @@ Rede.Language analyzes programs written in the Rede programming language. Its to
 |---|---|
 | What exists, what is planned, and how each part works | The [feature map](.dev/Features/FeatureMap.html) (open it in a browser) |
 | The language itself | The [definition](.dev/Language/README.md): [Glossary](.dev/Language/Glossary.md), [Grammar](.dev/Language/Grammar.md) and [Execution Semantics](.dev/Language/Semantics.md) |
-| Known and past problems | The [issue record](.dev/Issues/IssueRecord.html) |
+| What is wrong now | The [known issues](.dev/Issues/KnownIssues.html) |
 | Taking your own program from source to output by hand | Rede.Compiler's [walkthrough](https://github.com/rede-org/rede-compiler/blob/main/.dev/Reference/Walkthrough.md) |
 
 ## Rede in brief
@@ -69,7 +69,7 @@ Warnings are errors, and the build checks code style and banned APIs. A native b
 ```
 .dev/Language/                  The language definition
 .dev/Features/                  The feature map, and a page for each feature
-.dev/Issues/                    The issue record
+.dev/Issues/                    What is known to be wrong
 src/Rede.Language.Contracts/    The JSON formats, with no logic
 src/Rede.Language/              The analysis library: no files, no console
 src/Rede.Language.Cli/          The rede-lang program: commands, files and the server
