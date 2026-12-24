@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L007: Evaluating several contexts together (implemented)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L007 · Evaluating several contexts together</h1>
+  <p>Stage: <b>implemented</b>, for language 0.1 and IR version 1.</p>
+  <p class="small">Extends <a href="FeatureMap.html#L003">L003</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>An operation can require more than one context. <code>evaluate &lt;a, b&gt;</code> evaluates several at once, so that such an operation can occur.</p>
+  <p>The checker accepts this and writes it to the IR. <b>A program that uses it can't run yet,</b> because Rede.Compiler and Rede.Net still need to support it.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+<pre><code>Greet Visitor :: greets a Visitor with a Console Message : operation &lt;visitor, greeting&gt;?
+    evaluate "Greeted a visitor." as Console Message.
+
+Start :: operation when initialized?
+    evaluate &lt;"Welcome!" as Console Message, "Ada" as Visitor&gt;.</code></pre>
+  <p>An operation occurs when it requires exactly the contexts evaluated: the same types, and as many of each. For the example:</p>
+  <div class="scroll"><table>
+    <tr><th>An operation that requires</th><th>Occurs?</th></tr>
+    <tr><td>a <code>Visitor</code> and a <code>Console Message</code>, in either order</td><td>yes</td></tr>
+    <tr><td>only a <code>Visitor</code></td><td>no, since it doesn't use the <code>Console Message</code></td></tr>
+    <tr><td>a <code>Visitor</code> and two <code>Console Message</code>s</td><td>no, since one is missing</td></tr>
+  </table></div>
+  <ul>
+    <li><b>The order in the brackets matters only between contexts of the same type.</b> They go to that type's parameters in the order written.</li>
+    <li><b>One context in brackets</b> means the same as no brackets.</li>
+    <li><b>Every value must be a context</b> (<code>RL2012</code>). Empty brackets, or brackets inside brackets, are a missing value (<code>RL1009</code>).</li>
+  </ul>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it settles</th></tr>
+    <tr><td class="id"><a href="../Language/Grammar.md#g-val-3">G-VAL-3</a></td><td>How contexts are grouped</td></tr>
+    <tr><td class="id"><a href="../Language/Semantics.md#s-eval-2">S-EVAL-2</a></td><td>Which operations occur, and which context goes to which parameter</td></tr>
+  </table></div>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <ul>
+    <li><b>Parsing</b> accepts the brackets only right after <code>evaluate</code>.</li>
+    <li><b>Binding</b> checks each value as if it were evaluated alone. When there is only one, it drops the group.</li>
+    <li><b>The IR</b> has a node of its own for the group, of kind <code>operable</code>, that lists the contexts in the order written. Matching them to operations is the runtime's part.</li>
+  </ul>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>Structure</td><td><code>ParseOperable</code> in <code>Syntax/Parser.cs</code></td></tr>
+    <tr><td>Checking</td><td><code>BindOperable</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>What it becomes</td><td><code>IrOperable</code> in <code>Ir/IrNodes.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance cases:</b> <code>several-contexts</code>, <code>operation-errors</code> and <code>operation-syntax-errors</code>.</li>
+    <li><b>Unit tests:</b> <code>Evaluates_several_contexts_together</code> and the tests beside it in <code>OperationBindingTests</code>.</li>
+  </ul>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>A group can't be named, stored or passed on.</b> The book's operables can, which comes with compositions.</li>
+    <li><b><code>redec</code> 0.1.0 refuses the program</b> with a clear error (<code>RC0006</code>).</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>The match is exact.</b> This follows <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-3-evaluating-with-operations/3.2-expanding-on-when">book 3.2</a>: an operation occurs when it uses all of the contexts evaluated.</li>
+    <li><b>The IR version stays at 1.</b> A consumer must already refuse a kind it doesn't know.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

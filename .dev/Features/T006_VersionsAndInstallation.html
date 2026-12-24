@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T006: Versions, packaging and installation (implemented)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>T006 · Versions, packaging and installation</h1>
+  <p>Stage: <b>implemented</b>, for language 0.1 and IR version 1.</p>
+  <p class="small">Reder installs the tool through this. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>Each project can use the version of <code>rede-lang</code> it was written for. Several versions therefore live side by side on one machine, and each says exactly what it supports.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <h3>Six versions, each on its own</h3>
+  <div class="scroll"><table>
+    <tr><th>Version</th><th>Now</th><th>Changes when</th></tr>
+    <tr><td>Tool</td><td><code>0.1.0</code></td><td>Anything is released</td></tr>
+    <tr><td>Language</td><td><code>0.1</code></td><td>The meaning of programs changes</td></tr>
+    <tr><td>IR</td><td><code>1</code></td><td>The IR breaks its readers</td></tr>
+    <tr><td>Server protocol</td><td><code>1</code></td><td>The protocol breaks its clients</td></tr>
+    <tr><td>Project file</td><td><code>1</code></td><td>Its format breaks</td></tr>
+    <tr><td>Capability file</td><td><code>1</code></td><td>Its format breaks</td></tr>
+  </table></div>
+  <h3>A release</h3>
+  <p>Pushing a tag such as <code>v0.2.0</code> runs the tests, builds one self-contained program for each platform, and creates a GitHub release. Platforms are Windows x64, Linux x64 and macOS on Apple silicon. A tag with a <code>-</code> makes a prerelease. No release has been made yet.</p>
+  <p>With it goes <code>release-index.json</code>, which lists every release with its versions, downloads and SHA-256 hashes.</p>
+  <h3>An installation</h3>
+  <ol>
+    <li>Read the project's <code>toolVersion</code>, and pick the newest release in the index that matches it and shares a protocol version.</li>
+    <li>Download it, and check its hash before unpacking.</li>
+    <li>Unpack it into a folder of its own, such as <code>%LOCALAPPDATA%\Rede\toolchains\rede-lang\0.1.0</code>.</li>
+    <li>Run <code>rede-lang version --json</code> to confirm what was installed.</li>
+  </ol>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <p>This is a tool feature, so it has no language rules of its own.</p>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <ul>
+    <li><b>The program describes itself.</b> A release's entry in the index is built from the program's own <code>version --json</code>, so the two can't disagree.</li>
+    <li><b>The index grows.</b> Each release starts from the previous index and adds itself at the top.</li>
+    <li><b>Releases use Native AOT,</b> which gives one file that starts fast and needs no .NET. That can't be built for another operating system, so each platform builds its own.</li>
+    <li><b>A local install does the same without GitHub.</b> <code>eng/install-local.ps1</code> builds, packages, installs and writes a local index. With <code>-NoAot</code> it needs no C++ tools.</li>
+  </ul>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>File</th></tr>
+    <tr><td>The tool's version</td><td><code>Directory.Build.props</code></td></tr>
+    <tr><td>Language versions</td><td><code>src/Rede.Language/Analysis/LanguageVersion.cs</code></td></tr>
+    <tr><td>Format versions</td><td><code>src/Rede.Language.Contracts/ContractVersions.cs</code></td></tr>
+    <tr><td>Packaging and installing</td><td><code>eng/publish.ps1</code>, <code>eng/update-release-index.ps1</code> and <code>eng/install-local.ps1</code></td></tr>
+    <tr><td>Releasing</td><td><code>.github/workflows/release.yml</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Unit tests:</b> <code>Version_json_describes_the_tool</code>.</li>
+    <li><b>The CI workflow</b> builds the Native AOT program and runs it.</li>
+    <li><b>The release workflow has never run.</b></li>
+  </ul>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>A stable release drops earlier prereleases from the index,</b> because the previous index comes from the latest stable release.</li>
+    <li><b>Programs aren't signed,</b> so Windows and macOS may warn about them.</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>Other tools run <code>rede-lang</code> as a program</b> and never link to its code. That is what lets each project choose its version.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

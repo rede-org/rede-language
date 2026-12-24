@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L002: Operations and when initialized (implemented)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L002 · Operations and <code>when initialized</code></h1>
+  <p>Stage: <b>implemented</b>, for language 0.1 and IR version 1.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L001">L001</a>. What an operation does when it occurs is <a href="FeatureMap.html#L003">L003</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>An operation is a piece of logic together with a statement of <i>when</i> it occurs. Nothing calls it. It occurs because the situation it asks for has come about.</p>
+  <p>There are two such situations today. The application starts, or contexts of the types that the operation requires are evaluated.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+<pre><code>Output Hello World ::
+    operation when initialized?
+        evaluate "Hello World!" as Console Message.
+
+Reply :: answers a Note : operation &lt;note&gt;?
+    evaluate "A note was evaluated." as Console Message.</code></pre>
+  <ul>
+    <li><b><code>when initialized</code></b> makes <code>Output Hello World</code> occur once, when the application starts.</li>
+    <li><b><code>&lt;note&gt;</code></b> says that <code>Reply</code> requires a context. Its type, <code>Note</code>, comes from the description, as it does for data. <code>Reply</code> occurs each time a <code>Note</code> is evaluated.</li>
+    <li><b>The logic</b> follows <code>?</code>. An operation without logic ends with a period instead. In a capability, that makes it external (<a href="FeatureMap.html#L004">L004</a>).</li>
+    <li><b>Layout is free.</b> Conditions can be on separate lines, and repeating <code>when initialized</code> changes nothing.</li>
+  </ul>
+  <h3>What is reported</h3>
+  <div class="scroll"><table>
+    <tr><th>Mistake</th><th>Code</th></tr>
+    <tr><td>Nothing says when the operation occurs</td><td><code>RL1011</code></td></tr>
+    <tr><td><code>when initialized</code> on an operation that requires contexts (<a href="FeatureMap.html#L009">L009</a> plans this)</td><td><code>RL2013</code></td></tr>
+    <tr><td>Any other condition after <code>when</code> (<a href="FeatureMap.html#L010">L010</a> plans them)</td><td><code>RL1007</code></td></tr>
+    <tr><td>The number of parameters doesn't match the types in the description</td><td><code>RL2002</code></td></tr>
+    <tr><td>Two parameters have the same name</td><td><code>RL2005</code></td></tr>
+    <tr><td>A parameter is a record or a built-in type, not a context</td><td><code>RL2009</code></td></tr>
+    <tr><td>Something else where a condition, a statement or a name belongs</td><td><code>RL1006</code>, <code>RL1008</code>, <code>RL1010</code></td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it settles</th></tr>
+    <tr><td class="id"><a href="../Language/Grammar.md#g-op-1">G-OP-1</a></td><td>The parts of an operation, and that it needs a condition</td></tr>
+    <tr><td class="id"><a href="../Language/Grammar.md#g-op-2">G-OP-2</a></td><td>How required contexts are written</td></tr>
+    <tr><td class="id"><a href="../Language/Grammar.md#g-op-3">G-OP-3</a></td><td>What can follow when</td></tr>
+    <tr><td class="id"><a href="../Language/Semantics.md#s-init-1">S-INIT-1</a></td><td>What happens at startup</td></tr>
+  </table></div>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <ol>
+    <li><b>Parsing</b> reads the parameters, then the conditions, then the logic after <code>?</code>. If there are neither parameters nor conditions, it reports that once and still reads the logic.</li>
+    <li><b>Binding</b> finds the types in the description with the same matching as contexts and records, but accepts only contexts. It pairs them with the parameter names in order.</li>
+    <li><b>The IR</b> keeps the requirements and conditions as data. The checker never works out which operations will occur. The runtime does, from what the IR says each one requires.</li>
+  </ol>
+  <p>Operations share one set of names with contexts and records, so an operation can't have the name of a context.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>Structure</td><td><code>ParseOperationRest</code>, <code>ParseParameters</code> and <code>ParseQualification</code> in <code>Syntax/Parser.cs</code></td></tr>
+    <tr><td>Checking</td><td><code>BindOperation</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>What they become</td><td><code>IrOperation</code>, <code>IrParameter</code> and <code>IrWhenInitialized</code> in <code>Ir/IrNodes.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance cases:</b> <code>hello-world</code>, <code>operation-errors</code> and <code>operation-syntax-errors</code>.</li>
+    <li><b>Unit tests:</b> <code>OperationBindingTests</code> and <code>ParserTests</code>.</li>
+  </ul>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>An operation can't test values.</b> It responds to every context of the right type.</li>
+    <li><b>Order can't be stated</b> (<a href="FeatureMap.html#L005">L005</a>).</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>An operation must have a condition.</b> Without one it could never occur, so it is an error and not a warning.</li>
+    <li><b>Contexts at startup are an error for now,</b> because nothing can supply them. Allowing them later breaks no program.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

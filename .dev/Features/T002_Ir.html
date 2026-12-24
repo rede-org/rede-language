@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T002: The IR (implemented)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>T002 · The IR</h1>
+  <p>Stage: <b>implemented</b>, for language 0.1 and IR version 1.</p>
+  <p class="small">Produced by <a href="FeatureMap.html#T001">T001</a>. Read by Rede.Compiler and Reder. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>The IR is what the rest of Rede knows about a program. It is the analyzed program as JSON: every declaration, with its names resolved, its types checked and its defaults worked out.</p>
+  <p>It means that nobody else has to parse Rede. Rede.Compiler and Reder read the IR, and share no code with this project.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>What it holds</th></tr>
+    <tr><td><code>capabilities</code>, <code>documents</code></td><td>What went into the program. Each document says where it came from.</td></tr>
+    <tr><td><code>contexts</code>, <code>records</code></td><td>Each type, with its description and its values: name, type, default, and whether it is the primary value</td></tr>
+    <tr><td><code>operations</code></td><td>What each requires, when it occurs, whether it is external, and its logic</td></tr>
+    <tr><td><code>behaviors</code>, <code>compositions</code></td><td>Always empty. Their shapes are provisional.</td></tr>
+  </table></div>
+  <p>Every declaration also has its place in the source, and <code>dependsOn</code>, the declarations it refers to. Logic so far is <code>evaluate</code>, <code>as</code>, <code>String</code> literals and <code>operable</code> (<a href="FeatureMap.html#L007">L007</a>).</p>
+  <h3>For anyone reading it</h3>
+  <ul>
+    <li><b>Check <code>irVersion</code> first,</b> and refuse a version you don't know. It is <code>1</code> now.</li>
+    <li><b>Compile only when <code>isComplete</code> is true.</b></li>
+    <li><b>Refuse a <code>kind</code> you don't know,</b> with a clear error. A new kind can appear without a new version.</li>
+    <li><b>Treat symbol ids as labels</b> where possible (<a href="FeatureMap.html#T007">T007</a>).</li>
+    <li><b>Give no meaning to the order of operations.</b> It says nothing about the order they occur in (<a href="../Language/Semantics.md#s-ord-1">S-ORD-1</a>).</li>
+    <li><b>After a change, analyze everything again.</b> Then recompile only what changed, or what depends on it.</li>
+  </ul>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <p>This is a tool feature, so it has no language rules of its own.</p>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p>The program is held in one set of types and written out through another. The first can change freely. The second is the format, and changes only with care. One class maps between them, so a change to the format is always deliberate.</p>
+  <p>The same program can be printed as an indented tree. People read that form, and the conformance cases compare it.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code</th></tr>
+    <tr><td>The program in memory</td><td><code>src/Rede.Language/Ir/IrNodes.cs</code></td></tr>
+    <tr><td>The JSON format</td><td><code>src/Rede.Language.Contracts/Ir/IrDtos.cs</code></td></tr>
+    <tr><td>Mapping between them</td><td><code>src/Rede.Language/Export/ContractMapper.cs</code></td></tr>
+    <tr><td>The printed tree</td><td><code>src/Rede.Language/Ir/IrPrinter.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Unit tests:</b> <code>IrContractTests</code> for the JSON, and <code>ContractSerializationTests</code> for what is left out.</li>
+    <li><b>Conformance cases</b> for the printed tree.</li>
+  </ul>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>Some shapes are provisional:</b> ordering, behaviors, compositions, and reading values in logic. They may change when their features are designed.</li>
+    <li><b>A capability's <code>alias</code> is always empty</b> until <a href="FeatureMap.html#L011">L011</a>.</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>The version rises only for a change that breaks readers.</b> An added optional field doesn't.</li>
+    <li><b>In the JSON types, an optional property with a default uses <code>set</code>, not <code>init</code>.</b> The JSON generator would otherwise lose the default when the property is missing.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>
