@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L018: Converting with to (in design)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L018 · Converting with <code>to</code></h1>
+  <p>Stage: <b>in design</b>, for language 0.2. Nothing here is built yet.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L008">L008</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p><code>to</code> turns a value into another type. In 0.2.0 it turns an <code>Int</code> into text, alone or as a context that holds text.</p>
+  <p class="callout"><b>Open:</b> <a href="Plan-0.2.0.html#Q8">Q8</a>. The page describes the recommended answers.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+<pre><code>Show Score :: shows a Score : operation &lt;score&gt;?
+    evaluate score to Console Message.</code></pre>
+  <div class="scroll"><table>
+    <tr><th>Written</th><th>Result</th></tr>
+    <tr><td><code>7 to String</code></td><td>The text <code>7</code></td></tr>
+    <tr><td><code>7 to Console Message</code></td><td>A new <code>Console Message</code> with the text <code>7</code></td></tr>
+    <tr><td><code>score to Console Message</code></td><td>The same, from the primary value of <code>score</code></td></tr>
+    <tr><td><code>7 as Score</code></td><td>Not a conversion: the value stays an <code>Int</code> (<a href="FeatureMap.html#L008">L008</a>)</td></tr>
+  </table></div>
+  <h3>What is reported</h3>
+  <div class="scroll"><table>
+    <tr><th>Written</th><th>Why it is an error</th></tr>
+    <tr><td><code>7 to Score</code></td><td>Nothing needs converting (new code). The message suggests <code>as</code>.</td></tr>
+    <tr><td><code>"7" to Score</code></td><td>Text might not be a number, so this can fail (new code)</td></tr>
+    <tr><td><code>score to Segment</code></td><td>There is no conversion between them (the same code)</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <p>New rules get their IDs when they are written into the Grammar and the Semantics, once the open questions are settled.</p>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it will settle</th></tr>
+    <tr><td>New, Grammar</td><td>How a conversion is written, and which ones exist</td></tr>
+    <tr><td>New, Semantics</td><td>What each conversion gives</td></tr>
+  </table></div>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p><code>to</code> becomes a keyword. The checker finds the conversion in the order the book gives: from the value itself, then from its primary value, and then into the primary value of the target. The IR gains a kind for a conversion between two built-in types. A context around it is the <code>as</code> that exists today.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>Text can't become a number yet.</b> It can fail, so like division it waits for <code>where</code> or <code>Int?</code>. Nothing in 0.2.0 needs it, since there is no console input.</li>
+    <li><b>A program can't declare its own conversions.</b> The spec draft calls these mappings.</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b><code>to</code> converts, and <code>as</code> doesn't.</b> <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-3-evaluating-with-operations/3.3-operation-hierarchies">book 3.3</a> writes <code>evaluate i to Console Message</code> for a number.</li>
+    <li><b><code>7 to Score</code> is refused,</b> so that there is one way to write it.</li>
+    <li>The book has one slip here: 5.2 writes <code>input as Fizz Buzz</code> where 3.3 has <code>input to Fizz Buzz</code>. The input is text and <code>Fizz Buzz</code> is a number, so <code>to</code> is the right one.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

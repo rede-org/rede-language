@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L015: Changing data (in design)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L015 · Changing data</h1>
+  <p>Stage: <b>in design</b>, for language 0.2. Nothing here is built yet.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L014">L014</a>. Works with <a href="FeatureMap.html#L016">L016</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p><code>is</code> gives a new value to data in a context or a record. This is how an operation moves the program's state forward, and how it hands a result back to whatever evaluated it.</p>
+  <p class="callout"><b>Open:</b> <a href="Plan-0.2.0.html#Q5">Q5</a>, <a href="Plan-0.2.0.html#Q6">Q6</a>. The page describes the recommended answers.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+<pre><code>Total Order :: works out the total of an Order : operation &lt;order&gt;?
+    order(total) is order(quantity) * order(price).
+
+Move :: moves a Position by an Offset : operation &lt;position, offset&gt;?
+    position(x, y) is {position(x) + offset(x), position(y) + offset(y)}.</code></pre>
+  <ul>
+    <li><b>The context itself changes.</b> Whoever evaluated it sees the new value as soon as the operation has finished, and so does every operation that occurs later.</li>
+    <li><b>The right side is worked out first.</b> <code>{ }</code> sets several at once: every value is worked out, and then they are set from left to right.</li>
+    <li><b><code>itself</code> on the right</b> is the value being replaced: <code>order(total) is itself + 1</code>.</li>
+    <li><b>A context's own name sets its primary value.</b> <code>score is score + 1</code> adds one to the <code>score</code> that was evaluated. Its other data stay as they are.</li>
+    <li><b>Records are copied.</b> After <code>segment(start) is other(start)</code>, changing one doesn't change the other. A record inside a context is changed through it: <code>segment(start)(x) is 5</code>.</li>
+    <li><b>Changing data doesn't make anything occur.</b> Only <code>evaluate</code> does, until behaviors exist.</li>
+  </ul>
+  <h3>What is reported</h3>
+  <div class="scroll"><table>
+    <tr><th>Written</th><th>Why it is an error</th></tr>
+    <tr><td><code>order(total) is "ten"</code></td><td>The value doesn't suit the type (<code>RL2011</code>)</td></tr>
+    <tr><td><code>position is 5</code></td><td><code>Position</code> has no primary value (<code>RL2010</code>)</td></tr>
+    <tr><td><code>position(x, y) is {1}</code></td><td>Two names and one value (new code)</td></tr>
+    <tr><td><code>score + 1 is 5</code></td><td>Only a name or a detail can be changed (new code)</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <p>New rules get their IDs when they are written into the Grammar and the Semantics, once the open questions are settled.</p>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it will settle</th></tr>
+    <tr><td>New, Grammar</td><td>The <code>is</code> statement, and setting several values</td></tr>
+    <tr><td>New, Semantics</td><td>What changes, when, and who sees it</td></tr>
+    <tr><td>New, Semantics</td><td>That records are copied and contexts are not</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-model-1">S-MODEL-1</a></td><td>Changes: how a context changes is no longer undecided. What reacts to a change still is.</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-ord-1">S-ORD-1</a></td><td>Changes: a note that order now matters more often</td></tr>
+  </table></div>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p><code>is</code> becomes a keyword, and an operation's logic gains its second kind of statement. The IR gains a statement that says what is set and to what. This is the largest change for Rede.Net, where nothing can change a context today.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>Order can now change a result.</b> When two operations respond to the same context and one changes it, what the other sees depends on their order, which is unspecified until <a href="FeatureMap.html#L005">L005</a>.</li>
+    <li><b>A binding still can't change a context</b> (<a href="../Language/Semantics.md#s-cap-1">S-CAP-1</a>).</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b><code>is</code>, <code>{ }</code> and left to right</b> are from <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-3-evaluating-with-operations/3.1-hello-world">book 3.1</a>, and <code>itself</code> on the right is from <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-4-reacting-with-behaviors/4.1-revisiting-hello-world">book 4.1</a>.</li>
+    <li><b>A name never moves to another context.</b> Otherwise <code>score is score + 1</code> would change nothing outside the operation, since <code>score + 1</code> is a new context (<a href="FeatureMap.html#L013">L013</a>).</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

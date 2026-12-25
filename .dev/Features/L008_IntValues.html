@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L008: Int values in statements (in design)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L008 · <code>Int</code> values in statements</h1>
+  <p>Stage: <b>in design</b>, for language 0.2. Nothing here is built yet.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L001">L001</a> and <a href="FeatureMap.html#L003">L003</a>. Used by <a href="FeatureMap.html#L013">L013</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>A whole number can be written wherever an operation's logic needs a value, and <code>as</code> makes it a context, as it does with text today.</p>
+  <p class="callout"><b>Open:</b> <a href="Plan-0.2.0.html#Q3">Q3</a>. The page describes the recommended answers.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+<pre><code>Score :: an Int of points : context.
+
+Start :: operation when initialized?
+    evaluate 7 as Score,
+    evaluate -1 as Score.</code></pre>
+  <ul>
+    <li><b><code>7 as Score</code></b> makes a new <code>Score</code> whose primary value is <code>7</code>. Its other data start at their defaults.</li>
+    <li><b><code>-</code> before a number</b> makes it negative. <code>-1 as Score</code> is a <code>Score</code> of <code>-1</code>.</li>
+    <li><b>An <code>Int</code> can be any whole number.</b> It has no largest or smallest value.</li>
+    <li><b><code>as</code> also accepts a record,</b> so that <code>7 as Points</code> works when <code>Points :: Int : record.</code> A record still can't be evaluated.</li>
+  </ul>
+  <h3>What is reported</h3>
+  <div class="scroll"><table>
+    <tr><th>Written</th><th>Why it is an error</th></tr>
+    <tr><td><code>evaluate 7</code></td><td>A number isn't a context (<code>RL2012</code>). The message suggests <code>as</code>.</td></tr>
+    <tr><td><code>7 as Console Message</code></td><td><code>Console Message</code> holds text (<code>RL2011</code>). The message suggests <code>to</code> (<a href="FeatureMap.html#L018">L018</a>).</td></tr>
+    <tr><td><code>2.5 as Score</code></td><td><code>2.5</code> isn't an <code>Int</code> (<code>RL2011</code>), and neither is <code>2.0</code>.</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <p>New rules get their IDs when they are written into the Grammar and the Semantics, once the open questions are settled.</p>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it will settle</th></tr>
+    <tr><td><a href="../Language/Grammar.md#g-val-1">G-VAL-1</a></td><td>Changes: a number is a literal value</td></tr>
+    <tr><td><a href="../Language/Grammar.md#g-val-2">G-VAL-2</a></td><td>Changes: <code>as</code> also accepts a record</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-as-1">S-AS-1</a></td><td>Changes: the same, when the program runs</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-state-1">S-STATE-1</a></td><td>Changes: what an <code>Int</code> can hold</td></tr>
+  </table></div>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p>The lexer already reads numbers, and the IR's <code>literal</code> can already have the type <code>Int</code>. The work is in the parser and the checker. Rede.Compiler already compiles <code>Int</code> literals, and Rede.Net already keeps integers of any size.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b><code>Int</code> is the only number type.</b> A number with a decimal point is still only read, never used.</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b><code>as</code> means "is the value of",</b> and never changes the value. Changing it is what <code>to</code> does. This follows <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-3-evaluating-with-operations/3.1-hello-world">book 3.1</a> and <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-3-evaluating-with-operations/3.2-expanding-on-when">book 3.2</a>.</li>
+    <li>This removes the known issue about the misleading error for a number.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

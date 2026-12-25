@@ -140,9 +140,12 @@ public partial class DocumentationTests
     public void Every_implemented_feature_has_a_page_and_every_page_a_feature()
     {
         var implemented = Features().Where(f => f.Value.Contains(">implemented<", StringComparison.Ordinal)).Select(f => f.Key);
-        var pages = Directory.EnumerateFiles(Path.Combine(Root, ".dev/Features"), "*_*.html").Select(f => Path.GetFileName(f)[..4]);
+        var pages = Directory.EnumerateFiles(Path.Combine(Root, ".dev/Features"), "*_*.html").Select(f => Path.GetFileName(f)[..4]).ToList();
 
-        Assert.Equal(implemented.Order(StringComparer.Ordinal), pages.Order(StringComparer.Ordinal));
+        // A feature in design has a page too, so only an implemented one must have it.
+        Assert.Empty(implemented.Except(pages));
+        Assert.Empty(pages.Except(Features().Keys));
+        Assert.Equal(pages.Distinct(), pages);
     }
 
     [Fact]

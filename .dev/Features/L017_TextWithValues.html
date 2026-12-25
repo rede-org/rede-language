@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L017: Text with values (in design)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L017 · Text with values</h1>
+  <p>Stage: <b>in design</b>, for language 0.2. Nothing here is built yet.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L003">L003</a> and <a href="FeatureMap.html#L014">L014</a>. Uses <a href="FeatureMap.html#L018">L018</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>Text can have values placed inside it, and pieces of text can be joined.</p>
+  <p class="callout"><b>Open:</b> <a href="Plan-0.2.0.html#Q8">Q8</a>. The page describes the recommended answers.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+<pre><code>Greet :: greets a Visitor : operation &lt;visitor&gt;?
+    evaluate "Hello \(visitor (first name)), visit \(visitor (visits) + 1)!" as Console Message.</code></pre>
+  <ul>
+    <li><b><code>\( )</code> places a value in the text.</b> It accepts anything that gives text or an <code>Int</code>, including arithmetic, or a context or record whose primary value is one of those.</li>
+    <li><b>An <code>Int</code> is written in digits,</b> with <code>-</code> in front if it is negative. This is the same on every target and in every language.</li>
+    <li><b><code>+</code> joins text:</b> <code>"Log: " + message</code>. Both sides must be text, so a number needs <code>to String</code>.</li>
+    <li><b>The left side decides the type,</b> as in arithmetic (<a href="FeatureMap.html#L013">L013</a>). A <code>Console Message</code> with text added is a new <code>Console Message</code>.</li>
+    <li><b>The values are read when the text is made.</b> A later change doesn't alter it.</li>
+  </ul>
+  <h3>What is reported</h3>
+  <div class="scroll"><table>
+    <tr><th>Written</th><th>Why it is an error</th></tr>
+    <tr><td><code>"\(segment)"</code></td><td><code>Segment</code> has no primary value (<code>RL2010</code>)</td></tr>
+    <tr><td><code>"\()"</code></td><td>A value is missing (<code>RL1009</code>)</td></tr>
+    <tr><td><code>"\(name"</code></td><td>The parenthesis isn't closed (<code>RL1001</code>)</td></tr>
+    <tr><td><code>"Total: " + 5</code></td><td>Text and numbers don't mix (new code). The message suggests <code>to String</code>.</td></tr>
+    <tr><td><code>context text["Hi \(name)"]</code></td><td>A default can't depend on other values (new code)</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <p>New rules get their IDs when they are written into the Grammar and the Semantics, once the open questions are settled.</p>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it will settle</th></tr>
+    <tr><td><a href="../Language/Grammar.md#g-lex-4">G-LEX-4</a></td><td>Changes: <code>\(</code> starts a value instead of being reserved</td></tr>
+    <tr><td>New, Grammar</td><td>What can be placed in text, and joining with <code>+</code></td></tr>
+    <tr><td>New, Semantics</td><td>How an <code>Int</code> is written, and when the values are read</td></tr>
+  </table></div>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p>This is the hardest part for the lexer, since a string is a single token today. It becomes several: text, a value, more text. The value can contain strings of its own, and the whole string still has to end on its line. The IR gains a kind that lists the parts in order, with every number already marked for conversion. <code>RL0006</code> is no longer reported.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>There are no formats,</b> such as a number of digits or a separator.</li>
+    <li><b>Nothing else can be done with text yet,</b> such as finding its length or a part of it.</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b><code>\( )</code></b> is from <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-3-evaluating-with-operations/3.1-hello-world">book 3.1</a>, and <code>"\(message)"</code> for a primary value is from <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-4-reacting-with-behaviors/4.2-from-when-to-whenever">book 4.2</a>.</li>
+    <li><b>Joining with <code>+</code></b> is from <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-5-abstracting-evaluations/5.2-operables">book 5.2</a>, which also writes <code>to String</code> for the number.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L016: New instances and named values (in design)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L016 · New instances and named values</h1>
+  <p>Stage: <b>in design</b>, for language 0.2. Nothing here is built yet.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L014">L014</a> and <a href="FeatureMap.html#L015">L015</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>An operation can make a context or record with any of its data set, and can give a value a name to use later in its logic. Without this, nothing could read what another operation changed.</p>
+  <p class="callout"><b>Open:</b> <a href="Plan-0.2.0.html#Q5">Q5</a>, <a href="Plan-0.2.0.html#Q6">Q6</a>, <a href="Plan-0.2.0.html#Q9">Q9</a>. The page describes the recommended answers.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+<pre><code>Start :: operation when initialized?
+    evaluate order is Order [quantity[3], price[5]],
+    evaluate "The total is \(order(total))." as Console Message.</code></pre>
+  <h3>New instances</h3>
+  <ul>
+    <li><b><code>Order</code> alone</b> makes an <code>Order</code> with every value at its default.</li>
+    <li><b>Square brackets replace defaults:</b> <code>Order [quantity[3]]</code>. Values that aren't mentioned keep their default.</li>
+    <li><b>The primary value comes first and has no name:</b> <code>Log Message ["Ready", level[2]]</code>. So <code>Score [7]</code> is the same as <code>7 as Score</code>.</li>
+    <li><b>This is the only way to make a record</b> with several values: <code>Point [x[1], y[2]]</code>.</li>
+  </ul>
+  <h3>Names</h3>
+  <ul>
+    <li><b><code>total is a + b</code></b> names a value, if <code>total</code> isn't a name yet. If it is, this changes it (<a href="FeatureMap.html#L015">L015</a>).</li>
+    <li><b>A name lasts</b> from its statement to the end of the operation, and keeps its type.</li>
+    <li><b>Naming a context doesn't copy it.</b> The name is that context. Naming a number, text or a record copies the value.</li>
+    <li><b><code>evaluate order is Order</code></b> names a context and evaluates it, in one statement.</li>
+  </ul>
+  <h3>What is reported</h3>
+  <div class="scroll"><table>
+    <tr><th>Written</th><th>Why it is reported</th></tr>
+    <tr><td><code>evaluate total</code>, before it is named</td><td>No such name yet (<code>RL2014</code>)</td></tr>
+    <tr><td><code>total is 5</code>, then <code>total is "five"</code></td><td>A name keeps its type (<code>RL2011</code>)</td></tr>
+    <tr><td><code>Score is 5</code>, where <code>Score</code> is declared</td><td>That name is taken by a type (new code)</td></tr>
+    <tr><td><code>Order [weight[3]]</code></td><td><code>Order</code> has no such data (new code)</td></tr>
+    <tr><td><code>totl is 5</code>, and never used</td><td>A warning, since it is probably a typing mistake (new code)</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <p>New rules get their IDs when they are written into the Grammar and the Semantics, once the open questions are settled.</p>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it will settle</th></tr>
+    <tr><td>New, Grammar</td><td>How an instance is written</td></tr>
+    <tr><td>New, Grammar</td><td>How a value is named, and where the name can be used</td></tr>
+    <tr><td>New, Semantics</td><td>What a new instance holds, and what a name refers to</td></tr>
+    <tr><td><a href="../Language/Grammar.md#g-val-4">G-VAL-4</a></td><td>Changes: a name in logic may also be a named value or a type</td></tr>
+    <tr><td><a href="../Language/Grammar.md#g-eval-1">G-EVAL-1</a></td><td>Changes: <code>evaluate</code> also accepts <code>name is value</code></td></tr>
+  </table></div>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p>The checker keeps the names of one operation, starting with its inputs, and looks there before it looks at declared types. It decides whether <code>is</code> names or changes something, and the IR has a separate statement for each. The IR also gains kinds for a new instance and for a named value.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>Contexts together can't be named.</b> <code>&lt;a, b&gt;</code> still only follows <code>evaluate</code>.</li>
+    <li><b>Defaults in a declaration stay simple.</b> They are still only a number or text.</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>Making an instance with <code>[ ]</code></b> is from <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-2-creating-context/2.2-decorators">book 2.2</a> and <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-4-reacting-with-behaviors/4.2-from-when-to-whenever">book 4.2</a>, and <code>evaluate name is Input User Name</code> is from <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-3-evaluating-with-operations/3.1-hello-world">book 3.1</a>.</li>
+    <li><b>A type's name alone makes an instance,</b> as in <code>evaluate Console Response</code> in <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-3-evaluating-with-operations/3.2-expanding-on-when">book 3.2</a>. In 0.1 this is an error.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

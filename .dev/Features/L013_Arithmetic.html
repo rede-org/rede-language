@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L013: Arithmetic (in design)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L013 · Arithmetic</h1>
+  <p>Stage: <b>in design</b>, for language 0.2. Nothing here is built yet.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L008">L008</a> and <a href="FeatureMap.html#L014">L014</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p><code>+</code>, <code>-</code>, <code>*</code>, <code>/</code> and <code>%</code> work on <code>Int</code> values, and on contexts and records whose primary value is an <code>Int</code>.</p>
+  <p class="callout"><b>Open:</b> <a href="Plan-0.2.0.html#Q2">Q2</a>, <a href="Plan-0.2.0.html#Q3">Q3</a>, <a href="Plan-0.2.0.html#Q4">Q4</a>. The page describes the recommended answers.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+<pre><code>Add Bonus :: adds a Bonus to a Score : operation &lt;bonus, score&gt;?
+    evaluate score + bonus * 2.</code></pre>
+  <div class="scroll"><table>
+    <tr><th>Written</th><th>Result</th></tr>
+    <tr><td><code>a + b</code>, <code>a - b</code>, <code>a * b</code></td><td>The sum, difference and product</td></tr>
+    <tr><td><code>-a</code></td><td>The negative of <code>a</code></td></tr>
+    <tr><td><code>a / 2</code></td><td>The quotient, rounded down: <code>7 / 2</code> is <code>3</code>, and <code>-7 / 2</code> is <code>-4</code></td></tr>
+    <tr><td><code>a % 2</code></td><td>What is left over: <code>7 % 2</code> and <code>-7 % 2</code> are both <code>1</code></td></tr>
+  </table></div>
+  <h3>Which part goes first</h3>
+  <p>From first to last: <code>( )</code>, then <code>-a</code>, then <code>as</code> and <code>to</code>, then <code>* / %</code>, then <code>+ -</code>. Equal ones go from left to right.</p>
+  <p><code>as</code> and <code>to</code> come before the arithmetic, so a sum needs parentheses: <code>(1 + 2) as Score</code>. Without them, <code>2</code> alone becomes the <code>Score</code>.</p>
+  <h3>Dividing</h3>
+  <p>An operation's logic can divide only by a written number other than zero. Dividing by anything else could fail, and nothing in Rede's logic may fail that way.</p>
+  <h3>Arithmetic on a context</h3>
+  <p>The result has the type of the left side. If <code>score</code> is a <code>Score</code>, then <code>score + 1</code> is a new <code>Score</code>, which can be evaluated directly. Neither side changes. Other data in the new context start at their defaults.</p>
+  <h3>What is reported</h3>
+  <div class="scroll"><table>
+    <tr><th>Written</th><th>Why it is an error</th></tr>
+    <tr><td><code>a / b</code>, <code>a % b</code></td><td><code>b</code> could be zero (new code)</td></tr>
+    <tr><td><code>a / 0</code></td><td>The same</td></tr>
+    <tr><td><code>score * "2"</code></td><td>Text and numbers don't mix (new code). For <code>+</code>, the message suggests <code>to String</code>.</td></tr>
+    <tr><td><code>evaluate 1 + 2 as Score</code></td><td>The left side is an <code>Int</code>, so the result is too (<code>RL2012</code>). The message suggests parentheses.</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <p>New rules get their IDs when they are written into the Grammar and the Semantics, once the open questions are settled.</p>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it will settle</th></tr>
+    <tr><td>New, Grammar</td><td>The operators, their order, and parentheses</td></tr>
+    <tr><td>New, Semantics</td><td>What each operator gives, including rounding and size</td></tr>
+    <tr><td>New, Semantics</td><td>The type of a result, and what happens to a context's other data</td></tr>
+  </table></div>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p>The lexer gains <code>+</code>, <code>*</code>, <code>/</code>, <code>%</code>, <code>(</code> and <code>)</code>. The IR gains one kind for an operator with two sides and one for a negative. Where a context is used as a number, the IR says so as a separate step, so the compiler and the runtime never have to work it out. Both need to add the new kinds.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>Dividing by another value isn't possible yet.</b> The book does it with <code>where</code>, or with <code>Int?</code>, a number that may be missing. Both come later.</li>
+    <li><b>A program can't declare its own operators.</b></li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>Unsafe division is refused.</b> <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-3-evaluating-with-operations/3.2-expanding-on-when">book 3.2</a> allows it only while an operation is qualifying, or with <code>Int?</code>.</li>
+    <li><b>Division rounds down.</b> The book doesn't say. Its example in 3.2 calls a number odd when <code>number % 2 = 1</code>, which is only right for negative numbers if division rounds down.</li>
+    <li><b>The left side decides the type.</b> <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-5-abstracting-evaluations/5.2-operables">book 5.2</a> evaluates <code>preceding message + number to String</code>, so the result must still be a <code>Console Message</code>.</li>
+    <li><b><code>as</code> and <code>to</code> go first.</b> The same line in <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-5-abstracting-evaluations/5.2-operables">book 5.2</a> needs it. The <a href="https://github.com/rede-org/language-design/tree/draft-1/specification/annexes/annex-c">language spec draft</a> does the opposite in <code>a + b to Special Int</code>, and the book wins.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

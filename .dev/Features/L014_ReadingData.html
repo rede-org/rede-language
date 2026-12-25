@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L014: Reading data (in design)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L014 · Reading data</h1>
+  <p>Stage: <b>in design</b>, for language 0.2. Nothing here is built yet.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L001">L001</a> and <a href="FeatureMap.html#L003">L003</a>. Used by <a href="FeatureMap.html#L013">L013</a>, <a href="FeatureMap.html#L015">L015</a> and <a href="FeatureMap.html#L017">L017</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>An operation can read the data inside its contexts and records. Parentheses after a value name the detail that is wanted.</p>
+  <p class="callout"><b>Open:</b> <a href="Plan-0.2.0.html#Q7">Q7</a>. The page describes the recommended answers.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+<pre><code>Point :: Int, Int : record x, y.
+Segment :: from one Point to another Point : context start, finish.
+Width :: an Int : context.
+
+Measure :: measures the Width of a Segment : operation &lt;width, segment&gt;?
+    width is segment(finish)(x) - segment(start)(x).</code></pre>
+  <ul>
+    <li><b><code>segment(start)</code></b> is the value named <code>start</code> in <code>segment</code>. A space before the parenthesis makes no difference.</li>
+    <li><b>Details can follow each other.</b> <code>segment(start)(x)</code> is the <code>x</code> of that point.</li>
+    <li><b>The primary value needs no parentheses.</b> Where a number or text is needed, the context's own name gives it: <code>score + 1</code>.</li>
+    <li><b>It is the value at that moment.</b> Reading again after a change gives the new value.</li>
+  </ul>
+  <h3>What is reported</h3>
+  <div class="scroll"><table>
+    <tr><th>Written</th><th>Why it is an error</th></tr>
+    <tr><td><code>segment(middle)</code></td><td><code>Segment</code> has no data with that name (new code). The message lists the names it has.</td></tr>
+    <tr><td><code>score(value)</code></td><td><code>Score</code> has only a primary value, which has no name (the same code)</td></tr>
+    <tr><td><code>segment + 1</code></td><td><code>Segment</code> has no primary value (<code>RL2010</code>)</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <p>New rules get their IDs when they are written into the Grammar and the Semantics, once the open questions are settled.</p>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it will settle</th></tr>
+    <tr><td>New, Grammar</td><td>How a detail is written, and what may come before it</td></tr>
+    <tr><td>New, Semantics</td><td>That reading gives the current value, and when the primary value is read</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-input-1">S-INPUT-1</a></td><td>Changes: reading an input's data is no longer undecided</td></tr>
+  </table></div>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p>A parenthesis directly after a value is a detail. Anywhere else it groups arithmetic (<a href="FeatureMap.html#L013">L013</a>). Names are matched exactly, among the data of the value's type. The IR gains a kind for reading one data value, and uses it for the primary value too.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>Only one detail is read at a time.</b> The spec draft also reads several, as in <code>point(x, y)</code>. That needs collections.</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>Parentheses mean "a detail of".</b> This is <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-2-creating-context/2.2-decorators">book 2.2</a>, which reads <code>this(x)</code>. <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-3-evaluating-with-operations/3.1-hello-world">book 3.1</a> reads <code>name (first name)</code>.</li>
+    <li><b>Data are found by name only,</b> never by position.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>
