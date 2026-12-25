@@ -18,6 +18,7 @@ internal sealed class Parser
     private readonly Token[] _tokens;
     private int _position;
     private int _lastErrorPosition = -1;
+    private int _noDeclarationBefore; // tokens before this index are known not to start a declaration
 
     public Parser(SourceText source, DiagnosticBag diagnostics)
     {
@@ -64,12 +65,24 @@ internal sealed class Parser
         return current;
     }
 
-    /// <summary>Skips the current token (never end of file) during error recovery, keeping its text as trivia.</summary>
-    private void SkipCurrentToken()
+    /// <summary>
+    /// Skips tokens during error recovery until <paramref name="stop"/> holds (it must at the end of the file), keeping
+    /// their text as trivia. <paramref name="report"/> reports each one.
+    /// </summary>
+    private void SkipTokensUntil(Func<bool> stop, Action? report = null)
     {
-        var skipped = _tokens[_position];
-        _tokens[_position + 1] = PrependTrivia(_tokens[_position + 1], AsSkippedTrivia(skipped));
-        _position++;
+        var skipped = ImmutableArray.CreateBuilder<SyntaxTrivia>();
+        while (!stop())
+        {
+            report?.Invoke();
+            skipped.AddRange(AsSkippedTrivia(Current));
+            _position++;
+        }
+
+        if (skipped.Count > 0)
+        {
+            _tokens[_position] = PrependTrivia(Current, skipped.ToImmutable());
+        }
     }
 
     private Token Match(TokenKind kind) =>
@@ -82,6 +95,12 @@ internal sealed class Parser
     /// </summary>
     private Token Missing(TokenKind kind, DiagnosticDescriptor descriptor, string? expected = null)
     {
+        // An unclosed string (RL0002) takes the rest of its line with it, so what is missing after it isn't another mistake.
+        if (_position > 0 && TokenFacts.IsUnclosedString(_tokens[_position - 1]))
+        {
+            _lastErrorPosition = Current.Span.Start;
+        }
+
         var reportAt = _position > 0 ? _tokens[_position - 1].Span.End : Current.Span.Start;
         object?[] args = expected is null ? [TokenFacts.Describe(Current)] : [expected, TokenFacts.Describe(Current)];
         Report(descriptor, new TextSpan(reportAt, 0), args);
@@ -112,8 +131,9 @@ internal sealed class Parser
             }
             else
             {
-                Report(DiagnosticDescriptors.ExpectedDeclaration, Current.Span, TokenFacts.Describe(Current));
-                SkipCurrentToken();
+                SkipTokensUntil(
+                    () => Current.Kind is TokenKind.EndOfFile or TokenKind.Word,
+                    () => Report(DiagnosticDescriptors.ExpectedDeclaration, Current.Span, TokenFacts.Describe(Current)));
             }
         }
 
@@ -123,13 +143,25 @@ internal sealed class Parser
     /// <summary>True when the upcoming tokens are a name followed by '::', i.e. a new declaration starts here.</summary>
     private bool AtDeclarationStart()
     {
+        if (_position < _noDeclarationBefore)
+        {
+            return false;
+        }
+
         var offset = 0;
         while (Peek(offset).Kind == TokenKind.Word && (offset == 0 || !LineBreakBetween(Peek(offset - 1), Peek(offset))))
         {
             offset++;
         }
 
-        return offset > 0 && Peek(offset).Kind == TokenKind.DoubleColon;
+        if (offset > 0 && Peek(offset).Kind == TokenKind.DoubleColon)
+        {
+            return true;
+        }
+
+        // No word on this line can start one either. Remembering that keeps long lines of stray words fast.
+        _noDeclarationBefore = _position + offset;
+        return false;
     }
 
     /// <summary>G-NAME-1: a name is written on one line, so a line break between two words ends a name.</summary>
@@ -239,10 +271,7 @@ internal sealed class Parser
                 Report(descriptor, Current.Span, TokenFacts.Describe(Current));
             }
 
-            while (Current.Kind is not TokenKind.Period and not TokenKind.EndOfFile && !AtDeclarationStart())
-            {
-                SkipCurrentToken();
-            }
+            SkipTokensUntil(() => Current.Kind is TokenKind.Period or TokenKind.EndOfFile || AtDeclarationStart());
         }
 
         return Match(TokenKind.Period);

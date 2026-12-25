@@ -31,7 +31,20 @@ internal static class InputLoader
 {
     public const string SourceExtension = ".rede";
 
+    /// <exception cref="CliUsageException">The input is missing, malformed, or can't be read.</exception>
     public static AnalysisInput Load(InputRequest request, CliEnvironment environment)
+    {
+        try
+        {
+            return LoadInput(request, environment);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new CliUsageException($"can't read the input: {ex.Message}");
+        }
+    }
+
+    private static AnalysisInput LoadInput(InputRequest request, CliEnvironment environment)
     {
         var sources = new List<SourceText>();
         var capabilities = new List<CapabilityPackage>();

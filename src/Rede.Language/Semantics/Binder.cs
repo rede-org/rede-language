@@ -535,10 +535,11 @@ internal sealed class ProgramBinder(
 
     private void CheckRecordCycles(Dictionary<DataTypeSymbol, List<DataTypeSymbol>> uses)
     {
+        uses = WithoutAcyclic(uses);
         var reported = new HashSet<DataTypeSymbol>();
         foreach (var record in uses.Keys)
         {
-            if (reported.Contains(record) || FindPath(record, record, uses, []) is not { } path)
+            if (reported.Contains(record) || FindCycle(record, uses) is not { } path)
             {
                 continue;
             }
@@ -549,23 +550,70 @@ internal sealed class ProgramBinder(
         }
     }
 
-    /// <summary>A path of records from <paramref name="from"/> leading to <paramref name="target"/>, if one exists.</summary>
-    private static List<DataTypeSymbol>? FindPath(
-        DataTypeSymbol from,
-        DataTypeSymbol target,
-        Dictionary<DataTypeSymbol, List<DataTypeSymbol>> uses,
-        HashSet<DataTypeSymbol> visited)
+    /// <summary>
+    /// The records that contain a record on a cycle and are contained by one. Leaving the rest out first keeps large
+    /// programs fast, since almost no record is ever on a cycle.
+    /// </summary>
+    private static Dictionary<DataTypeSymbol, List<DataTypeSymbol>> WithoutAcyclic(Dictionary<DataTypeSymbol, List<DataTypeSymbol>> uses)
     {
-        foreach (var next in uses.GetValueOrDefault(from, []))
+        var usedBy = uses.Keys.ToDictionary(r => r, _ => new List<DataTypeSymbol>());
+        foreach (var (record, used) in uses)
         {
-            if (next == target)
+            foreach (var other in used)
             {
-                return [next];
+                usedBy[other].Add(record);
             }
+        }
 
-            if (visited.Add(next) && FindPath(next, target, uses, visited) is { } rest)
+        var acyclic = new HashSet<DataTypeSymbol>();
+        RemoveEnds(uses, usedBy);
+        RemoveEnds(usedBy, uses);
+        return uses.Where(u => !acyclic.Contains(u.Key)).ToDictionary(u => u.Key, u => u.Value.Where(r => !acyclic.Contains(r)).ToList());
+
+        // Removes each record that leads to nothing, then those that led only to it, and so on.
+        void RemoveEnds(Dictionary<DataTypeSymbol, List<DataTypeSymbol>> next, Dictionary<DataTypeSymbol, List<DataTypeSymbol>> previous)
+        {
+            var remaining = next.Where(n => !acyclic.Contains(n.Key)).ToDictionary(n => n.Key, n => n.Value.Count(r => !acyclic.Contains(r)));
+            var ends = new Queue<DataTypeSymbol>(remaining.Where(r => r.Value == 0).Select(r => r.Key));
+            while (ends.TryDequeue(out var end))
             {
-                return [next, .. rest];
+                acyclic.Add(end);
+                foreach (var record in previous[end])
+                {
+                    if (remaining.ContainsKey(record) && --remaining[record] == 0)
+                    {
+                        ends.Enqueue(record);
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>The shortest path of records from a record back to itself, ending with it; null when there is none.</summary>
+    private static List<DataTypeSymbol>? FindCycle(DataTypeSymbol record, Dictionary<DataTypeSymbol, List<DataTypeSymbol>> uses)
+    {
+        var cameFrom = new Dictionary<DataTypeSymbol, DataTypeSymbol>();
+        var pending = new Queue<DataTypeSymbol>([record]);
+        while (pending.TryDequeue(out var from))
+        {
+            foreach (var next in uses[from])
+            {
+                if (next == record)
+                {
+                    var path = new List<DataTypeSymbol> { record };
+                    for (var step = from; step != record; step = cameFrom[step])
+                    {
+                        path.Add(step);
+                    }
+
+                    path.Reverse();
+                    return path;
+                }
+
+                if (cameFrom.TryAdd(next, from))
+                {
+                    pending.Enqueue(next);
+                }
             }
         }
 

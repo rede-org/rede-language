@@ -150,6 +150,29 @@ public sealed record SyntaxTrivia(SyntaxTriviaKind Kind, TextSpan Span, string T
 
 public static class TokenFacts
 {
+    /// <summary>Whether a string's closing quote is missing (reported by the lexer, RL0002).</summary>
+    public static bool IsUnclosedString(Token token)
+    {
+        if (token.Kind != TokenKind.String || token.IsMissing)
+        {
+            return false;
+        }
+
+        for (var i = 1; i < token.Text.Length; i++)
+        {
+            if (token.Text[i] == '\\')
+            {
+                i++;
+            }
+            else if (token.Text[i] == '"')
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /// <summary>Keywords are lowercase and case-sensitive: <c>Context</c> is an ordinary word.</summary>
     public static TokenKind? GetKeywordKind(string text) => text switch
     {

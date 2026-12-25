@@ -301,6 +301,21 @@ public class LexerTests
     }
 
     [Fact]
+    public void Reports_a_character_made_of_two_parts_once_and_whole()
+    {
+        var diagnostic = Assert.Single(Lex("a \U0001F600 b").Diagnostics);
+
+        Assert.Equal(("RL0001", 2, 2), (diagnostic.Code, diagnostic.Location!.Span.Start, diagnostic.Location.Span.Length));
+        Assert.Contains("\U0001F600", diagnostic.Message);
+    }
+
+    [Theory]
+    [InlineData(@"""bad \q escape""", "bad q escape")]
+    [InlineData(@"""Hello \(name)""", @"Hello \(name)")]
+    public void Keeps_the_text_of_an_invalid_escape(string source, string value) =>
+        Assert.Equal(value, Lex(source).Tokens[0].Value);
+
+    [Fact]
     public void Reports_unexpected_characters_and_continues()
     {
         var (tokens, diagnostics) = Lex("a # b");

@@ -302,26 +302,7 @@ public sealed class StringLiteralSyntax(Token literal) : ExpressionSyntax
     public string Value => (string?)Literal.Value ?? "";
 
     /// <summary>False when the closing quote is missing (already reported, RL0002).</summary>
-    public bool IsTerminated
-    {
-        get
-        {
-            var text = Literal.Text;
-            for (var i = 1; i < text.Length; i++)
-            {
-                if (text[i] == '\\')
-                {
-                    i++;
-                }
-                else if (text[i] == '"')
-                {
-                    return i == text.Length - 1;
-                }
-            }
-
-            return false;
-        }
-    }
+    public bool IsTerminated => !TokenFacts.IsUnclosedString(Literal);
 
     public override IEnumerable<Token> DescendantTokens() => [Literal];
 }

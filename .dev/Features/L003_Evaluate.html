@@ -64,7 +64,7 @@ Hello :: operation when initialized?
     <tr><td><code>evaluate 7 as Count</code></td><td class="tight"><code>RL1009</code></td><td>Number literals aren't accepted here yet (<a href="FeatureMap.html#L008">L008</a>).</td></tr>
     <tr><td><code>"Hello \(name)"</code></td><td class="tight"><code>RL0006</code></td><td>Putting values into text isn't supported yet.</td></tr>
   </table></div>
-  <p>A missing part is a syntax error: the statement (<code>RL1008</code>), the value (<code>RL1009</code>), or the name after <code>as</code> (<code>RL1010</code>). So is text that isn't closed (<code>RL0002</code>) or has an unknown escape (<code>RL0003</code>). One mistake is normally one error. The exception is text that isn't closed: it takes the statement's <code>.</code> with it, so that is reported as missing too (<code>RL1001</code>).</p>
+  <p>A missing part is a syntax error: the statement (<code>RL1008</code>), the value (<code>RL1009</code>), or the name after <code>as</code> (<code>RL1010</code>). So is text that isn't closed (<code>RL0002</code>) or has an unknown escape (<code>RL0003</code>). One mistake is one error, even when text that isn't closed takes the statement's <code>.</code> with it.</p>
 </section>
 
 <section id="rules">

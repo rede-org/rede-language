@@ -130,6 +130,18 @@ public sealed class CliTests : IDisposable
     }
 
     [Fact]
+    public async Task A_file_that_cannot_be_read_is_an_input_error()
+    {
+        WriteProject("`nothing yet`");
+        using var locked = new FileStream(Path.Combine(_directory, "main.rede"), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        var (exitCode, output, error) = await RunAsync("check");
+
+        Assert.Equal((ExitCodes.UsageError, string.Empty), (exitCode, output));
+        Assert.StartsWith("error: can't read the input: ", error);
+    }
+
+    [Fact]
     public async Task Explicit_files_and_packages_work_without_a_manifest()
     {
         WriteCapabilityPackage();

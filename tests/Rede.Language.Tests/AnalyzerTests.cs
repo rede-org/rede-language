@@ -576,6 +576,23 @@ public class OperationBindingTests
     }
 
     [Fact]
+    public void Very_long_input_is_analyzed_without_crashing_or_slowing_down()
+    {
+        const int Count = 20_000;
+        var chain = string.Join('\n', Enumerable.Range(0, Count).Select(i => $"R{i} :: R{i + 1} : record x."));
+
+        Assert.Empty(Analyze($"{chain}\nR{Count} :: Int : record x.").Diagnostics);
+        Assert.Equal(["RL2007"], Codes(Analyze($"{chain}\nR{Count} :: R0 : record x.")));
+        Assert.Equal(["RL1001"], Codes(Analyze("A :: Int : context x " + string.Concat(Enumerable.Repeat("1 word ", Count)) + ".")));
+    }
+
+    [Theory]
+    [InlineData("evaluate \"Hello as Console Message.")]
+    [InlineData("evaluate <\"Hello as Console Message>.")]
+    public void An_unclosed_string_is_one_error(string statement) =>
+        Assert.Equal(["RL0002"], Codes(Analyze($"Start :: operation when initialized? {statement}\nNext :: a String : context.")));
+
+    [Fact]
     public void Evaluates_input_contexts()
     {
         var result = Analyze("""
