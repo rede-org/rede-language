@@ -56,11 +56,6 @@ Start :: operation when initialized?
 <section id="questions">
   <h2>To decide</h2>
   <p>The feature pages are written as if each recommendation is accepted.</p>
-  <h3 id="Q3">Q3 · Does <code>Num</code> include decimals?</h3>
-  <p><code>Num</code> has no size limit, and types with a fixed size come later. Decimals fit in it, because they can be kept exactly. Floats don't, because they are approximate.</p>
-  <p>With decimals, <code>7 / 2</code> is <code>3.5</code>. A <code>Num</code> then no longer promises a whole number. Quotients that never end need a limit. Rede.Net needs a small number type of its own, and so does any other target without one. Whole numbers can keep a fast path.</p>
-  <p><b>Recommended:</b> yes, from 0.2.0, since adding them later would change what <code>7 / 2</code> means. Quotients that never end keep 34 significant digits. Whole-number division gets no operator yet, because <code>(a - a % b) / b</code> already gives it. The alternative is whole numbers only, where <code>7 / 2</code> is <code>3</code>.</p>
-  <p class="small">Affects <a href="FeatureMap.html#L008">L008</a>, <a href="FeatureMap.html#L013">L013</a>, <a href="FeatureMap.html#L017">L017</a>.</p>
   <h3 id="Q10">Q10 · Which operations occur at startup?</h3>
   <p><code>evaluate</code> performs only operations that require exactly the contexts evaluated. If startup worked that way, giving an application both <code>Settings</code> and <code>Production</code> would skip an operation that requires only <code>Settings</code>.</p>
   <p><b>Recommended:</b> an operation occurs if everything it requires was given, even if more was. Each type can be given once, so there is never a choice of which one an operation gets.</p>

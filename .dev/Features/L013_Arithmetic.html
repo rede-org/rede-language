@@ -17,7 +17,6 @@
 <section id="summary">
   <h2>Summary</h2>
   <p><code>+</code>, <code>-</code>, <code>*</code>, <code>/</code> and <code>%</code> work on <code>Num</code> values, and on contexts and records whose primary value is a <code>Num</code>.</p>
-  <p class="callout"><b>Open:</b> <a href="Plan-0.2.0.html#Q3">Q3</a>. The page describes the recommended answer.</p>
 </section>
 
 <section id="behaviour">
@@ -80,7 +79,7 @@
   <ul>
     <li><b>Dividing by a value that may be zero is allowed, for now.</b> <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-3-evaluating-with-operations/3.2-expanding-on-when">book 3.2</a> is stricter: it allows that only while an operation is qualifying, or with <code>Int?</code>, which would be <code>Num?</code> here. This may tighten once those exist.</li>
     <li><b>Other data are copied from the left side,</b> so that adding to a <code>Score</code> doesn't lose whose score it is.</li>
-    <li><b>Division gives decimals.</b> The book doesn't say what <code>7 / 2</code> is. Adding decimals later would change the answer in programs that already exist.</li>
+    <li><b>Division gives decimals.</b> The book doesn't say what <code>7 / 2</code> is. Adding decimals later would change the answer in programs that already exist. Whole-number division has no operator of its own, since <code>(a - a % b) / b</code> gives it.</li>
     <li><b>34 digits</b> is what the standard 128-bit decimal format keeps.</li>
     <li><b><code>%</code> rounds down.</b> The book's example in 3.2 calls a number odd when <code>number % 2 = 1</code>, which is only right for negative numbers this way.</li>
     <li><b>The left side decides the type.</b> <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-5-abstracting-evaluations/5.2-operables">book 5.2</a> evaluates <code>preceding message + number to String</code>, so the result must still be a <code>Console Message</code>.</li>
