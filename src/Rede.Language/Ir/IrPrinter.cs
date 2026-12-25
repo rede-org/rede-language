@@ -17,13 +17,7 @@ public static class IrPrinter
 
         foreach (var capability in program.Capabilities)
         {
-            builder.Append("  capability ").Append(capability.Id).Append('@').Append(capability.Version);
-            if (capability.Alias is { } alias)
-            {
-                builder.Append(" as ").Append(alias);
-            }
-
-            builder.AppendLine();
+            builder.Append("  capability ").Append(capability.Id).Append('@').AppendLine(capability.Version);
         }
 
         foreach (var document in program.Documents)
@@ -117,24 +111,6 @@ public static class IrPrinter
             }
         }
 
-        foreach (var behavior in program.Behaviors)
-        {
-            builder.Append("  behavior ").AppendLine(behavior.Id.ToString());
-            foreach (var operation in behavior.Operations)
-            {
-                builder.Append("    operation ").AppendLine(operation.ToString());
-            }
-        }
-
-        foreach (var composition in program.Compositions)
-        {
-            builder.Append("  composition ").AppendLine(composition.Id.ToString());
-            foreach (var context in composition.Contexts)
-            {
-                builder.Append("    context ").AppendLine(context.ToString());
-            }
-        }
-
         return builder.ToString();
     }
 
@@ -145,9 +121,6 @@ public static class IrPrinter
             case IrEvaluate evaluate:
                 Indent(builder, depth).AppendLine("evaluate");
                 PrintExpression(builder, evaluate.Target, depth + 1);
-                break;
-            case IrExpressionStatement expressionStatement:
-                PrintExpression(builder, expressionStatement.Expression, depth);
                 break;
             default:
                 Indent(builder, depth).AppendLine(statement.GetType().Name);
@@ -165,22 +138,6 @@ public static class IrPrinter
                 break;
             case IrInput input:
                 builder.Append("input ").Append(input.Name).Append(" : ").AppendLine(input.Type.ToString());
-                break;
-            case IrContextInstance instance:
-                builder.Append("new ").AppendLine(instance.Context.ToString());
-                foreach (var field in instance.Fields)
-                {
-                    Indent(builder, depth + 1).Append(field.Name).AppendLine(" =");
-                    PrintExpression(builder, field.Value, depth + 2);
-                }
-
-                break;
-            case IrContextTypeReference reference:
-                builder.Append("context ").AppendLine(reference.Context.ToString());
-                break;
-            case IrFieldAccess access:
-                builder.Append("field ").Append(access.Field).Append(" : ").AppendLine(access.Type.ToString());
-                PrintExpression(builder, access.Target, depth + 1);
                 break;
             case IrAs asExpression:
                 builder.Append("as ").AppendLine(asExpression.Context.ToString());

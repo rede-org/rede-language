@@ -52,8 +52,6 @@ public sealed class IrProgram(
     ImmutableArray<IrDataType> contexts,
     ImmutableArray<IrDataType> records,
     ImmutableArray<IrOperation> operations,
-    ImmutableArray<IrBehavior> behaviors,
-    ImmutableArray<IrComposition> compositions,
     bool isComplete)
 {
     public LanguageVersion LanguageVersion { get; } = languageVersion;
@@ -67,15 +65,13 @@ public sealed class IrProgram(
     public ImmutableArray<IrDataType> Records { get; } = records;
 
     public ImmutableArray<IrOperation> Operations { get; } = operations;
-    public ImmutableArray<IrBehavior> Behaviors { get; } = behaviors;
-    public ImmutableArray<IrComposition> Compositions { get; } = compositions;
 
     /// <summary>False when analysis reported errors; the program is then partial and must not be compiled.</summary>
     public bool IsComplete { get; } = isComplete;
 }
 
-/// <summary>A capability package included in the program; <see cref="Alias"/> is set by source aliasing.</summary>
-public sealed record IrCapability(string Id, string Version, string? Alias);
+/// <summary>A capability package included in the program.</summary>
+public sealed record IrCapability(string Id, string Version);
 
 public sealed record IrDocument(string Path, IrOrigin Origin);
 
@@ -154,12 +150,6 @@ public abstract record IrQualification(SourceLocation? Location);
 /// <summary><c>when initialized</c>: the operation occurs when the application starts (S-INIT-1).</summary>
 public sealed record IrWhenInitialized(SourceLocation? Location) : IrQualification(Location);
 
-/// <summary>A behavior: encapsulates operations under some circumstances.</summary>
-public sealed record IrBehavior(IrSymbolId Id, ImmutableArray<IrSymbolId> Operations, SourceLocation? Location);
-
-/// <summary>A composition: encapsulates a dynamic set of contexts.</summary>
-public sealed record IrComposition(IrSymbolId Id, ImmutableArray<IrSymbolId> Contexts, SourceLocation? Location);
-
 // ---- Procedural code (operation bodies) ----
 
 public abstract record IrStatement(SourceLocation? Location);
@@ -169,8 +159,6 @@ public abstract record IrStatement(SourceLocation? Location);
 /// (S-EVAL-1, S-EVAL-2).
 /// </summary>
 public sealed record IrEvaluate(IrExpression Target, SourceLocation? Location) : IrStatement(Location);
-
-public sealed record IrExpressionStatement(IrExpression Expression, SourceLocation? Location) : IrStatement(Location);
 
 public abstract record IrExpression(RedeType Type, SourceLocation? Location);
 
@@ -182,19 +170,6 @@ public sealed record IrLiteral(RedeType Type, object Value, SourceLocation? Loca
 /// not a copy of it.
 /// </summary>
 public sealed record IrInput(string Name, RedeType Type, SourceLocation? Location) : IrExpression(Type, Location);
-
-/// <summary>Creates an instance of a context type.</summary>
-public sealed record IrContextInstance(IrSymbolId Context, ImmutableArray<IrFieldValue> Fields, SourceLocation? Location)
-    : IrExpression(RedeType.Named(Context.ToString()), Location);
-
-public sealed record IrFieldValue(string Name, IrExpression Value);
-
-/// <summary>Refers to a context type, e.g. in a condition.</summary>
-public sealed record IrContextTypeReference(IrSymbolId Context, SourceLocation? Location)
-    : IrExpression(RedeType.Named(Context.ToString()), Location);
-
-public sealed record IrFieldAccess(IrExpression Target, string Field, RedeType Type, SourceLocation? Location)
-    : IrExpression(Type, Location);
 
 /// <summary><c>value as Context</c> (G-VAL-2): an instance of the context whose primary value is <see cref="Value"/>.</summary>
 public sealed record IrAs(IrExpression Value, IrSymbolId Context, SourceLocation? Location)

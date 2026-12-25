@@ -6,13 +6,12 @@ namespace Rede.Language.Contracts.Ir;
 // The serialized analyzed-program representation, consumed by Reder and Rede.Compiler.
 //
 // A Rede program is a set of declarations, not a sequence of statements: contexts (pure data types whose
-// instances are application state), operations (procedural units with a "when" condition and optional
-// ordering), behaviors and compositions. Declarations come from the application or from capability
-// packages; every declaration records its origin. Operations declared without a body are external:
-// per-target bindings implement them.
+// instances are application state), records, and operations (procedural units with a "when" condition and
+// optional ordering). Declarations come from the application or from capability packages; every declaration
+// records its origin. Operations declared without a body are external: per-target bindings implement them.
 //
-// PROVISIONAL: the concepts are settled, the details are not. Fields and node kinds will be finalized
-// from .dev/Language/Grammar.md. Bump ContractVersions.Ir on breaking changes.
+// Only what the language can produce has a shape here; ordering is the one exception (feature L005). New parts
+// and node kinds are added with their features. Bump ContractVersions.Ir on breaking changes.
 //
 // Symbol ids are "<origin>:<name>", where origin is "$app" (the application) or a capability id, which never
 // begins with '$' (e.g. "rede.console:Text Output"). A capability id may contain ':'; a name never does.
@@ -51,8 +50,6 @@ public sealed record IrProgramDto
     public IReadOnlyList<IrDataTypeDto> Records { get; set; } = [];
 
     public IReadOnlyList<IrOperationDto> Operations { get; set; } = [];
-    public IReadOnlyList<IrBehaviorDto> Behaviors { get; set; } = [];
-    public IReadOnlyList<IrCompositionDto> Compositions { get; set; } = [];
 }
 
 /// <summary>A capability package included in the program.</summary>
@@ -60,9 +57,6 @@ public sealed record IrCapabilityDto
 {
     public required string Id { get; init; }
     public required string Version { get; init; }
-
-    /// <summary>The alias source code gives the capability; null when no source aliases it.</summary>
-    public string? Alias { get; init; }
 }
 
 /// <summary>A source document and where it came from.</summary>
@@ -190,37 +184,10 @@ public sealed record IrOrderingDto
     public required string Operation { get; init; }
 }
 
-/// <summary>A behavior: encapsulates operations under some circumstances.</summary>
-public sealed record IrBehaviorDto
-{
-    public required string Id { get; init; }
-    public required string Name { get; init; }
-    public required string Origin { get; init; }
-
-    /// <summary>Ids of the operations the behavior encapsulates.</summary>
-    public IReadOnlyList<string> Operations { get; set; } = [];
-
-    public LocationDto? Location { get; init; }
-}
-
-/// <summary>A composition: encapsulates a dynamic set of contexts.</summary>
-public sealed record IrCompositionDto
-{
-    public required string Id { get; init; }
-    public required string Name { get; init; }
-    public required string Origin { get; init; }
-
-    /// <summary>Ids of the context types the composition encapsulates.</summary>
-    public IReadOnlyList<string> Contexts { get; set; } = [];
-
-    public LocationDto? Location { get; init; }
-}
-
 // ---- Procedural code (operation bodies) ----
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(IrEvaluateStatementDto), "evaluate")]
-[JsonDerivedType(typeof(IrExpressionStatementDto), "expression")]
 public abstract record IrStatementDto
 {
     public LocationDto? Location { get; init; }
@@ -235,17 +202,9 @@ public sealed record IrEvaluateStatementDto : IrStatementDto
     public required IrExpressionDto Target { get; init; }
 }
 
-public sealed record IrExpressionStatementDto : IrStatementDto
-{
-    public required IrExpressionDto Expression { get; init; }
-}
-
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(IrLiteralDto), "literal")]
 [JsonDerivedType(typeof(IrInputDto), "input")]
-[JsonDerivedType(typeof(IrContextInstanceDto), "contextInstance")]
-[JsonDerivedType(typeof(IrContextTypeReferenceDto), "contextType")]
-[JsonDerivedType(typeof(IrFieldAccessDto), "fieldAccess")]
 [JsonDerivedType(typeof(IrAsDto), "as")]
 [JsonDerivedType(typeof(IrOperableDto), "operable")]
 [JsonDerivedType(typeof(IrErrorExpressionDto), "error")]
@@ -271,33 +230,6 @@ public sealed record IrInputDto : IrExpressionDto
 {
     /// <summary>The parameter's name, which is unique within the operation.</summary>
     public required string Name { get; init; }
-}
-
-/// <summary>Creates an instance of a context type.</summary>
-public sealed record IrContextInstanceDto : IrExpressionDto
-{
-    /// <summary>Id of the context type.</summary>
-    public required string Context { get; init; }
-
-    public IReadOnlyList<IrFieldValueDto> Fields { get; set; } = [];
-}
-
-public sealed record IrFieldValueDto
-{
-    public required string Name { get; init; }
-    public required IrExpressionDto Value { get; init; }
-}
-
-/// <summary>Refers to a context type, e.g. in a condition.</summary>
-public sealed record IrContextTypeReferenceDto : IrExpressionDto
-{
-    public required string Context { get; init; }
-}
-
-public sealed record IrFieldAccessDto : IrExpressionDto
-{
-    public required IrExpressionDto Target { get; init; }
-    public required string Field { get; init; }
 }
 
 /// <summary><c>value as Context</c>: an instance of the context whose primary value is <see cref="Value"/>.</summary>

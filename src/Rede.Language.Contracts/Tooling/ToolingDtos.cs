@@ -4,6 +4,10 @@ namespace Rede.Language.Contracts.Tooling;
 public sealed record ToolInfoDto
 {
     public required string ToolVersion { get; init; }
+
+    /// <summary>The commit the tool was built from; null when it wasn't built from a Git checkout.</summary>
+    public string? Commit { get; init; }
+
     public required IReadOnlyList<int> ProtocolVersions { get; init; }
     public required int IrVersion { get; init; }
     public required int CapabilityPackageVersion { get; init; }

@@ -60,7 +60,7 @@ public static class CliApplication
         }
         else
         {
-            environment.Out.WriteLine($"rede-lang {info.ToolVersion}");
+            environment.Out.WriteLine($"rede-lang {info.ToolVersion}{(info.Commit is { } commit ? $" ({commit[..Math.Min(7, commit.Length)]})" : "")}");
             environment.Out.WriteLine($"  language versions: {string.Join(", ", info.LanguageVersions)} (default {info.DefaultLanguageVersion})");
             environment.Out.WriteLine($"  protocol versions: {string.Join(", ", info.ProtocolVersions)}");
             environment.Out.WriteLine($"  IR version: {info.IrVersion}");

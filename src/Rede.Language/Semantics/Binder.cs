@@ -16,10 +16,7 @@ internal sealed record BindingDocument(SyntaxTree Tree, IrOrigin Origin);
 internal sealed record BoundDeclarations(
     ImmutableArray<IrDataType> Contexts,
     ImmutableArray<IrDataType> Records,
-    ImmutableArray<IrOperation> Operations,
-    ImmutableArray<IrBehavior> Behaviors,
-    ImmutableArray<IrComposition> Compositions,
-    ImmutableDictionary<string, string> CapabilityAliases);
+    ImmutableArray<IrOperation> Operations);
 
 /// <summary>
 /// Turns syntax into IR for the whole program at once: application code and capability declarations refer
@@ -37,7 +34,6 @@ internal sealed record BoundDeclarations(
 /// <c>evaluate</c> (G-EVAL-1) of values (G-VAL-1) treated as contexts with <c>as</c> (G-VAL-2), one or several
 /// together (G-VAL-3).</item>
 /// </list>
-/// Still to come with their grammar rules: capability aliasing, conditions, ordering, behaviors, compositions.
 /// </remarks>
 internal sealed class ProgramBinder(
     ImmutableArray<BindingDocument> documents,
@@ -73,9 +69,7 @@ internal sealed class ProgramBinder(
         return new BoundDeclarations(
             [.. dataTypes.Where(t => !t.IsRecord).Select(t => _boundTypes[t])],
             [.. dataTypes.Where(t => t.IsRecord).Select(t => _boundTypes[t])],
-            boundOperations,
-            [], [],
-            ImmutableDictionary<string, string>.Empty);
+            boundOperations);
     }
 
     // ---- Pass 1: declare ----

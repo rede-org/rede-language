@@ -102,13 +102,11 @@ public static class RedeAnalyzer
 
         var program = new IrProgram(
             languageVersion,
-            [.. capabilities.Select(c => new IrCapability(c.Id, c.Version, declarations.CapabilityAliases.GetValueOrDefault(c.Id)))],
+            [.. capabilities.Select(c => new IrCapability(c.Id, c.Version))],
             [.. documents.Select(d => new IrDocument(d.Tree.Source.Path, d.Origin))],
             declarations.Contexts,
             declarations.Records,
             declarations.Operations,
-            declarations.Behaviors,
-            declarations.Compositions,
             isComplete: !diagnostics.HasErrors);
 
         return new AnalysisResult(program, [.. documents.Select(d => d.Tree)], InSourceOrder(diagnostics, documents));

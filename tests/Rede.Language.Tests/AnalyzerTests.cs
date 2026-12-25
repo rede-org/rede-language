@@ -30,7 +30,7 @@ public class AnalyzerTests
         Assert.Empty(result.Diagnostics);
         Assert.True(result.Program.IsComplete);
         var capability = Assert.Single(result.Program.Capabilities);
-        Assert.Equal(("rede.console", "1.0.0", (string?)null), (capability.Id, capability.Version, capability.Alias));
+        Assert.Equal(("rede.console", "1.0.0"), (capability.Id, capability.Version));
         Assert.Equal(
             [("console/console.rede", "rede.console"), ("main.rede", "$app")],
             result.Program.Documents.Select(d => (d.Path, d.Origin.ToString())));
@@ -307,7 +307,7 @@ public class DeclarationBindingTests
 }
 
 /// <summary>
-/// Operations, behaviors and compositions aren't bound yet, so these tests build IR by hand to pin down the
+/// These tests build IR by hand, including the ordering no source can state yet, to pin down the
 /// IR's printed and serialized forms (the contract Reder and Rede.Compiler consume).
 /// </summary>
 public class IrContractTests
@@ -324,7 +324,7 @@ public class IrContractTests
 
         return new IrProgram(
             LanguageVersion.Latest,
-            [new IrCapability("rede.console", "1.0.0", "console")],
+            [new IrCapability("rede.console", "1.0.0")],
             [new IrDocument("console/console.rede", Console), new IrDocument("main.rede", IrOrigin.Application)],
             [
                 new IrDataType(output, IrDataTypeKind.Context, "an Int", [new IrField("itself", RedeType.Int, true, new IrLiteral(RedeType.Int, 0m, null), false, null, null)], [], null),
@@ -345,8 +345,6 @@ public class IrContractTests
                         new IrEvaluate(new IrAs(new IrLiteral(RedeType.Int, 42m, null), output, null), null)),
                     IsExternal: false, [output], null),
             ],
-            [new IrBehavior(new IrSymbolId(IrOrigin.Application, "Greeting"), [greet], null)],
-            [new IrComposition(new IrSymbolId(IrOrigin.Application, "Session"), [greeting], null)],
             isComplete: true);
     }
 
@@ -358,7 +356,7 @@ public class IrContractTests
         Assert.Equal(
             """
             program (language 0.1, complete)
-              capability rede.console@1.0.0 as console
+              capability rede.console@1.0.0
               document console/console.rede (rede.console)
               document main.rede ($app)
               context rede.console:Text Output "an Int"
@@ -379,10 +377,6 @@ public class IrContractTests
                   evaluate
                     as rede.console:Text Output
                       literal Int 42
-              behavior $app:Greeting
-                operation $app:Greet
-              composition $app:Session
-                context $app:Greeting
 
             """.ReplaceLineEndings("\n"),
             printed);

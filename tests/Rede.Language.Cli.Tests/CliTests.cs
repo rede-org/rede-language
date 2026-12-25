@@ -62,6 +62,18 @@ public sealed class CliTests : IDisposable
         Assert.Equal(ContractVersions.SupportedProtocols, info.ProtocolVersions);
         Assert.Equal(ContractVersions.CapabilityPackage, info.CapabilityPackageVersion);
         Assert.Contains("0.1", info.LanguageVersions);
+        Assert.DoesNotContain('+', info.ToolVersion); // Reder compares it with the folder the tool is installed in
+    }
+
+    [Fact]
+    public async Task Version_shows_the_commit_it_was_built_from()
+    {
+        var (_, json, _) = await RunAsync("version", "--json");
+        var (_, text, _) = await RunAsync("version");
+
+        var info = JsonSerializer.Deserialize(json, RedeJson.Indented.ToolInfoDto)!;
+        var expected = info.Commit is null ? $"rede-lang {info.ToolVersion}" : $"rede-lang {info.ToolVersion} ({info.Commit[..7]})";
+        Assert.Equal(expected, text.ReplaceLineEndings("\n").Split('\n')[0]);
     }
 
     [Fact]

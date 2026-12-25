@@ -8,12 +8,17 @@ namespace Rede.Language.Cli;
 /// <summary>The tool's self-description: its version and every contract version it supports.</summary>
 internal static class ToolInfo
 {
-    /// <summary>The tool version (from the assembly's informational version, without build metadata).</summary>
-    public static string ToolVersion { get; } = ReadToolVersion();
+    private static readonly (string Version, string? Commit) Build = ReadVersion();
+
+    public static string ToolVersion => Build.Version;
+
+    /// <summary>The commit the tool was built from; null when it wasn't built from a Git checkout.</summary>
+    public static string? Commit => Build.Commit;
 
     public static ToolInfoDto Create() => new()
     {
         ToolVersion = ToolVersion,
+        Commit = Commit,
         ProtocolVersions = ContractVersions.SupportedProtocols,
         IrVersion = ContractVersions.Ir,
         CapabilityPackageVersion = ContractVersions.CapabilityPackage,
@@ -22,15 +27,17 @@ internal static class ToolInfo
         DefaultLanguageVersion = LanguageVersion.Latest.ToString(),
     };
 
-    private static string ReadToolVersion()
+    // The SDK puts "<version>+<commit>" in the informational version when it builds from a Git checkout.
+    private static (string Version, string? Commit) ReadVersion()
     {
-        var informational = typeof(ToolInfo).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        var assembly = typeof(ToolInfo).Assembly;
+        var informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
         if (string.IsNullOrEmpty(informational))
         {
-            return typeof(ToolInfo).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+            return (assembly.GetName().Version?.ToString(3) ?? "0.0.0", null);
         }
 
         var plus = informational.IndexOf('+');
-        return plus >= 0 ? informational[..plus] : informational;
+        return plus >= 0 ? (informational[..plus], informational[(plus + 1)..]) : (informational, null);
     }
 }

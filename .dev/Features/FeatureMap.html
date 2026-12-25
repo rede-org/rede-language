@@ -86,7 +86,7 @@
     <li>When several declare it, the program gives a capability an alias and names the one it means through that. Only an ambiguous use is an error, not the declarations.</li>
     <li>Inside a capability, its own names come first.</li>
   </ul>
-  <p class="small">To settle: the syntax for an alias, and whether the program's own names win over a capability's or must differ. The IR already keeps the two apart (T007) and has a place for the alias.</p>
+  <p class="small">To settle: the syntax for an alias, and whether the program's own names win over a capability's or must differ. The IR already keeps the two apart (T007).</p>
 
   <h3>L012 · A capability's language version</h3>
   <p>A capability's file states a <code>languageVersion</code>, which is read and then ignored. That is harmless while 0.1 is the only version. Before 0.2, each capability should be checked by its own version's rules, so that a newer program can use an older capability. One that needs a version the tool doesn't have should be an error that says so. The server needs a field for it too, because Reder sends capabilities there.</p>

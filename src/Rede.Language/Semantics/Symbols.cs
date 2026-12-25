@@ -4,9 +4,8 @@ using Rede.Language.Ir;
 namespace Rede.Language.Semantics;
 
 /// <summary>
-/// A named entity source code can refer to: a context type, an operation, a behavior, a composition,
-/// or a capability alias. Symbol identity (<see cref="Id"/>) is preserved into the IR.
-/// PROVISIONAL: concrete symbol kinds are added as the grammar defines the constructs.
+/// A named entity source code can refer to: a context, a record or an operation.
+/// Symbol identity (<see cref="Id"/>) is preserved into the IR.
 /// </summary>
 public abstract class Symbol(string name, IrOrigin origin)
 {

@@ -69,7 +69,7 @@ public static class ContractMapper
     {
         LanguageVersion = program.LanguageVersion.ToString(),
         IsComplete = program.IsComplete,
-        Capabilities = [.. program.Capabilities.Select(c => new IrCapabilityDto { Id = c.Id, Version = c.Version, Alias = c.Alias })],
+        Capabilities = [.. program.Capabilities.Select(c => new IrCapabilityDto { Id = c.Id, Version = c.Version })],
         Documents = [.. program.Documents.Select(d => new IrDocumentDto { Path = d.Path, Origin = d.Origin.ToString() })],
         Contexts = [.. program.Contexts.Select(ToDto)],
         Records = [.. program.Records.Select(ToDto)],
@@ -113,28 +113,6 @@ public static class ContractMapper
                 Location = ToDtoOrNull(o.Location),
             }),
         ],
-        Behaviors =
-        [
-            .. program.Behaviors.Select(b => new IrBehaviorDto
-            {
-                Id = b.Id.ToString(),
-                Name = b.Id.Name,
-                Origin = b.Id.Origin.ToString(),
-                Operations = [.. b.Operations.Select(id => id.ToString())],
-                Location = ToDtoOrNull(b.Location),
-            }),
-        ],
-        Compositions =
-        [
-            .. program.Compositions.Select(c => new IrCompositionDto
-            {
-                Id = c.Id.ToString(),
-                Name = c.Id.Name,
-                Origin = c.Id.Origin.ToString(),
-                Contexts = [.. c.Contexts.Select(id => id.ToString())],
-                Location = ToDtoOrNull(c.Location),
-            }),
-        ],
     };
 
     private static IrDataTypeDto ToDto(IrDataType type) => new()
@@ -167,11 +145,6 @@ public static class ContractMapper
             Target = ToDto(evaluate.Target),
             Location = ToDtoOrNull(evaluate.Location),
         },
-        IrExpressionStatement expressionStatement => new IrExpressionStatementDto
-        {
-            Expression = ToDto(expressionStatement.Expression),
-            Location = ToDtoOrNull(expressionStatement.Location),
-        },
         _ => throw new InvalidOperationException($"No contract mapping for {statement.GetType().Name}."),
     };
 
@@ -194,26 +167,6 @@ public static class ContractMapper
             Type = input.Type.Name,
             Name = input.Name,
             Location = ToDtoOrNull(input.Location),
-        },
-        IrContextInstance instance => new IrContextInstanceDto
-        {
-            Type = instance.Type.Name,
-            Context = instance.Context.ToString(),
-            Fields = [.. instance.Fields.Select(f => new IrFieldValueDto { Name = f.Name, Value = ToDto(f.Value) })],
-            Location = ToDtoOrNull(instance.Location),
-        },
-        IrContextTypeReference reference => new IrContextTypeReferenceDto
-        {
-            Type = reference.Type.Name,
-            Context = reference.Context.ToString(),
-            Location = ToDtoOrNull(reference.Location),
-        },
-        IrFieldAccess access => new IrFieldAccessDto
-        {
-            Type = access.Type.Name,
-            Target = ToDto(access.Target),
-            Field = access.Field,
-            Location = ToDtoOrNull(access.Location),
         },
         IrAs asExpression => new IrAsDto
         {
