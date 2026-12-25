@@ -1,0 +1,9 @@
+`A comment on its own line.`
+
+`A comment
+ that spans
+ several lines.`
+
+``
+
+`Adjacent``comments` `with "quotes", // slashes and ; symbols inside`

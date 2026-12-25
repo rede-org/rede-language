@@ -1,0 +1,4 @@
+T:System.Console;The library does no console I/O: return results, and let the CLI print them
+T:System.IO.File;The library does no file I/O: take text as input, and let the CLI read it
+T:System.IO.Directory;The library does no file I/O: take text as input, and let the CLI read it
+T:System.Environment;The library doesn't depend on the machine it runs on

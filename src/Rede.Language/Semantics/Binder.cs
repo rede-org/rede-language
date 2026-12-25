@@ -1,0 +1,721 @@
+using System.Collections.Immutable;
+using System.Text;
+using Rede.Language.Analysis;
+using Rede.Language.Diagnostics;
+using Rede.Language.Ir;
+using Rede.Language.Lexing;
+using Rede.Language.Syntax;
+using Rede.Language.Text;
+
+namespace Rede.Language.Semantics;
+
+/// <summary>A parsed document and where it came from (the application or a capability package).</summary>
+internal sealed record BindingDocument(SyntaxTree Tree, IrOrigin Origin);
+
+/// <summary>The declarations the binder produced for the whole program.</summary>
+internal sealed record BoundDeclarations(
+    ImmutableArray<IrDataType> Contexts,
+    ImmutableArray<IrDataType> Records,
+    ImmutableArray<IrOperation> Operations);
+
+/// <summary>
+/// Turns syntax into IR for the whole program at once: application code and capability declarations refer
+/// to each other's names, in any order. Rule IDs refer to .dev/Language/Grammar.md.
+/// </summary>
+/// <remarks>
+/// Passes:
+/// <list type="number">
+/// <item>Declare: collect every declared name (contexts, records, operations) into one set (G-NAME-1),
+/// reporting duplicates.</item>
+/// <item>Bind data types: take each description's types by matching names (G-DATA-2), pair them with the
+/// data names (G-DATA-3) and check stand-in defaults (G-DATA-4).</item>
+/// <item>Check records don't contain themselves (G-DATA-2).</item>
+/// <item>Bind operations: parameters from the description (G-OP-2), qualifications (G-OP-3) and logic:
+/// <c>evaluate</c> (G-EVAL-1) of values (G-VAL-1) treated as contexts with <c>as</c> (G-VAL-2), one or several
+/// together (G-VAL-3).</item>
+/// </list>
+/// </remarks>
+internal sealed class ProgramBinder(
+    ImmutableArray<BindingDocument> documents,
+    LanguageVersion languageVersion,
+    DiagnosticBag diagnostics)
+{
+    private readonly Dictionary<string, DeclaredSymbol> _byName = new(StringComparer.Ordinal);
+    private readonly Dictionary<DataTypeSymbol, IrDataType> _boundTypes = [];
+    private readonly Dictionary<string, DataTypeSymbol> _typesById = new(StringComparer.Ordinal);
+
+    public LanguageVersion LanguageVersion { get; } = languageVersion;
+
+    public BoundDeclarations Bind()
+    {
+        var (dataTypes, operations) = Declare();
+        var matcher = new TypeNameMatcher(dataTypes);
+
+        var recordUses = new Dictionary<DataTypeSymbol, List<DataTypeSymbol>>();
+        foreach (var symbol in dataTypes)
+        {
+            var recordsUsed = new List<DataTypeSymbol>();
+            _boundTypes[symbol] = BindDataType(symbol, matcher, recordsUsed);
+            if (symbol.IsRecord)
+            {
+                recordUses[symbol] = recordsUsed;
+            }
+        }
+
+        CheckRecordCycles(recordUses);
+
+        var boundOperations = operations.Select(o => BindOperation(o, matcher)).ToImmutableArray();
+
+        return new BoundDeclarations(
+            [.. dataTypes.Where(t => !t.IsRecord).Select(t => _boundTypes[t])],
+            [.. dataTypes.Where(t => t.IsRecord).Select(t => _boundTypes[t])],
+            boundOperations);
+    }
+
+    // ---- Pass 1: declare ----
+
+    private (List<DataTypeSymbol> DataTypes, List<OperationSymbol> Operations) Declare()
+    {
+        var dataTypes = new List<DataTypeSymbol>();
+        var operations = new List<OperationSymbol>();
+        foreach (var document in documents)
+        {
+            foreach (var declaration in document.Tree.Root.Declarations)
+            {
+                if (declaration.NameWords.IsEmpty)
+                {
+                    continue;
+                }
+
+                DeclaredSymbol symbol = declaration switch
+                {
+                    DataTypeDeclarationSyntax data => new DataTypeSymbol(declaration.Name, document.Origin, data, document.Tree.Source),
+                    OperationDeclarationSyntax operation => new OperationSymbol(declaration.Name, document.Origin, operation, document.Tree.Source),
+                    _ => throw new InvalidOperationException($"Unexpected declaration {declaration.GetType().Name}."),
+                };
+
+                if (RedeType.TryGetBuiltIn(symbol.Name, out _))
+                {
+                    diagnostics.Report(DiagnosticDescriptors.DuplicateName, symbol.NameLocation, symbol.Name, "a built-in type");
+                    continue;
+                }
+
+                if (_byName.TryGetValue(symbol.Name, out var existing))
+                {
+                    diagnostics.Report(DiagnosticDescriptors.DuplicateName, symbol.NameLocation, symbol.Name, $"at {existing.NameLocation}");
+                    continue;
+                }
+
+                _byName.Add(symbol.Name, symbol);
+                switch (symbol)
+                {
+                    case DataTypeSymbol data:
+                        dataTypes.Add(data);
+                        _typesById[data.Id.ToString()] = data;
+                        break;
+                    case OperationSymbol operation:
+                        operations.Add(operation);
+                        break;
+                }
+            }
+        }
+
+        return (dataTypes, operations);
+    }
+
+    // ---- Shared: types named in a description (G-DATA-2) ----
+
+    private readonly record struct FoundType(RedeType Type, SourceLocation Location);
+
+    /// <summary>
+    /// The types named in a description, in order. <paramref name="contextsOnly"/> is true for operations
+    /// (parameters must be contexts) and false for data types (whose data can't be contexts).
+    /// </summary>
+    private List<FoundType> FindTypes(
+        ImmutableArray<Token> description, SourceText source, TypeNameMatcher matcher, bool contextsOnly,
+        List<IrSymbolId> dependsOn, List<DataTypeSymbol>? recordsUsed)
+    {
+        var types = new List<FoundType>();
+        foreach (var match in matcher.FindTypeNames(description))
+        {
+            var location = new SourceLocation(source, match.Span);
+
+            // Every declared type named here is a dependency, even one named in error: if it changes
+            // (e.g. a context into a record), this declaration's result changes too.
+            if (match.Target is DataTypeSymbol referenced && !dependsOn.Contains(referenced.Id))
+            {
+                dependsOn.Add(referenced.Id);
+            }
+
+            switch (match.Target)
+            {
+                case DataTypeSymbol { IsRecord: false } context when contextsOnly:
+                    types.Add(new FoundType(context.Type, location));
+                    break;
+                case DataTypeSymbol { IsRecord: false } context:
+                    diagnostics.Report(DiagnosticDescriptors.ContextAsData, location, context.Name);
+                    types.Add(new FoundType(RedeType.Error, location));
+                    break;
+                case DataTypeSymbol record when contextsOnly:
+                    diagnostics.Report(DiagnosticDescriptors.ContextRequired, location, record.Name, "a record");
+                    types.Add(new FoundType(RedeType.Error, location));
+                    break;
+                case DataTypeSymbol record:
+                    recordsUsed?.Add(record);
+                    types.Add(new FoundType(record.Type, location));
+                    break;
+                case RedeType builtIn when contextsOnly:
+                    diagnostics.Report(DiagnosticDescriptors.ContextRequired, location, builtIn.Name, Describe(builtIn));
+                    types.Add(new FoundType(RedeType.Error, location));
+                    break;
+                case RedeType builtIn:
+                    types.Add(new FoundType(builtIn, location));
+                    break;
+            }
+        }
+
+        return types;
+    }
+
+    // ---- Pass 2: bind each context or record ----
+
+    private IrDataType BindDataType(DataTypeSymbol symbol, TypeNameMatcher matcher, List<DataTypeSymbol> recordsUsed)
+    {
+        var syntax = symbol.Syntax;
+        var source = symbol.Source;
+        var dependsOn = new List<IrSymbolId>();
+        var types = FindTypes(syntax.Description, source, matcher, contextsOnly: false, dependsOn, recordsUsed);
+
+        var fields = ImmutableArray.CreateBuilder<IrField>();
+        var names = syntax.DataNames;
+        if (names.IsEmpty)
+        {
+            // An unnamed single type is the declaration's primary value (an adaptation of that type).
+            if (types.Count == 1)
+            {
+                fields.Add(Field("itself", types[0].Type, isPrimary: true, standIn: null, types[0].Location, types[0].Location, source));
+            }
+            else if (types.Count > 1)
+            {
+                ReportCountMismatch(symbol, types, "no data values");
+            }
+        }
+        else
+        {
+            if (names.Length != types.Count)
+            {
+                ReportCountMismatch(symbol, types, $"{names.Length} data value(s)");
+            }
+
+            var seenItself = false;
+            var seenNames = new HashSet<string>(StringComparer.Ordinal);
+            for (var i = 0; i < names.Length; i++)
+            {
+                var dataName = names[i];
+                if (dataName.Name.IsMissing)
+                {
+                    continue;
+                }
+
+                var nameLocation = new SourceLocation(source, dataName.Name.Span);
+                if (dataName.IsItself)
+                {
+                    if (seenItself)
+                    {
+                        diagnostics.Report(DiagnosticDescriptors.DuplicateItself, nameLocation);
+                    }
+
+                    seenItself = true;
+                }
+                else if (!seenNames.Add(dataName.Name.Text))
+                {
+                    diagnostics.Report(DiagnosticDescriptors.DuplicateValueName, nameLocation, dataName.Name.Text, symbol.Name);
+                }
+
+                var type = i < types.Count ? types[i].Type : RedeType.Error;
+                SourceLocation? typeLocation = i < types.Count ? types[i].Location : null;
+                fields.Add(Field(dataName.Name.Text, type, dataName.IsItself, dataName.StandIn, nameLocation, typeLocation, source));
+            }
+        }
+
+        return new IrDataType(
+            symbol.Id,
+            symbol.IsRecord ? IrDataTypeKind.Record : IrDataTypeKind.Context,
+            NormalizeDescription(syntax.Description),
+            fields.ToImmutable(),
+            [.. dependsOn],
+            new SourceLocation(source, syntax.Span));
+    }
+
+    private void ReportCountMismatch(DeclaredSymbol symbol, List<FoundType> types, string named)
+    {
+        var typeList = types.Count == 0 ? "" : $" ({string.Join(", ", types.Select(t => DisplayName(t.Type)))})";
+        diagnostics.Report(DiagnosticDescriptors.CountMismatch, symbol.NameLocation, symbol.Name, types.Count, typeList, named);
+    }
+
+    /// <summary>G-DATA-4: builds a field with its effective default, checking any stand-in against the type.</summary>
+    private IrField Field(
+        string name,
+        RedeType type,
+        bool isPrimary,
+        StandInSyntax? standIn,
+        SourceLocation nameLocation,
+        SourceLocation? typeLocation,
+        SourceText source)
+    {
+        IrLiteral? defaultValue = type.BuiltInDefault is { } builtIn ? new IrLiteral(type, builtIn, null) : null;
+        var isExplicit = false;
+
+        if (standIn is not null && !standIn.Value.IsMissing && !type.IsError)
+        {
+            var location = new SourceLocation(source, standIn.Span);
+            object? value = standIn.Value.Kind switch
+            {
+                TokenKind.String when type == RedeType.String => (string)standIn.Value.Value!,
+                TokenKind.Number when type == RedeType.Num && standIn.Value.Value is decimal number && !standIn.Value.Text.Contains('.')
+                    => standIn.Minus is null ? number : -number,
+                _ => null,
+            };
+
+            if (value is not null)
+            {
+                defaultValue = new IrLiteral(type, value, location);
+                isExplicit = true;
+            }
+            else
+            {
+                // A number is refused as a Num only for its decimal point, so say that.
+                var expected = type == RedeType.Num && standIn.Value.Kind == TokenKind.Number
+                    ? "a Num, and a Num can't have a decimal point yet"
+                    : Describe(type);
+                diagnostics.Report(DiagnosticDescriptors.InvalidStandIn, location, standIn.ValueText, name, expected);
+            }
+        }
+
+        return new IrField(name, type, isPrimary, defaultValue, isExplicit, nameLocation, typeLocation);
+    }
+
+    // ---- Pass 4: bind each operation ----
+
+    private IrOperation BindOperation(OperationSymbol symbol, TypeNameMatcher matcher)
+    {
+        var syntax = symbol.Syntax;
+        var source = symbol.Source;
+        var dependsOn = new List<IrSymbolId>();
+
+        // G-OP-2: the description's types are the parameters' types, in order; they must be contexts.
+        var types = FindTypes(syntax.Description, source, matcher, contextsOnly: true, dependsOn, recordsUsed: null);
+        var names = syntax.Parameters?.Names ?? [];
+        var hasCondition = syntax.Parameters is not null || !syntax.Qualifications.IsEmpty;
+        if (names.Length != types.Count && hasCondition) // without a condition, the parser already reported it (RL1011)
+        {
+            ReportCountMismatch(symbol, types, names.Length == 0 ? "no parameters" : $"{names.Length} parameter(s)");
+        }
+
+        var parameters = ImmutableArray.CreateBuilder<IrParameter>();
+        var seenNames = new HashSet<string>(StringComparer.Ordinal);
+        for (var i = 0; i < names.Length; i++)
+        {
+            if (names[i].IsMissing)
+            {
+                continue;
+            }
+
+            var location = new SourceLocation(source, names[i].Span);
+            if (!seenNames.Add(names[i].Text))
+            {
+                diagnostics.Report(DiagnosticDescriptors.DuplicateValueName, location, names[i].Text, symbol.Name);
+            }
+
+            parameters.Add(new IrParameter(
+                names[i].Text,
+                i < types.Count ? types[i].Type : RedeType.Error,
+                location,
+                i < types.Count ? types[i].Location : null));
+        }
+
+        // G-OP-3: qualifications.
+        var qualifications = ImmutableArray.CreateBuilder<IrQualification>();
+        foreach (var qualification in syntax.Qualifications)
+        {
+            if (qualification is WhenInitializedSyntax { WhenKeyword.IsMissing: false, InitializedKeyword.IsMissing: false })
+            {
+                var location = new SourceLocation(source, qualification.Span);
+                if (syntax.Parameters is not null && qualifications.Count == 0)
+                {
+                    diagnostics.Report(DiagnosticDescriptors.InitializedWithParameters, location, symbol.Name);
+                }
+
+                qualifications.Add(new IrWhenInitialized(location));
+            }
+        }
+
+        // The logic.
+        var scope = new LogicScope(source, symbol.Name, parameters.ToImmutable(), dependsOn);
+        var body = ImmutableArray.CreateBuilder<IrStatement>();
+        foreach (var statement in syntax.Statements)
+        {
+            if (statement is EvaluateStatementSyntax { EvaluateKeyword.IsMissing: false } evaluate)
+            {
+                body.Add(BindEvaluate(evaluate, scope));
+            }
+        }
+
+        return new IrOperation(
+            symbol.Id,
+            NormalizeDescription(syntax.Description),
+            parameters.ToImmutable(),
+            qualifications.ToImmutable(),
+            [],
+            body.ToImmutable(),
+            IsExternal: !symbol.Origin.IsApplication && !syntax.HasLogic,
+            [.. dependsOn],
+            new SourceLocation(source, syntax.Span));
+    }
+
+    /// <summary>What an operation's logic is bound with: its source, its name, its input contexts, and what it depends on so far.</summary>
+    private sealed record LogicScope(
+        SourceText Source, string Operation, IReadOnlyList<IrParameter> Parameters, List<IrSymbolId> DependsOn);
+
+    /// <summary>G-EVAL-1: only contexts can be evaluated, one or several together (G-VAL-3).</summary>
+    private IrEvaluate BindEvaluate(EvaluateStatementSyntax evaluate, LogicScope scope)
+    {
+        var target = evaluate.Target is OperableExpressionSyntax operable
+            ? BindOperable(operable, scope)
+            : BindEvaluated(evaluate.Target, scope);
+        return new IrEvaluate(target, new SourceLocation(scope.Source, evaluate.Span));
+    }
+
+    /// <summary>G-VAL-3: every value between the brackets must be a context; one context alone is just that context.</summary>
+    private IrExpression BindOperable(OperableExpressionSyntax operable, LogicScope scope)
+    {
+        var contexts = operable.Contexts.Select(c => BindEvaluated(c, scope)).ToImmutableArray();
+        return contexts is [var only] ? only : new IrOperable(contexts, new SourceLocation(scope.Source, operable.Span));
+    }
+
+    private IrExpression BindEvaluated(ExpressionSyntax expression, LogicScope scope)
+    {
+        var value = BindExpression(expression, scope);
+        if (!value.Type.IsError && !IsContext(value.Type))
+        {
+            diagnostics.Report(DiagnosticDescriptors.EvaluateRequiresContext, new SourceLocation(scope.Source, expression.Span), Describe(value.Type));
+        }
+
+        return value;
+    }
+
+    private IrExpression BindExpression(ExpressionSyntax expression, LogicScope scope)
+    {
+        var location = new SourceLocation(scope.Source, expression.Span);
+        switch (expression)
+        {
+            // An unterminated string was already reported (RL0002) and swallowed the rest of its line;
+            // treat it as an error so it causes no further diagnostics.
+            case StringLiteralSyntax { IsTerminated: false }:
+                return new IrErrorExpression(location);
+
+            case StringLiteralSyntax literal:
+                return new IrLiteral(RedeType.String, literal.Value, location);
+
+            case InputExpressionSyntax input:
+                return BindInput(input, scope);
+
+            case AsExpressionSyntax asExpression:
+                return BindAs(asExpression, scope);
+
+            default:
+                return new IrErrorExpression(location);
+        }
+    }
+
+    /// <summary>G-VAL-4: only the operation's own parameters can be named, not a declaration or another operation's.</summary>
+    private IrExpression BindInput(InputExpressionSyntax input, LogicScope scope)
+    {
+        var location = new SourceLocation(scope.Source, input.Span);
+        if (scope.Parameters.FirstOrDefault(p => p.Name == input.Name.Text) is { } parameter)
+        {
+            return new IrInput(parameter.Name, parameter.Type, location);
+        }
+
+        diagnostics.Report(DiagnosticDescriptors.UnknownInput, location, input.Name.Text, scope.Operation);
+        return new IrErrorExpression(location);
+    }
+
+    /// <summary>
+    /// G-VAL-2: <c>value as Context</c> needs a declared context with a primary value that the value suits.
+    /// </summary>
+    private IrExpression BindAs(AsExpressionSyntax expression, LogicScope scope)
+    {
+        var location = new SourceLocation(scope.Source, expression.Span);
+        var value = BindExpression(expression.Value, scope);
+        if (expression.Target.IsMissing)
+        {
+            return new IrErrorExpression(location);
+        }
+
+        var targetName = expression.Target.Text;
+        var targetLocation = new SourceLocation(scope.Source, expression.Target.Span);
+        if (!_byName.TryGetValue(targetName, out var symbol))
+        {
+            diagnostics.Report(DiagnosticDescriptors.UnknownName, targetLocation, targetName);
+            return new IrErrorExpression(location);
+        }
+
+        if (symbol is not DataTypeSymbol { IsRecord: false } context)
+        {
+            diagnostics.Report(DiagnosticDescriptors.ContextRequired, targetLocation, targetName, symbol is DataTypeSymbol ? "a record" : "an operation");
+            return new IrErrorExpression(location);
+        }
+
+        if (!scope.DependsOn.Contains(context.Id))
+        {
+            scope.DependsOn.Add(context.Id);
+        }
+
+        if (!value.Type.IsError)
+        {
+            var primary = _boundTypes[context].Fields.FirstOrDefault(f => f.IsPrimary);
+            if (primary is null)
+            {
+                diagnostics.Report(DiagnosticDescriptors.NoPrimaryValue, targetLocation, targetName, Describe(value.Type));
+            }
+            else if (!RedeType.IsAssignable(value.Type, primary.Type))
+            {
+                diagnostics.Report(DiagnosticDescriptors.PrimaryValueMismatch, location, Capitalize(Describe(value.Type)), targetName, Describe(primary.Type));
+            }
+        }
+
+        return new IrAs(value, context.Id, location);
+    }
+
+    private static string Capitalize(string phrase) => char.ToUpperInvariant(phrase[0]) + phrase[1..];
+
+    private bool IsContext(RedeType type) =>
+        _typesById.TryGetValue(type.Name, out var symbol) && !symbol.IsRecord;
+
+    /// <summary>A type as a phrase for messages: "a Num", "a String", "the record 'Point'", "the context 'Position'".</summary>
+    private string Describe(RedeType type)
+    {
+        if (type.IsBuiltIn)
+        {
+            return ("AEIOU".Contains(type.Name[0]) ? "an " : "a ") + type.Name;
+        }
+
+        return _typesById.TryGetValue(type.Name, out var symbol)
+            ? $"the {(symbol.IsRecord ? "record" : "context")} '{symbol.Name}'"
+            : type.Name;
+    }
+
+    /// <summary>The description as readable text: tokens joined, with a single space wherever trivia separated them.</summary>
+    private static string NormalizeDescription(ImmutableArray<Token> description)
+    {
+        var builder = new StringBuilder();
+        for (var i = 0; i < description.Length; i++)
+        {
+            if (i > 0 && (!description[i].LeadingTrivia.IsEmpty || !description[i - 1].TrailingTrivia.IsEmpty))
+            {
+                builder.Append(' ');
+            }
+
+            builder.Append(description[i].Text);
+        }
+
+        return builder.ToString();
+    }
+
+    private static string DisplayName(RedeType type)
+    {
+        var colon = type.Name.LastIndexOf(':'); // a capability id may contain ':', a name can't
+        return colon >= 0 ? type.Name[(colon + 1)..] : type.Name;
+    }
+
+    // ---- Pass 3: records may not contain themselves ----
+
+    private void CheckRecordCycles(Dictionary<DataTypeSymbol, List<DataTypeSymbol>> uses)
+    {
+        uses = WithoutAcyclic(uses);
+        var reported = new HashSet<DataTypeSymbol>();
+        foreach (var record in uses.Keys)
+        {
+            if (reported.Contains(record) || FindCycle(record, uses) is not { } path)
+            {
+                continue;
+            }
+
+            reported.UnionWith(path);
+            var chain = string.Join(" → ", path.Prepend(record).Select(r => r.Name));
+            diagnostics.Report(DiagnosticDescriptors.RecursiveRecord, record.NameLocation, record.Name, chain);
+        }
+    }
+
+    /// <summary>
+    /// The records that contain a record on a cycle and are contained by one. Leaving the rest out first keeps large
+    /// programs fast, since almost no record is ever on a cycle.
+    /// </summary>
+    private static Dictionary<DataTypeSymbol, List<DataTypeSymbol>> WithoutAcyclic(Dictionary<DataTypeSymbol, List<DataTypeSymbol>> uses)
+    {
+        var usedBy = uses.Keys.ToDictionary(r => r, _ => new List<DataTypeSymbol>());
+        foreach (var (record, used) in uses)
+        {
+            foreach (var other in used)
+            {
+                usedBy[other].Add(record);
+            }
+        }
+
+        var acyclic = new HashSet<DataTypeSymbol>();
+        RemoveEnds(uses, usedBy);
+        RemoveEnds(usedBy, uses);
+        return uses.Where(u => !acyclic.Contains(u.Key)).ToDictionary(u => u.Key, u => u.Value.Where(r => !acyclic.Contains(r)).ToList());
+
+        // Removes each record that leads to nothing, then those that led only to it, and so on.
+        void RemoveEnds(Dictionary<DataTypeSymbol, List<DataTypeSymbol>> next, Dictionary<DataTypeSymbol, List<DataTypeSymbol>> previous)
+        {
+            var remaining = next.Where(n => !acyclic.Contains(n.Key)).ToDictionary(n => n.Key, n => n.Value.Count(r => !acyclic.Contains(r)));
+            var ends = new Queue<DataTypeSymbol>(remaining.Where(r => r.Value == 0).Select(r => r.Key));
+            while (ends.TryDequeue(out var end))
+            {
+                acyclic.Add(end);
+                foreach (var record in previous[end])
+                {
+                    if (remaining.ContainsKey(record) && --remaining[record] == 0)
+                    {
+                        ends.Enqueue(record);
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>The shortest path of records from a record back to itself, ending with it; null when there is none.</summary>
+    private static List<DataTypeSymbol>? FindCycle(DataTypeSymbol record, Dictionary<DataTypeSymbol, List<DataTypeSymbol>> uses)
+    {
+        var cameFrom = new Dictionary<DataTypeSymbol, DataTypeSymbol>();
+        var pending = new Queue<DataTypeSymbol>([record]);
+        while (pending.TryDequeue(out var from))
+        {
+            foreach (var next in uses[from])
+            {
+                if (next == record)
+                {
+                    var path = new List<DataTypeSymbol> { record };
+                    for (var step = from; step != record; step = cameFrom[step])
+                    {
+                        path.Add(step);
+                    }
+
+                    path.Reverse();
+                    return path;
+                }
+
+                if (cameFrom.TryAdd(next, from))
+                {
+                    pending.Enqueue(next);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Reports RL9002 if <paramref name="feature"/> is newer than the analyzed language version.</summary>
+    internal void RequireFeature(LanguageFeature feature, SourceLocation location)
+    {
+        if (!LanguageFeatures.IsAvailable(feature, LanguageVersion))
+        {
+            diagnostics.Report(
+                DiagnosticDescriptors.FeatureNotAvailable,
+                location,
+                LanguageFeatures.DisplayName(feature),
+                LanguageFeatures.RequiredVersion(feature));
+        }
+    }
+}
+
+/// <summary>
+/// G-DATA-2: finds type names in a description. A type name matches a run of consecutive description words
+/// (separated only by whitespace or comments, never by punctuation) that equals the name's words exactly,
+/// case-sensitively. Scanning left to right, the longest name starting at each word wins; matched words are
+/// consumed. Every match is a type; all other text is ignored.
+/// </summary>
+internal sealed class TypeNameMatcher
+{
+    private readonly Dictionary<string, List<(string[] Words, object Target)>> _byFirstWord = new(StringComparer.Ordinal);
+
+    public TypeNameMatcher(IEnumerable<DataTypeSymbol> symbols)
+    {
+        foreach (var builtIn in RedeType.BuiltIns)
+        {
+            Add(builtIn.Name, builtIn);
+        }
+
+        foreach (var symbol in symbols)
+        {
+            Add(symbol.Name, symbol);
+        }
+
+        foreach (var candidates in _byFirstWord.Values)
+        {
+            candidates.Sort((a, b) => b.Words.Length.CompareTo(a.Words.Length));
+        }
+    }
+
+    private void Add(string name, object target)
+    {
+        var words = name.Split(' ');
+        if (!_byFirstWord.TryGetValue(words[0], out var list))
+        {
+            _byFirstWord[words[0]] = list = [];
+        }
+
+        list.Add((words, target));
+    }
+
+    public IEnumerable<(object Target, TextSpan Span)> FindTypeNames(ImmutableArray<Token> description)
+    {
+        var i = 0;
+        while (i < description.Length)
+        {
+            var match = description[i].Kind == TokenKind.DescriptionWord ? LongestMatchAt(description, i) : null;
+            if (match is { } found)
+            {
+                yield return (found.Target, TextSpan.FromBounds(description[i].Span.Start, description[i + found.Length - 1].Span.End));
+                i += found.Length;
+            }
+            else
+            {
+                i++;
+            }
+        }
+    }
+
+    private (object Target, int Length)? LongestMatchAt(ImmutableArray<Token> description, int start)
+    {
+        if (!_byFirstWord.TryGetValue(description[start].Text, out var candidates))
+        {
+            return null;
+        }
+
+        foreach (var (words, target) in candidates)
+        {
+            if (start + words.Length > description.Length)
+            {
+                continue;
+            }
+
+            var matches = true;
+            for (var w = 0; w < words.Length && matches; w++)
+            {
+                var token = description[start + w];
+                matches = token.Kind == TokenKind.DescriptionWord && token.Text == words[w];
+            }
+
+            if (matches)
+            {
+                return (target, words.Length);
+            }
+        }
+
+        return null;
+    }
+}

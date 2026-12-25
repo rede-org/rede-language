@@ -1,0 +1,4 @@
+main.rede(3,1): error RL0005: Unterminated comment: a comment that opens with ` must close with `.
+program (language 0.1, partial)
+  document main.rede ($app)
+1 error(s), 0 warning(s)

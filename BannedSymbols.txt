@@ -1,0 +1,10 @@
+P:System.DateTime.Now;Analysis must be deterministic: no clocks
+P:System.DateTime.UtcNow;Analysis must be deterministic: no clocks
+P:System.DateTime.Today;Analysis must be deterministic: no clocks
+P:System.DateTimeOffset.Now;Analysis must be deterministic: no clocks
+P:System.DateTimeOffset.UtcNow;Analysis must be deterministic: no clocks
+M:System.Guid.NewGuid;Analysis must be deterministic: no random identifiers
+M:System.Guid.CreateVersion7;Analysis must be deterministic: no random identifiers
+T:System.Random;Analysis must be deterministic: no random numbers
+P:System.Environment.TickCount;Analysis must be deterministic: no clocks
+P:System.Environment.TickCount64;Analysis must be deterministic: no clocks

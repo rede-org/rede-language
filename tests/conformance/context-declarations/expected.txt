@@ -1,0 +1,28 @@
+program (language 0.1, complete)
+  document main.rede ($app)
+  context $app:Some Num "Num"
+    field itself : Num (primary), default -1 (stand-in)
+  context $app:Position "a 2D location represented by Num and Num"
+    field x : Num, default -1 (stand-in)
+    field y : Num, default -1 (stand-in)
+  context $app:Plain Position "Num, Num"
+    field x : Num, default 0
+    field y : Num, default 0
+  context $app:Segment "from one Point to another Point (approx. 2.5 units; not some num)"
+    depends on $app:Point
+    field start : $app:Point, default from $app:Point
+    field finish : $app:Point, default from $app:Point
+  context $app:Started "a signal that something began"
+  record $app:Point "Num, Num"
+    field x : Num, default 0
+    field y : Num, default 0
+  record $app:Count "Num"
+    field itself : Num (primary), default 0
+  record $app:Some Count "Num"
+    field itself : Num (primary), default 0
+  record $app:Tally "a Some Count, a Count and a Num"
+    depends on $app:Some Count, $app:Count
+    field total : $app:Some Count, default from $app:Some Count
+    field other : $app:Count, default from $app:Count
+    field extra : Num, default 3 (stand-in)
+0 error(s), 0 warning(s)

@@ -1,0 +1,4 @@
+{
+  "status": "active",
+  "description": "An operation that requires two contexts, and an evaluate that gives it both (S-EVAL-2)."
+}

@@ -1,0 +1,65 @@
+main.rede(3,40): error RL1007: Expected 'initialized' after 'when' but found 'the'; other conditions are not supported yet.
+main.rede(4,49): error RL1008: Expected a statement (such as 'evaluate') but found '"Hello"'.
+main.rede(5,55): error RL1009: Expected a value (a string or the name of an input context) but found 'as'.
+main.rede(6,72): error RL1010: Expected a name but found '.'.
+main.rede(7,62): error RL0006: String interpolation ('\(…)') is not supported yet.
+main.rede(8,57): error RL0002: Unterminated string: a string must close with '"' on the same line.
+main.rede(9,26): error RL1011: Expected an evaluation condition after 'operation' (parameters such as '<message>', or 'when initialized') but found '?'.
+main.rede(10,35): error RL1011: Expected an evaluation condition after 'operation' (parameters such as '<message>', or 'when initialized') but found '.'.
+main.rede(11,59): error RL1009: Expected a value (a string or the name of an input context) but found '>'.
+program (language 0.1, partial)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Unsupported Condition
+  operation $app:Missing Statement
+    when initialized
+  operation $app:Missing Value
+    depends on rede.console:Console Message
+    when initialized
+    body
+      evaluate
+        as rede.console:Console Message
+          error
+  operation $app:Missing Context Name
+    when initialized
+    body
+      evaluate
+        error
+  operation $app:Interpolation
+    depends on rede.console:Console Message
+    when initialized
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Hello \\(name)"
+  operation $app:Unclosed String
+    when initialized
+    body
+      evaluate
+        error
+  operation $app:No Condition
+    depends on rede.console:Console Message
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Hello"
+  operation $app:No Condition Or Logic
+  operation $app:Nothing Together
+    when initialized
+    body
+      evaluate
+        error
+  operation $app:Fine
+    depends on rede.console:Console Message
+    when initialized
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Fine"
+9 error(s), 0 warning(s)

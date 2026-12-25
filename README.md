@@ -1,37 +1,99 @@
 # Rede.Language
 
-Rede.Language is intended to be the language analysis library for the Rede programming language. It will analyze Rede source programs and make the results available to other tools, independently of any particular compiler or execution target.
+Rede.Language analyzes programs written in the Rede programming language. Its tool, **`rede-lang`**, reads Rede source and gives other tools two things: diagnostics, and the **analyzed program (IR)**, a description of what the program means that doesn't depend on any target. It never produces executable code.
 
-## Responsibilities and boundaries
+> **Status:** hello world works from source to output. `rede-lang` analyzes it, [Rede.Compiler](https://github.com/rede-org/rede-compiler) compiles it, and [Rede.Net](https://github.com/rede-org/rede.net) runs it.
 
-Rede.Language tokenizes and parses `.rede` source, resolves names and types, validates semantics, and reports structured diagnostics with source locations. It produces an analyzed program representation: a high-level, target-independent intermediate representation (IR) that downstream tools can consume. It also accepts declarations for third-party packages, describing their exported names, types, signatures, and relevant semantics without requiring their internal implementations.
+## Where to look
 
-Rede.Language is a standalone sibling of Rede.Compiler. It does not directly depend on Rede.Compiler, bytecode, compiler plugins, or target backends. A Semantic Development Environment (such as Reder) orchestrates the projects and can pass the analyzed program representation directly to Rede.Compiler. Package implementations and target-specific bindings are separate from the declarations used for analysis.
+| For | Read |
+|---|---|
+| What exists, what is planned, and how each part works | The [feature map](.dev/Features/FeatureMap.html) (open it in a browser) |
+| The language itself | The [definition](.dev/Language/README.md): [Glossary](.dev/Language/Glossary.md), [Grammar](.dev/Language/Grammar.md) and [Execution Semantics](.dev/Language/Semantics.md) |
+| What is wrong now | The [known issues](.dev/Issues/KnownIssues.html) |
+| Taking your own program from source to output by hand | Rede.Compiler's [walkthrough](https://github.com/rede-org/rede-compiler/blob/main/.dev/Reference/Walkthrough.md) |
 
-## Proposed analysis workflow
+## Rede in brief
 
-1. **Source and declarations:** Accept source text and the package declarations available to the program. Track source locations for diagnostics and downstream tools.
-2. **Lexing:** Convert source text into tokens, reporting lexical errors.
-3. **Parsing:** Build a syntax tree from tokens and report syntax errors, recovering where practical.
-4. **Semantic analysis:** Resolve names, types, and package symbols; validate language rules; and report semantic errors.
-5. **Analysis result:** Return an analyzed program and structured diagnostics through a public API. Ordinary invalid source should produce useful diagnostics rather than require consumers to catch exceptions. The representation and availability of partial results remain design decisions.
+Rede follows **Contextual Programming**, which is centred on *when* things happen rather than on calls:
 
-Project organization separates source text and locations, lexing, syntax and parsing, semantics, package declarations, diagnostics, and the public analysis API. These are responsibilities rather than mandatory namespaces or projects, so they may be organized differently over time. Shared diagnostic types should carry a code, severity, message, and source location where available.
+- **Contexts** are pure data. Their instances make up a program's state.
+- **Operations** are pieces of logic, each with a statement of when it occurs. They are never called. Logic **evaluates** contexts, and the operations that respond to them occur.
+- **Capabilities** provide everything outside the language, such as a console or files. They declare contexts and operations in Rede, and each target supplies a **binding** that performs them. Nothing is built in, and no capability is assumed to exist everywhere.
 
-## Downstream information
+```rede
+Output Hello World ::
+    operation when initialized?
+        evaluate "Hello World!" as Console Message.
+```
 
-The analyzed program representation exposes enough information for consumers to understand the program without repeating language semantic analysis. This includes resolved symbols and their identities, types, operations and operands, control-flow constructs and their language meaning, references to declared packages and their exports, and source locations where available. The contract distinguishes valid results from partial results produced in the presence of errors.
+## How the pieces fit together
 
-A Semantic Development Environment builds its own semantic model from the analyzed representation and presents it to the user. It can translate user edits into source changes and request updated analysis, repeating the cycle as the program changes. Its model and derived views, such as a control-flow graph, are distinct from the language-level representation; their implementation is a concern of the environment. Source locations and symbol identities can help relate the environment's model to the source.
+```
+ Rede source ─┐
+              ├─► rede-lang ──► IR (JSON) ──► redec ──► .redebc ──► target runtime ──► output
+ capability ──┘   this repo                 Rede.Compiler           such as Rede.Net,
+ declarations                                                       with capability bindings
+```
 
-Rede.Compiler can consume the analyzed representation directly and produce bytecode, while using its own internal representations as needed. On a compilation request, an environment can pass the latest suitable analysis result to the compiler and coordinate target-specific processing of the bytecode and package bindings to produce an executable. The mechanisms for target-specific compilation, linking, or hosting remain separate design decisions.
+- **[Reder](https://github.com/lstertz/Reder)**, the Semantic Development Environment, installs the tools a project needs, finds its capabilities, and keeps `rede-lang server` running while you edit.
+- **[Rede.Compiler](https://github.com/rede-org/rede-compiler)** compiles complete IR to bytecode that doesn't depend on a target.
+- **A target runtime**, such as [Rede.Net](https://github.com/rede-org/rede.net) for .NET, runs the bytecode as the Execution Semantics say.
 
-Package declaration contracts will need to express package identity and version, exported names and types, signatures, and relevant semantics.
+The projects share only documented formats. Each tool runs as a program of its own, so versions can sit side by side.
 
-## Build
+## Using it
 
-Install the .NET 10 SDK, then run:
+```powershell
+./eng/install-local.ps1 -NoAot      # installs it where Reder looks; omit -NoAot if you have the C++ tools
+rede-lang check main.rede           # what is wrong
+rede-lang analyze --project .       # the analyzed program
+```
+
+The installer doesn't change `PATH`: use the full path that it prints, or add the folder yourself. The [command line](.dev/Features/T003_CommandLine.html) page lists every option and exit code, and the [server](.dev/Features/T004_Server.html) page has the protocol for editors.
+
+## Building and testing
+
+Needs the **.NET 11 SDK** (the version is pinned in `global.json`).
 
 ```sh
 dotnet build Rede.Language.slnx
+dotnet test --solution Rede.Language.slnx
+dotnet run --project src/Rede.Language.Cli -- analyze --project tests/conformance/hello-world
 ```
+
+Warnings are errors, and the build checks code style and banned APIs. A native binary (`./eng/publish.ps1 -Rid win-x64`) also needs the [Native AOT prerequisites](https://aka.ms/nativeaot-prerequisites).
+
+## Repository layout
+
+```
+.dev/Language/                  The language definition
+.dev/Features/                  The feature map, and a page for each feature
+.dev/Issues/                    What is known to be wrong
+src/Rede.Language.Contracts/    The JSON formats, with no logic
+src/Rede.Language/              The analysis library: no files, no console
+src/Rede.Language.Cli/          The rede-lang program: commands, files and the server
+tests/                          Unit tests, and conformance cases: projects with their expected output
+eng/                            Scripts for packaging, installing and trying the server
+```
+
+Dependencies go one way: **Cli to Library to Contracts**.
+
+## Changing the language
+
+The language is defined in [`.dev/Language/`](.dev/Language/README.md) before it is implemented, and its README has the steps. In code, under `src/Rede.Language/`:
+
+| To add | Edit |
+|---|---|
+| Words and symbols | `Lexing/Token.cs`, `Lexing/Lexer.cs` |
+| Structure | `Syntax/SyntaxNodes.cs`, `Syntax/Parser.cs` |
+| Meaning and checks | `Semantics/Binder.cs`, `Semantics/Symbols.cs`, `Semantics/RedeType.cs` |
+| Something in the IR | `Ir/IrNodes.cs`, `Ir/IrPrinter.cs`, `Export/ContractMapper.cs`, and `IrDtos.cs` in Contracts |
+| Diagnostics | `Diagnostics/DiagnosticDescriptors.cs` |
+| A language version, or a feature that needs one | `Analysis/LanguageVersion.cs` |
+
+The [conformance cases](tests/conformance/README.md) show what the language does, and every test run checks them.
+
+## License
+
+Copyright (c) 2026 rede-org. Licensed under the [Apache License 2.0 with LLVM Exceptions](LICENSE) (`Apache-2.0 WITH LLVM-exception`).

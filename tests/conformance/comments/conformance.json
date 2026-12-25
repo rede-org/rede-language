@@ -1,0 +1,4 @@
+{
+  "status": "active",
+  "description": "G-LEX-1: comments in every valid form (own line, multi-line, empty, adjacent) are accepted and contribute nothing to the program."
+}

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Wire formats shared across the process boundary: diagnostics, the analyzed-program IR,
+    capability declarations, project manifests, tool info, the release index and the server protocol.
+    No language logic lives here. Consumers (Reder, Rede.Compiler) may reference this package,
+    or simply implement the documented JSON shapes themselves.
+  -->
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+    <RootNamespace>Rede.Language.Contracts</RootNamespace>
+  </PropertyGroup>
+
+</Project>

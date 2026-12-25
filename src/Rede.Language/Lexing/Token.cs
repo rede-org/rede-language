@@ -1,0 +1,226 @@
+using System.Collections.Immutable;
+using System.Text;
+using Rede.Language.Text;
+
+namespace Rede.Language.Lexing;
+
+// Every token kind corresponds to an entry in .dev/Language/Glossary.md (rule IDs in Grammar.md).
+public enum TokenKind
+{
+    /// <summary>An unexpected character (already diagnosed, RL0001).</summary>
+    Bad,
+    EndOfFile,
+
+    /// <summary>A word (G-LEX-2): a letter or '_' followed by letters, digits or '_'. Names are made of words.</summary>
+    Word,
+
+    /// <summary>A number (G-LEX-3): digits, optionally followed by '.' and digits.</summary>
+    Number,
+
+    /// <summary>A string literal (G-LEX-4): text between double quotes. <see cref="Token.Value"/> is the decoded text.</summary>
+    String,
+
+    /// <summary><c>context</c></summary>
+    ContextKeyword,
+
+    /// <summary><c>record</c></summary>
+    RecordKeyword,
+
+    /// <summary><c>itself</c></summary>
+    ItselfKeyword,
+
+    /// <summary><c>operation</c></summary>
+    OperationKeyword,
+
+    /// <summary><c>when</c></summary>
+    WhenKeyword,
+
+    /// <summary><c>initialized</c></summary>
+    InitializedKeyword,
+
+    /// <summary><c>evaluate</c></summary>
+    EvaluateKeyword,
+
+    /// <summary><c>as</c></summary>
+    AsKeyword,
+
+    /// <summary><c>?</c> ends an operation's qualifications and introduces its logic.</summary>
+    Question,
+
+    /// <summary><c>&lt;</c> opens an operation's parameters, or the contexts evaluated together.</summary>
+    LessThan,
+
+    /// <summary><c>&gt;</c> closes what <c>&lt;</c> opened.</summary>
+    GreaterThan,
+
+    /// <summary><c>::</c> separates a declaration's name from its description.</summary>
+    DoubleColon,
+
+    /// <summary><c>:</c> ends a declaration's description.</summary>
+    Colon,
+
+    Comma,
+
+    /// <summary><c>.</c> ends a declaration (a period between digits is part of a number instead).</summary>
+    Period,
+
+    /// <summary><c>[</c> opens a stand-in.</summary>
+    OpenBracket,
+
+    /// <summary><c>]</c> closes a stand-in.</summary>
+    CloseBracket,
+
+    /// <summary><c>-</c> makes the number that follows it negative.</summary>
+    Minus,
+
+    /// <summary>A word inside a declaration's description (G-DATA-2). Only these are matched against type names.</summary>
+    DescriptionWord,
+
+    /// <summary>Any other character inside a declaration's description (punctuation, quotes, …). Ignored.</summary>
+    DescriptionSymbol,
+}
+
+/// <summary>
+/// A lexical token. <see cref="Value"/> holds a number's decoded value (decimal) or a string's decoded text.
+/// <see cref="IsMissing"/> marks a zero-width token the parser inserted during error recovery.
+/// </summary>
+/// <remarks>
+/// Tokens are lossless: everything in the source that is not part of a token (whitespace, line breaks,
+/// comments, and text the parser had to skip) is kept as trivia on the neighbouring tokens.
+/// <see cref="Span"/> covers only the token's own text; <see cref="FullSpan"/> includes its trivia.
+/// Trailing trivia runs up to and including the first line break after the token; everything else
+/// is leading trivia of the next token.
+/// </remarks>
+public sealed record Token(TokenKind Kind, TextSpan Span, string Text, object? Value = null, bool IsMissing = false)
+{
+    public ImmutableArray<SyntaxTrivia> LeadingTrivia { get; init; } = [];
+
+    public ImmutableArray<SyntaxTrivia> TrailingTrivia { get; init; } = [];
+
+    public TextSpan FullSpan => TextSpan.FromBounds(
+        LeadingTrivia.IsEmpty ? Span.Start : LeadingTrivia[0].Span.Start,
+        TrailingTrivia.IsEmpty ? Span.End : TrailingTrivia[^1].Span.End);
+
+    /// <summary>The token's text including its trivia, exactly as it appears in the source.</summary>
+    public string ToFullString()
+    {
+        var builder = new StringBuilder();
+        WriteTo(builder);
+        return builder.ToString();
+    }
+
+    internal void WriteTo(StringBuilder builder)
+    {
+        foreach (var trivia in LeadingTrivia)
+        {
+            builder.Append(trivia.Text);
+        }
+
+        builder.Append(Text);
+        foreach (var trivia in TrailingTrivia)
+        {
+            builder.Append(trivia.Text);
+        }
+    }
+}
+
+public enum SyntaxTriviaKind
+{
+    /// <summary>Spaces, tabs and other non-line-break whitespace, and a byte-order mark that begins the document.</summary>
+    Whitespace,
+
+    /// <summary>A single line break: <c>\n</c>, <c>\r\n</c> or <c>\r</c>.</summary>
+    EndOfLine,
+
+    /// <summary>
+    /// A comment (G-LEX-1): text between backticks, delimiters included. May span lines; line breaks inside a
+    /// comment are part of the comment, not separate <see cref="EndOfLine"/> trivia.
+    /// </summary>
+    Comment,
+
+    /// <summary>
+    /// Source text the parser could not use (an unexpected character, or a token skipped during error
+    /// recovery). Already diagnosed; kept so the tree still reproduces the source exactly.
+    /// </summary>
+    SkippedText,
+}
+
+/// <summary>A piece of source text that is not part of any token. Spans are absolute positions.</summary>
+public sealed record SyntaxTrivia(SyntaxTriviaKind Kind, TextSpan Span, string Text);
+
+public static class TokenFacts
+{
+    /// <summary>Whether a string's closing quote is missing (reported by the lexer, RL0002).</summary>
+    public static bool IsUnclosedString(Token token)
+    {
+        if (token.Kind != TokenKind.String || token.IsMissing)
+        {
+            return false;
+        }
+
+        for (var i = 1; i < token.Text.Length; i++)
+        {
+            if (token.Text[i] == '\\')
+            {
+                i++;
+            }
+            else if (token.Text[i] == '"')
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Keywords are lowercase and case-sensitive: <c>Context</c> is an ordinary word.</summary>
+    public static TokenKind? GetKeywordKind(string text) => text switch
+    {
+        "context" => TokenKind.ContextKeyword,
+        "record" => TokenKind.RecordKeyword,
+        "itself" => TokenKind.ItselfKeyword,
+        "operation" => TokenKind.OperationKeyword,
+        "when" => TokenKind.WhenKeyword,
+        "initialized" => TokenKind.InitializedKeyword,
+        "evaluate" => TokenKind.EvaluateKeyword,
+        "as" => TokenKind.AsKeyword,
+        _ => null,
+    };
+
+    /// <summary>The keywords that say what a declaration declares (G-PROG-1).</summary>
+    public static bool IsDeclarationKindKeyword(TokenKind kind) =>
+        kind is TokenKind.ContextKeyword or TokenKind.RecordKeyword or TokenKind.OperationKeyword;
+
+    /// <summary>How a token kind is described in diagnostics.</summary>
+    public static string GetDisplayName(TokenKind kind) => kind switch
+    {
+        TokenKind.EndOfFile => "end of file",
+        TokenKind.Word => "a word",
+        TokenKind.Number => "a number",
+        TokenKind.ContextKeyword => "'context'",
+        TokenKind.RecordKeyword => "'record'",
+        TokenKind.ItselfKeyword => "'itself'",
+        TokenKind.String => "a string",
+        TokenKind.OperationKeyword => "'operation'",
+        TokenKind.WhenKeyword => "'when'",
+        TokenKind.InitializedKeyword => "'initialized'",
+        TokenKind.EvaluateKeyword => "'evaluate'",
+        TokenKind.AsKeyword => "'as'",
+        TokenKind.Question => "'?'",
+        TokenKind.LessThan => "'<'",
+        TokenKind.GreaterThan => "'>'",
+        TokenKind.DoubleColon => "'::'",
+        TokenKind.Colon => "':'",
+        TokenKind.Comma => "','",
+        TokenKind.Period => "'.'",
+        TokenKind.OpenBracket => "'['",
+        TokenKind.CloseBracket => "']'",
+        TokenKind.Minus => "'-'",
+        TokenKind.DescriptionWord or TokenKind.DescriptionSymbol => "description text",
+        _ => kind.ToString(),
+    };
+
+    /// <summary>Describes a specific token as found in source, for "found X" messages.</summary>
+    public static string Describe(Token token) =>
+        token.Kind == TokenKind.EndOfFile ? "end of file" : $"'{token.Text}'";
+}

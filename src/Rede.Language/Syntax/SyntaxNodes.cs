@@ -1,0 +1,344 @@
+using System.Collections.Immutable;
+using System.Text;
+using Rede.Language.Lexing;
+using Rede.Language.Text;
+
+namespace Rede.Language.Syntax;
+
+// The syntax tree records exactly what was written, including error-recovery placeholders (missing,
+// zero-width tokens), and is LOSSLESS: every character of the source belongs to exactly one token or
+// trivia, so CompilationUnitSyntax.ToFullString() reproduces the source text. Reder relies on this to
+// turn edits of its semantic model back into source without disturbing formatting or comments.
+// The tree carries no meaning; the binder (Semantics) turns it into the analyzed IR.
+//
+// Every node must list ALL of its tokens, in source order, in DescendantTokens(); the round-trip tests
+// catch any node that forgets one. Grammar rule IDs refer to .dev/Language/Grammar.md.
+
+public abstract class SyntaxNode
+{
+    /// <summary>The node's text, excluding leading trivia of its first token and trailing trivia of its last.</summary>
+    public virtual TextSpan Span
+    {
+        get
+        {
+            var tokens = DescendantTokens().Where(t => !t.IsMissing).ToList();
+            return tokens.Count == 0
+                ? new TextSpan(FullSpan.Start, 0)
+                : TextSpan.FromBounds(tokens[0].Span.Start, tokens[^1].Span.End);
+        }
+    }
+
+    /// <summary>Every token of the node, in source order (including missing, zero-width tokens).</summary>
+    public abstract IEnumerable<Token> DescendantTokens();
+
+    /// <summary>The node's text including all trivia.</summary>
+    public TextSpan FullSpan
+    {
+        get
+        {
+            var tokens = DescendantTokens().ToList();
+            return tokens.Count == 0 ? new TextSpan(0, 0) : TextSpan.FromBounds(tokens[0].FullSpan.Start, tokens[^1].FullSpan.End);
+        }
+    }
+
+    /// <summary>The node's exact source text, including all trivia.</summary>
+    public string ToFullString()
+    {
+        var builder = new StringBuilder();
+        foreach (var token in DescendantTokens())
+        {
+            token.WriteTo(builder);
+        }
+
+        return builder.ToString();
+    }
+
+    /// <summary>Tokens of a separated list: <c>items[0], separators[0], items[1], …</c>.</summary>
+    protected static IEnumerable<Token> Separated<T>(ImmutableArray<T> items, ImmutableArray<Token> separators)
+        where T : SyntaxNode
+    {
+        for (var i = 0; i < items.Length; i++)
+        {
+            foreach (var token in items[i].DescendantTokens())
+            {
+                yield return token;
+            }
+
+            if (i < separators.Length)
+            {
+                yield return separators[i];
+            }
+        }
+    }
+}
+
+/// <summary>G-PROG-1: a document is a sequence of declarations.</summary>
+public sealed class CompilationUnitSyntax(ImmutableArray<DeclarationSyntax> declarations, Token endOfFile) : SyntaxNode
+{
+    public ImmutableArray<DeclarationSyntax> Declarations { get; } = declarations;
+    public Token EndOfFile { get; } = endOfFile;
+
+    public override IEnumerable<Token> DescendantTokens() =>
+        Declarations.SelectMany(d => d.DescendantTokens()).Append(EndOfFile);
+}
+
+/// <summary>
+/// G-NAME-1: one or more words on one line (e.g. <c>Console Message</c>, <c>first name</c>), or the keyword
+/// <c>itself</c> where a data name is allowed. A missing name holds one zero-width token.
+/// </summary>
+public sealed class NameSyntax(ImmutableArray<Token> words) : SyntaxNode
+{
+    public ImmutableArray<Token> Words { get; } = words;
+
+    /// <summary>The words joined by single spaces.</summary>
+    public string Text => string.Join(' ', Words.Select(w => w.Text));
+
+    public bool IsMissing => Words.All(w => w.IsMissing);
+
+    public bool IsItself => Words is [{ Kind: TokenKind.ItselfKeyword }];
+
+    public override IEnumerable<Token> DescendantTokens() => Words;
+}
+
+/// <summary>
+/// The shared head of every declaration: <c>name :: [description :]</c> followed by the keyword saying what
+/// is declared. With no description, <see cref="Colon"/> is null (e.g. <c>Name :: operation …</c>).
+/// </summary>
+public abstract class DeclarationSyntax(
+    ImmutableArray<Token> nameWords,
+    Token doubleColon,
+    ImmutableArray<Token> description,
+    Token? colon,
+    Token kindKeyword) : SyntaxNode
+{
+    /// <summary>G-NAME-1: the words of the name, e.g. <c>Some</c>, <c>Num</c>.</summary>
+    public ImmutableArray<Token> NameWords { get; } = nameWords;
+
+    public Token DoubleColon { get; } = doubleColon;
+
+    /// <summary>G-DATA-2: the description's prose tokens (<see cref="TokenKind.DescriptionWord"/> / <see cref="TokenKind.DescriptionSymbol"/>).</summary>
+    public ImmutableArray<Token> Description { get; } = description;
+
+    /// <summary>The ':' ending the description; null when the declaration has no description.</summary>
+    public Token? Colon { get; } = colon;
+
+    /// <summary><c>context</c>, <c>record</c> or <c>operation</c> (a missing token after a syntax error).</summary>
+    public Token KindKeyword { get; } = kindKeyword;
+
+    /// <summary>The declared name: its words joined by single spaces, e.g. <c>Some Num</c>.</summary>
+    public string Name => string.Join(' ', NameWords.Select(w => w.Text));
+
+    public TextSpan NameSpan => NameWords.IsEmpty
+        ? new TextSpan(DoubleColon.Span.Start, 0)
+        : TextSpan.FromBounds(NameWords[0].Span.Start, NameWords[^1].Span.End);
+
+    protected IEnumerable<Token> HeadTokens()
+    {
+        foreach (var word in NameWords)
+        {
+            yield return word;
+        }
+
+        yield return DoubleColon;
+        foreach (var token in Description)
+        {
+            yield return token;
+        }
+
+        if (Colon is not null)
+        {
+            yield return Colon;
+        }
+
+        yield return KindKeyword;
+    }
+}
+
+/// <summary>G-DATA-1: <c>Name :: [description :] context [data names] .</c> (or <c>record</c>).</summary>
+public sealed class DataTypeDeclarationSyntax(
+    ImmutableArray<Token> nameWords,
+    Token doubleColon,
+    ImmutableArray<Token> description,
+    Token? colon,
+    Token kindKeyword,
+    ImmutableArray<DataNameSyntax> dataNames,
+    ImmutableArray<Token> separators,
+    Token period) : DeclarationSyntax(nameWords, doubleColon, description, colon, kindKeyword)
+{
+    /// <summary>G-DATA-3: the data names, possibly empty.</summary>
+    public ImmutableArray<DataNameSyntax> DataNames { get; } = dataNames;
+
+    /// <summary>The commas between data names: <c>Separators[i]</c> follows <c>DataNames[i]</c>.</summary>
+    public ImmutableArray<Token> Separators { get; } = separators;
+
+    public Token Period { get; } = period;
+
+    public bool IsRecord => KindKeyword.Kind == TokenKind.RecordKeyword;
+
+    public override IEnumerable<Token> DescendantTokens() =>
+        HeadTokens().Concat(Separated(DataNames, Separators)).Append(Period);
+}
+
+/// <summary>G-DATA-3: a data name (words, or <c>itself</c>) with an optional stand-in default.</summary>
+public sealed class DataNameSyntax(NameSyntax name, StandInSyntax? standIn) : SyntaxNode
+{
+    public NameSyntax Name { get; } = name;
+    public StandInSyntax? StandIn { get; } = standIn;
+    public bool IsItself => Name.IsItself;
+
+    public override IEnumerable<Token> DescendantTokens() =>
+        StandIn is null ? Name.DescendantTokens() : Name.DescendantTokens().Concat(StandIn.DescendantTokens());
+}
+
+/// <summary>G-DATA-4: <c>[ [-] number ]</c> or <c>[ string ]</c>, a value standing in as the default.</summary>
+public sealed class StandInSyntax(Token openBracket, Token? minus, Token value, Token closeBracket) : SyntaxNode
+{
+    public Token OpenBracket { get; } = openBracket;
+    public Token? Minus { get; } = minus;
+    public Token Value { get; } = value;
+    public Token CloseBracket { get; } = closeBracket;
+
+    /// <summary>The source text of the value, including its sign, e.g. <c>-1</c>.</summary>
+    public string ValueText => (Minus is null ? "" : "-") + Value.Text;
+
+    public override IEnumerable<Token> DescendantTokens() =>
+        Minus is null ? [OpenBracket, Value, CloseBracket] : [OpenBracket, Minus, Value, CloseBracket];
+}
+
+/// <summary>
+/// G-OP-1: <c>Name :: [description :] operation [&lt;parameters&gt;] [qualifications] [? logic] .</c>
+/// </summary>
+public sealed class OperationDeclarationSyntax(
+    ImmutableArray<Token> nameWords,
+    Token doubleColon,
+    ImmutableArray<Token> description,
+    Token? colon,
+    Token operationKeyword,
+    ParameterListSyntax? parameters,
+    ImmutableArray<QualificationSyntax> qualifications,
+    ImmutableArray<Token> qualificationSeparators,
+    Token? question,
+    ImmutableArray<StatementSyntax> statements,
+    ImmutableArray<Token> statementSeparators,
+    Token period) : DeclarationSyntax(nameWords, doubleColon, description, colon, operationKeyword)
+{
+    /// <summary>G-OP-2: the parameters, or null when there are none.</summary>
+    public ParameterListSyntax? Parameters { get; } = parameters;
+
+    /// <summary>G-OP-3: the qualifications, separated by commas.</summary>
+    public ImmutableArray<QualificationSyntax> Qualifications { get; } = qualifications;
+
+    public ImmutableArray<Token> QualificationSeparators { get; } = qualificationSeparators;
+
+    /// <summary>The '?' introducing the logic; null when the operation has no logic.</summary>
+    public Token? Question { get; } = question;
+
+    /// <summary>The operation logic: statements separated by commas.</summary>
+    public ImmutableArray<StatementSyntax> Statements { get; } = statements;
+
+    public ImmutableArray<Token> StatementSeparators { get; } = statementSeparators;
+
+    public Token Period { get; } = period;
+
+    public bool HasLogic => Question is not null;
+
+    public override IEnumerable<Token> DescendantTokens()
+    {
+        var tokens = HeadTokens();
+        if (Parameters is not null)
+        {
+            tokens = tokens.Concat(Parameters.DescendantTokens());
+        }
+
+        tokens = tokens.Concat(Separated(Qualifications, QualificationSeparators));
+        if (Question is not null)
+        {
+            tokens = tokens.Append(Question);
+        }
+
+        return tokens.Concat(Separated(Statements, StatementSeparators)).Append(Period);
+    }
+}
+
+/// <summary>G-OP-2: <c>&lt; name, name &gt;</c>, naming the contexts the operation requires, in description order.</summary>
+public sealed class ParameterListSyntax(Token lessThan, ImmutableArray<NameSyntax> names, ImmutableArray<Token> separators, Token greaterThan) : SyntaxNode
+{
+    public Token LessThan { get; } = lessThan;
+    public ImmutableArray<NameSyntax> Names { get; } = names;
+    public ImmutableArray<Token> Separators { get; } = separators;
+    public Token GreaterThan { get; } = greaterThan;
+
+    public override IEnumerable<Token> DescendantTokens() =>
+        Separated(Names, Separators).Prepend(LessThan).Append(GreaterThan);
+}
+
+/// <summary>G-OP-3: a qualification, part of an operation's "when".</summary>
+public abstract class QualificationSyntax : SyntaxNode;
+
+/// <summary>G-OP-3: <c>when initialized</c>, qualifying the operation when the application starts.</summary>
+public sealed class WhenInitializedSyntax(Token whenKeyword, Token initializedKeyword) : QualificationSyntax
+{
+    public Token WhenKeyword { get; } = whenKeyword;
+    public Token InitializedKeyword { get; } = initializedKeyword;
+    public override IEnumerable<Token> DescendantTokens() => [WhenKeyword, InitializedKeyword];
+}
+
+public abstract class StatementSyntax : SyntaxNode;
+
+/// <summary>G-EVAL-1: <c>evaluate value</c>, or <c>evaluate &lt;value, value&gt;</c>.</summary>
+public sealed class EvaluateStatementSyntax(Token evaluateKeyword, ExpressionSyntax target) : StatementSyntax
+{
+    public Token EvaluateKeyword { get; } = evaluateKeyword;
+    public ExpressionSyntax Target { get; } = target;
+    public override IEnumerable<Token> DescendantTokens() => Target.DescendantTokens().Prepend(EvaluateKeyword);
+}
+
+public abstract class ExpressionSyntax : SyntaxNode;
+
+/// <summary>G-VAL-1: a string literal.</summary>
+public sealed class StringLiteralSyntax(Token literal) : ExpressionSyntax
+{
+    public Token Literal { get; } = literal;
+    public string Value => (string?)Literal.Value ?? "";
+
+    /// <summary>False when the closing quote is missing (already reported, RL0002).</summary>
+    public bool IsTerminated => !TokenFacts.IsUnclosedString(Literal);
+
+    public override IEnumerable<Token> DescendantTokens() => [Literal];
+}
+
+/// <summary>G-VAL-4: an input context, by the name the operation's parameters give it.</summary>
+public sealed class InputExpressionSyntax(NameSyntax name) : ExpressionSyntax
+{
+    public NameSyntax Name { get; } = name;
+    public override IEnumerable<Token> DescendantTokens() => Name.DescendantTokens();
+}
+
+/// <summary>G-VAL-2: <c>value as Context Name</c>, treating a value as an instance of a context.</summary>
+public sealed class AsExpressionSyntax(ExpressionSyntax value, Token asKeyword, NameSyntax target) : ExpressionSyntax
+{
+    public ExpressionSyntax Value { get; } = value;
+    public Token AsKeyword { get; } = asKeyword;
+    public NameSyntax Target { get; } = target;
+    public override IEnumerable<Token> DescendantTokens() => Value.DescendantTokens().Append(AsKeyword).Concat(Target.DescendantTokens());
+}
+
+/// <summary>G-VAL-3: <c>&lt;value, value&gt;</c>, the contexts one <c>evaluate</c> evaluates together.</summary>
+public sealed class OperableExpressionSyntax(
+    Token lessThan, ImmutableArray<ExpressionSyntax> contexts, ImmutableArray<Token> separators, Token greaterThan) : ExpressionSyntax
+{
+    public Token LessThan { get; } = lessThan;
+    public ImmutableArray<ExpressionSyntax> Contexts { get; } = contexts;
+    public ImmutableArray<Token> Separators { get; } = separators;
+    public Token GreaterThan { get; } = greaterThan;
+
+    public override IEnumerable<Token> DescendantTokens() =>
+        Separated(Contexts, Separators).Prepend(LessThan).Append(GreaterThan);
+}
+
+/// <summary>Inserted where a value was required but missing. Already diagnosed; has no tokens.</summary>
+public sealed class MissingExpressionSyntax(int position) : ExpressionSyntax
+{
+    public override TextSpan Span => new(position, 0);
+    public override IEnumerable<Token> DescendantTokens() => [];
+}

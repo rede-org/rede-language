@@ -1,0 +1,33 @@
+program (language 0.1, complete)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Visitor "the name of a visitor, a String"
+    field itself : String (primary), default ""
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Greet Visitor "greets a Visitor with a Console Message"
+    depends on $app:Visitor, rede.console:Console Message
+    parameter visitor : $app:Visitor
+    parameter greeting : rede.console:Console Message
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Greeted a visitor."
+  operation $app:Start
+    depends on rede.console:Console Message, $app:Visitor
+    when initialized
+    body
+      evaluate
+        together
+          as rede.console:Console Message
+            literal String "Welcome!"
+          as $app:Visitor
+            literal String "Ada"
+      evaluate
+        as rede.console:Console Message
+          literal String "Done."
+0 error(s), 0 warning(s)

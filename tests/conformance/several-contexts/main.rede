@@ -1,0 +1,11 @@
+`Operations that require several contexts, and evaluating contexts together (book 3.2).`
+
+Visitor :: the name of a visitor, a String : context.
+
+Greet Visitor :: greets a Visitor with a Console Message : operation <visitor, greeting>?
+    evaluate "Greeted a visitor." as Console Message.
+
+`The order in the brackets doesn't matter: each context goes to the parameter of its type.`
+Start :: operation when initialized?
+    evaluate <"Welcome!" as Console Message, "Ada" as Visitor>,
+    evaluate "Done." as Console Message.

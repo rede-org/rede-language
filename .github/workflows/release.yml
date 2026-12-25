@@ -1,0 +1,98 @@
+name: Release
+
+# Push a tag like v0.2.0 (or v0.2.0-beta.1 for a prerelease) to publish a release.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet test --solution Rede.Language.slnx -c Release
+
+  # Native AOT cannot cross-compile between operating systems, so each RID builds on its own runner.
+  # Add RIDs here (e.g. linux-arm64 on ubuntu-24.04-arm, osx-x64 on macos-13) as needed.
+  package:
+    needs: test
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - rid: win-x64
+            os: windows-latest
+          - rid: linux-x64
+            os: ubuntu-latest
+          - rid: osx-arm64
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Publish and package
+        shell: pwsh
+        run: |
+          $version = '${{ github.ref_name }}'.TrimStart('v')
+          ./eng/publish.ps1 -Rid ${{ matrix.rid }} -Version $version
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-${{ matrix.rid }}
+          path: artifacts/packages/*
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: package-*
+          path: artifacts/packages
+          merge-multiple: true
+
+      # The binary describes itself; the index is generated from that, not from duplicated constants.
+      - name: Read tool info from the linux-x64 binary
+        run: |
+          version="${TAG#v}"
+          mkdir -p artifacts/linux-x64
+          tar -xzf "artifacts/packages/rede-lang-${version}-linux-x64.tar.gz" -C artifacts/linux-x64
+          ./artifacts/linux-x64/rede-lang version --json > artifacts/tool-info.json
+          cat artifacts/tool-info.json
+          test "$(jq -r .toolVersion artifacts/tool-info.json)" = "$version"
+
+      # The index is cumulative: start from the one attached to the latest release, if any.
+      - name: Download previous release index
+        run: gh release download --pattern release-index.json --dir artifacts/previous || echo "No previous index."
+
+      - name: Update release index
+        shell: pwsh
+        run: |
+          ./eng/update-release-index.ps1 `
+            -ToolInfoPath artifacts/tool-info.json `
+            -PackagesDirectory artifacts/packages `
+            -BaseUrl "https://github.com/${{ github.repository }}/releases/download/$env:TAG" `
+            -ExistingIndexPath artifacts/previous/release-index.json `
+            -OutputPath artifacts/release-index.json
+
+      - name: Create GitHub release
+        run: |
+          prerelease=""
+          if [[ "$TAG" == *-* ]]; then prerelease="--prerelease"; fi
+          gh release create "$TAG" artifacts/packages/* artifacts/release-index.json \
+            --title "$TAG" --generate-notes $prerelease
