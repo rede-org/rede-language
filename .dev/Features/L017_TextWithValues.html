@@ -24,8 +24,8 @@
 <pre><code>Greet :: greets a Visitor : operation &lt;visitor&gt;?
     evaluate "Hello \(visitor (first name)), visit \(visitor (visits) + 1)!" as Console Message.</code></pre>
   <ul>
-    <li><b><code>\( )</code> places a value in the text.</b> What is inside is worked out first, and then turned into text. It accepts anything that gives text or an <code>Int</code>, including arithmetic, or a context or record whose primary value is one of those.</li>
-    <li><b>An <code>Int</code> is written in digits,</b> with <code>-</code> in front if it is negative. This is the same on every target and in every language.</li>
+    <li><b><code>\( )</code> places a value in the text.</b> What is inside is worked out first, and then turned into text. It accepts anything that gives text or a <code>Num</code>, including arithmetic, or a context or record whose primary value is one of those.</li>
+    <li><b>A <code>Num</code> is written in digits,</b> with <code>-</code> in front if it is negative, and a decimal point only if it needs one: <code>2.50</code> gives <code>2.5</code>, and <code>1.0</code> gives <code>1</code>. This is the same on every target and in every language.</li>
     <li><b><code>+</code> joins text:</b> <code>"Log: " + message</code>. Both sides must be text, so a number needs <code>to String</code>.</li>
     <li><b>The left side decides the type,</b> as in arithmetic (<a href="FeatureMap.html#L013">L013</a>). A <code>Console Message</code> with text added is a new <code>Console Message</code>, with its other data copied.</li>
     <li><b>The values are read when the text is made.</b> A later change doesn't alter it.</li>
@@ -48,7 +48,7 @@
     <tr><th>Rule</th><th>What it will settle</th></tr>
     <tr><td><a href="../Language/Grammar.md#g-lex-4">G-LEX-4</a></td><td>Changes: <code>\(</code> starts a value instead of being reserved</td></tr>
     <tr><td>New, Grammar</td><td>What can be placed in text, and joining with <code>+</code></td></tr>
-    <tr><td>New, Semantics</td><td>How an <code>Int</code> is written, and when the values are read</td></tr>
+    <tr><td>New, Semantics</td><td>How a <code>Num</code> is written, and when the values are read</td></tr>
   </table></div>
 </section>
 
@@ -61,7 +61,7 @@
   <h2>Record</h2>
   <h3>Known limits</h3>
   <ul>
-    <li><b>There are no formats,</b> such as a number of digits or a separator.</li>
+    <li><b>There are no formats,</b> such as a number of digits or a separator. A price of <code>2.50</code> is written <code>2.5</code>.</li>
     <li><b>Nothing else can be done with text yet,</b> such as finding its length or a part of it.</li>
   </ul>
   <h3>Decisions</h3>

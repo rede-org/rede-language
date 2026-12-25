@@ -21,9 +21,9 @@
 
 <section id="behaviour">
   <h2>Behaviour</h2>
-<pre><code>Point :: Int, Int : record x, y.
+<pre><code>Point :: Num, Num : record x, y.
 Segment :: from one Point to another Point : context start, finish.
-Width :: an Int : context.
+Width :: a Num : context.
 
 Measure :: measures the Width of a Segment : operation &lt;width, segment&gt;?
     width is segment(finish)(x) - segment(start)(x).</code></pre>

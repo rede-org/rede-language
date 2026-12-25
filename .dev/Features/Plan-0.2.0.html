@@ -17,7 +17,7 @@
 <section id="goal">
   <h2>What a program can do then</h2>
   <p>In 0.1, a program can create contexts and evaluate them, but its logic can't look inside one. With 0.2.0, this program prints <code>3 items cost 15.</code></p>
-<pre><code>Order :: an Int of items, an Int for the price of each and an Int for the total : context
+<pre><code>Order :: a Num of items, a Num for the price of each and a Num for the total : context
     quantity, price, total.
 
 Total Order :: works out the total of an Order : operation &lt;order&gt;?
@@ -32,7 +32,7 @@ Start :: operation when initialized?
   <h2>Scope</h2>
   <div class="scroll"><table>
     <tr><th>Feature</th><th>Adds</th></tr>
-    <tr><td><a href="L008_IntValues.html">L008 · Int values</a></td><td><code>7 as Score</code></td></tr>
+    <tr><td><a href="L008_NumValues.html">L008 · Num values</a></td><td><code>7 as Score</code></td></tr>
     <tr><td><a href="L018_Converting.html">L018 · Converting</a></td><td><code>7 to Console Message</code></td></tr>
     <tr><td><a href="L013_Arithmetic.html">L013 · Arithmetic</a></td><td><code>score + bonus * 2</code></td></tr>
     <tr><td><a href="L014_ReadingData.html">L014 · Reading data</a></td><td><code>segment(start)(x)</code></td></tr>
@@ -46,21 +46,21 @@ Start :: operation when initialized?
   <h3>Left for later</h3>
   <ul>
     <li><b><a href="FeatureMap.html#L005">L005 · Operation ordering</a>,</b> in the next version. Until then, operations that change the same context can affect each other in an unspecified order. Contexts given at startup make this more likely, since several operations may share one.</li>
-    <li><b><code>where</code> and <code>Int?</code>,</b> which the book uses for what can fail. They will let a program respond to a division by zero, and turn text into a number.</li>
+    <li><b><code>where</code> and <code>Num?</code>,</b> which the book uses for what can fail, and writes as <code>Int?</code>. They will let a program respond to a division by zero, and turn text into a number.</li>
     <li><b>Console input.</b> It becomes possible once contexts can change, but needs its own design for what a binding may do.</li>
     <li><b>A context that adapts another context.</b> The book does this often, but 0.1 refuses it (<code>RL2003</code>) under <a href="../Language/Semantics.md#s-model-1">S-MODEL-1</a>.</li>
-    <li><b>Declaring operators, qualifiers and mappings,</b> other number types, and <code>Bool</code> as data.</li>
+    <li><b>Declaring operators, qualifiers and mappings,</b> number types with a fixed size, <code>Float</code>, and <code>Bool</code> as data.</li>
   </ul>
 </section>
 
 <section id="questions">
   <h2>To decide</h2>
   <p>The feature pages are written as if each recommendation is accepted.</p>
-  <h3 id="Q3">Q3 · How large can an <code>Int</code> be?</h3>
-  <p>Any size doesn't remove the difference between <code>Short</code>, <code>Int</code> and <code>Long</code>. Those would be types of their own, added later, each with a fixed range and a rule for what happens beyond it. <code>Int</code> would be the one without a range.</p>
-  <p>Rede.Net already does this with .NET's <code>BigInteger</code>, and Python's own integers work the same way. JavaScript has <code>BigInt</code>. C and C++ need a library. It is slower than a fixed size, which matters most for native output and for code that calculates a lot. A binding for a library that takes a 32-bit number has to check that the value fits.</p>
-  <p><b>Recommended:</b> any size. A range can't be added later without breaking programs, while faster fixed types can. The alternative is 64 bits, where a result that doesn't fit stops the program, as dividing by zero does.</p>
-  <p class="small">Affects <a href="FeatureMap.html#L008">L008</a>, <a href="FeatureMap.html#L013">L013</a>.</p>
+  <h3 id="Q3">Q3 · Does <code>Num</code> include decimals?</h3>
+  <p><code>Num</code> has no size limit, and types with a fixed size come later. Decimals fit in it, because they can be kept exactly. Floats don't, because they are approximate.</p>
+  <p>With decimals, <code>7 / 2</code> is <code>3.5</code>. A <code>Num</code> then no longer promises a whole number. Quotients that never end need a limit. Rede.Net needs a small number type of its own, and so does any other target without one. Whole numbers can keep a fast path.</p>
+  <p><b>Recommended:</b> yes, from 0.2.0, since adding them later would change what <code>7 / 2</code> means. Quotients that never end keep 34 significant digits. Whole-number division gets no operator yet, because <code>(a - a % b) / b</code> already gives it. The alternative is whole numbers only, where <code>7 / 2</code> is <code>3</code>.</p>
+  <p class="small">Affects <a href="FeatureMap.html#L008">L008</a>, <a href="FeatureMap.html#L013">L013</a>, <a href="FeatureMap.html#L017">L017</a>.</p>
   <h3 id="Q10">Q10 · Which operations occur at startup?</h3>
   <p><code>evaluate</code> performs only operations that require exactly the contexts evaluated. If startup worked that way, giving an application both <code>Settings</code> and <code>Production</code> would skip an operation that requires only <code>Settings</code>.</p>
   <p><b>Recommended:</b> an operation occurs if everything it requires was given, even if more was. Each type can be given once, so there is never a choice of which one an operation gets.</p>
@@ -77,13 +77,17 @@ Start :: operation when initialized?
   <p>If one operation changes a context, another that is waiting for its turn may stop qualifying, or start to. Suppose <code>Count Down</code> did <code>count is count - 1, evaluate count</code>. Every level shares one <code>Count</code>, which is <code>0</code> by the time each level gets to <code>Finish</code>. So <code>Done!</code> could be written several times, depending on an order that is unspecified.</p>
   <p><b>Recommended:</b> at the operation's turn. The book needs this: in 3.2, an operation waits with <code>after all</code> for a response to be filled in, and then checks it. The alternative is to check all of them before the first one occurs, which avoids the surprise but breaks that example.</p>
   <p class="small">Affects <a href="FeatureMap.html#L010">L010</a>.</p>
+  <h3 id="Q14">Q14 · What happens to <code>Int</code> in 0.1?</h3>
+  <p>Language version 0.1 already has <code>Int</code> as a type, in Rede.Language, Rede.Compiler and Rede.Net. A 0.1 program can declare one but can't do anything with it, and 0.1 isn't merged yet.</p>
+  <p><b>Recommended:</b> rename it to <code>Num</code> in 0.1 as well, before the first release. Then the old name never has to be supported. The alternative is to leave 0.1 alone, and treat an <code>Int</code> from a 0.1 capability as a <code>Num</code>.</p>
+  <p class="small">Affects <a href="FeatureMap.html#L008">L008</a>, <a href="FeatureMap.html#L012">L012</a>.</p>
 </section>
 
 <section id="work">
   <h2>What the other projects need</h2>
   <ul>
-    <li><b>Rede.Compiler</b> already compiles <code>Int</code> literals. Everything else is new to it, except that contexts at startup need little.</li>
-    <li><b>Rede.Net</b> needs the same, its contexts have to become changeable, and it needs a way to be started with contexts.</li>
+    <li><b>Rede.Compiler</b> already compiles whole numbers, under the name <code>Int</code>. It needs the name <code>Num</code> and decimals. Everything else is new to it, except that contexts at startup need little.</li>
+    <li><b>Rede.Net</b> needs the same, and a type that keeps exact decimals. Its contexts have to become changeable, and it needs a way to be started with contexts.</li>
     <li><b>Reder</b> defines the contexts a project starts with, and sends each capability's language version.</li>
     <li><b>The IR version can stay 1.</b> New kinds are allowed without a new version, and a compiler refuses a kind it doesn't know.</li>
     <li><b>Suggested order:</b> L012 first, before any new keyword. Then L008, L014, L013, L018, L017 and L010, which only read data. Then L015 and L016, which change it. L009 can be done at any point after L014.</li>

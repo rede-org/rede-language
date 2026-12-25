@@ -16,7 +16,7 @@
 
 <section id="summary">
   <h2>Summary</h2>
-  <p><code>to</code> turns a value into another type. In 0.2.0 it turns an <code>Int</code> into text, alone or as a context that holds text.</p>
+  <p><code>to</code> turns a value into another type. In 0.2.0 it turns a <code>Num</code> into text, alone or as a context that holds text.</p>
 </section>
 
 <section id="behaviour">
@@ -28,7 +28,7 @@
     <tr><td><code>7 to String</code></td><td>The text <code>7</code></td></tr>
     <tr><td><code>7 to Console Message</code></td><td>A new <code>Console Message</code> with the text <code>7</code></td></tr>
     <tr><td><code>score to Console Message</code></td><td>The same, from the primary value of <code>score</code></td></tr>
-    <tr><td><code>7 as Score</code></td><td>Not a conversion: the value stays an <code>Int</code> (<a href="FeatureMap.html#L008">L008</a>)</td></tr>
+    <tr><td><code>7 as Score</code></td><td>Not a conversion: the value stays a <code>Num</code> (<a href="FeatureMap.html#L008">L008</a>)</td></tr>
   </table></div>
   <h3>What is reported</h3>
   <div class="scroll"><table>
@@ -58,7 +58,7 @@
   <h2>Record</h2>
   <h3>Known limits</h3>
   <ul>
-    <li><b>Text can't become a number yet.</b> It can fail, so it waits for <code>where</code> or <code>Int?</code>. Nothing in 0.2.0 needs it, since there is no console input.</li>
+    <li><b>Text can't become a number yet.</b> It can fail, so it waits for <code>where</code> or <code>Num?</code>. Nothing in 0.2.0 needs it, since there is no console input.</li>
     <li><b>A program can't declare its own conversions.</b> The spec draft calls these mappings.</li>
   </ul>
   <h3>Decisions</h3>
