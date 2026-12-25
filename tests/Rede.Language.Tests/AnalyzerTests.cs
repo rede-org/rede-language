@@ -576,6 +576,38 @@ public class OperationBindingTests
     }
 
     [Fact]
+    public void Evaluates_input_contexts()
+    {
+        var result = Analyze("""
+            Visitor :: a String : context.
+            Split :: Visitor with Console Message : operation <the guest, b>?
+                evaluate the guest, evaluate <b, the  guest>.
+            """);
+
+        Assert.Empty(result.Diagnostics);
+        var split = Operation(result, "Split");
+        var guest = Assert.IsType<IrInput>(Assert.IsType<IrEvaluate>(split.Body[0]).Target);
+        Assert.Equal(("the guest", "$app:Visitor"), (guest.Name, guest.Type.Name));
+        var together = Assert.IsType<IrOperable>(Assert.IsType<IrEvaluate>(split.Body[1]).Target);
+        Assert.Equal(["b", "the guest"], together.Contexts.Select(c => Assert.IsType<IrInput>(c).Name));
+
+        var json = JsonSerializer.Serialize(ContractMapper.ToDto(result.Program), RedeJson.Compact.IrProgramDto);
+        Assert.Contains("\"target\":{\"kind\":\"input\",\"name\":\"the guest\",\"type\":\"$app:Visitor\"", json);
+    }
+
+    [Theory]
+    [InlineData("Show :: a Console Message : operation <m>? evaluate n.", "RL2014")]
+    [InlineData("Show :: a Console Message : operation <m>? evaluate M.", "RL2014")]
+    [InlineData("Show :: a Console Message : operation <m>? evaluate Console Message.", "RL2014")]
+    [InlineData("Show :: a Console Message : operation <m>? evaluate m as Console Message.", "RL2011")]
+    [InlineData("Show :: a Console Message : operation <m, n>? evaluate n.", "RL2002")]
+    [InlineData("Show :: a Console Message : operation <m>? evaluate m", "RL1001")]
+    [InlineData("Show :: a Console Message : operation <m>? evaluate\nNext :: a String : context.", "RL1009")]
+    [InlineData("Show :: a Console Message : operation <m>? evaluate m\nNext :: a String : context.", "RL1001")]
+    public void Reports_mistakes_with_input_contexts_once(string source, params string[] codes) =>
+        Assert.Equal(codes, Analyze(source).Diagnostics.Select(d => d.Code));
+
+    [Fact]
     public void One_context_in_angle_brackets_is_that_context()
     {
         var result = Analyze("Start :: operation when initialized? evaluate <\"Hello\" as Console Message>.");

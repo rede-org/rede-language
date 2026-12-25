@@ -1,0 +1,11 @@
+`Evaluating an operation's input contexts (book 3.2).`
+
+Hello :: operation when initialized?
+    evaluate <"Hello World, from Rede!" as Console Message,
+        "Success!" as Console Message>.
+
+`Occurs for two messages together, and evaluates each alone, so that each is written.`
+Say Together :: Console Message with Console Message :
+    operation <a, b>?
+        evaluate a,
+        evaluate b.

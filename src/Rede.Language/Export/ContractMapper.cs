@@ -189,6 +189,12 @@ public static class ContractMapper
             },
             Location = ToDtoOrNull(literal.Location),
         },
+        IrInput input => new IrInputDto
+        {
+            Type = input.Type.Name,
+            Name = input.Name,
+            Location = ToDtoOrNull(input.Location),
+        },
         IrContextInstance instance => new IrContextInstanceDto
         {
             Type = instance.Type.Name,

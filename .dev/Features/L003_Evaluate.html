@@ -16,13 +16,13 @@
 
 <section id="summary">
   <h2>Summary</h2>
-  <p>This is what an operation's logic can do today. It takes a piece of text, treats it as a context with <code>as</code>, and evaluates that context with <code>evaluate</code>. Every operation that requires such a context then occurs.</p>
+  <p>This is what an operation's logic can do today. It evaluates a context with <code>evaluate</code>, and every operation that requires such a context then occurs. The context is either a new one, made from text with <code>as</code>, or one that the operation was itself given.</p>
   <p>That is how one operation causes others in Rede. Nothing is called by name: the code says what is now the case, and the operations that care about it respond.</p>
 </section>
 
 <section id="behaviour">
   <h2>Behaviour</h2>
-  <p>Hello world uses the whole feature in one statement:</p>
+  <p>Hello world makes a context and evaluates it, in one statement:</p>
 <pre><code>Output Hello World ::
     operation when initialized?
         evaluate "Hello World!" as Console Message.</code></pre>
@@ -31,6 +31,24 @@
     <li><b><code>as Console Message</code></b> makes a new <code>Console Message</code> whose primary value is that text. Any other data it has starts at its default.</li>
     <li><b><code>evaluate</code></b> makes every operation that requires a <code>Console Message</code> occur, and waits for all of them. If there are none, nothing happens, and that isn't an error.</li>
   </ul>
+  <h3 id="input-contexts">Using an operation's input contexts</h3>
+  <p>The contexts that an operation requires are its <b>input contexts</b>. Its logic uses them by the names in its parameters:</p>
+<pre><code>Say Together :: Console Message with Console Message :
+    operation &lt;a, b&gt;?
+        evaluate a,
+        evaluate b.
+
+Hello :: operation when initialized?
+    evaluate &lt;"Hello World, from Rede!" as Console Message,
+        "Success!" as Console Message&gt;.</code></pre>
+  <p><code>Hello</code> evaluates two messages together. Only <code>Say Together</code> requires exactly two, so it occurs, and nothing is written yet. It then evaluates each message alone, and <code>Write Console Message</code> writes them in turn.</p>
+  <ul>
+    <li><b>An input is the context that was evaluated,</b> not a copy of it. It can be used as often as needed.</li>
+    <li><b>Inputs work inside <code>&lt; &gt;</code> too,</b> together with other inputs or new contexts (<a href="FeatureMap.html#L007">L007</a>).</li>
+    <li><b>An operation can cause itself.</b> One that requires a single <code>Console Message</code> and evaluates it occurs again, without end. The checker doesn't warn about this. The runtime stops it at its limit.</li>
+  </ul>
+
+  <h3>Several statements</h3>
   <p>An operation's logic is a list of these statements, separated by commas. They run in the order written, each one finishing before the next begins.</p>
 
   <h3>What is reported</h3>
@@ -41,6 +59,8 @@
     <tr><td><code>"Hello" as Point</code></td><td class="tight"><code>RL2009</code></td><td><code>Point</code> is a record. An operation's name is refused the same way.</td></tr>
     <tr><td><code>"Hello" as Started</code></td><td class="tight"><code>RL2010</code></td><td><code>Started</code> holds no data, so there is nowhere to put the text.</td></tr>
     <tr><td><code>"Hello" as Count</code></td><td class="tight"><code>RL2011</code></td><td><code>Count</code>'s primary value is an <code>Int</code>.</td></tr>
+    <tr><td><code>evaluate massage</code></td><td class="tight"><code>RL2014</code></td><td>The operation has no parameter with that name. The name of a declared context isn't accepted either.</td></tr>
+    <tr><td><code>message as Count</code></td><td class="tight"><code>RL2011</code></td><td>A context can't be another context's value. Reading the text inside <code>message</code> isn't supported yet.</td></tr>
     <tr><td><code>evaluate 7 as Count</code></td><td class="tight"><code>RL1009</code></td><td>Number literals aren't accepted here yet (<a href="FeatureMap.html#L008">L008</a>).</td></tr>
     <tr><td><code>"Hello \(name)"</code></td><td class="tight"><code>RL0006</code></td><td>Putting values into text isn't supported yet.</td></tr>
   </table></div>
@@ -54,8 +74,10 @@
     <tr><td class="id"><a href="../Language/Grammar.md#g-lex-4">G-LEX-4</a></td><td>How text is written</td></tr>
     <tr><td class="id"><a href="../Language/Grammar.md#g-val-1">G-VAL-1</a></td><td>What counts as a value</td></tr>
     <tr><td class="id"><a href="../Language/Grammar.md#g-val-2">G-VAL-2</a></td><td>What <code>as</code> accepts</td></tr>
+    <tr><td class="id"><a href="../Language/Grammar.md#g-val-4">G-VAL-4</a></td><td>How an input context is named</td></tr>
     <tr><td class="id"><a href="../Language/Grammar.md#g-eval-1">G-EVAL-1</a></td><td>What can be evaluated</td></tr>
     <tr><td class="id"><a href="../Language/Semantics.md#s-as-1">S-AS-1</a></td><td>What <code>as</code> creates</td></tr>
+    <tr><td class="id"><a href="../Language/Semantics.md#s-input-1">S-INPUT-1</a></td><td>That an input is the evaluated context itself</td></tr>
     <tr><td class="id"><a href="../Language/Semantics.md#s-eval-1">S-EVAL-1</a></td><td>Which operations occur, and that they are waited for</td></tr>
     <tr><td class="id"><a href="../Language/Semantics.md#s-conc-1">S-CONC-1</a></td><td>That only one operation runs at a time</td></tr>
     <tr><td class="id"><a href="../Language/Semantics.md#s-term-1">S-TERM-1</a></td><td>What happens when operations keep causing each other</td></tr>
@@ -86,9 +108,18 @@
   <ol>
     <li><b>Lexing</b> turns the text between quotes into one token that holds both what was written and what it means, with escapes decoded.</li>
     <li><b>Parsing</b> builds the statement. Where a part is missing, it puts an empty placeholder there and carries on, so one mistake doesn't hide the rest of the file.</li>
-    <li><b>Binding</b> starts from the value. It gives the text its type, finds the context that <code>as</code> names among every declaration in the program and its capabilities, and compares the text's type with the context's primary value. Last, it checks that what is evaluated is a context.</li>
+    <li><b>Binding</b> starts from the value. It gives the text its type, finds the context that <code>as</code> names among every declaration in the program and its capabilities, and compares the text's type with the context's primary value. Last, it checks that what is evaluated is a context. A name on its own is looked up only among the operation's parameters.</li>
   </ol>
   <p>A part that fails gets an <i>error type</i>, which is accepted everywhere. That keeps a wrong name or type from causing further messages. The program is then marked incomplete, and the compiler refuses it.</p>
+  <h3 id="ir">What the compiler and runtime receive</h3>
+  <p>An input context is an expression of kind <code>input</code>, with the parameter's name and type. It can stand wherever a context can: as the target of <code>evaluate</code>, or in an <code>operable</code>. This is <code>evaluate a</code>, without its places in the source:</p>
+<pre><code>{ "kind": "evaluate",
+  "target": { "kind": "input", "name": "a", "type": "rede.console:Console Message" } }</code></pre>
+  <ul>
+    <li><b>The name is one of the same operation's <code>parameters</code>,</b> which are unique, and the type is that parameter's.</li>
+    <li><b>The runtime must use the instance the operation was given</b> (<a href="../Language/Semantics.md#s-input-1">S-INPUT-1</a>), so it has to keep the instances while the operation runs.</li>
+    <li><b>The IR version is still 1.</b> A compiler that doesn't know the kind must refuse the program.</li>
+  </ul>
   <p>The operation also lists the context among the things it <i>depends on</i>, so that tools know what to recompile when the context changes. The IR doesn't list which operations an <code>evaluate</code> will cause. That is the runtime's choice, made from what each operation requires.</p>
 </section>
 
@@ -99,26 +130,30 @@
     <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
     <tr><td>Reading text and its escapes</td><td><code>LexString</code> in <code>Lexing/Lexer.cs</code></td></tr>
     <tr><td>Building statements and values</td><td><code>ParseStatement</code> and <code>ParseExpression</code> in <code>Syntax/Parser.cs</code></td></tr>
-    <tr><td>Checking them</td><td><code>BindEvaluate</code>, <code>BindExpression</code> and <code>BindAs</code> in <code>Semantics/Binder.cs</code></td></tr>
-    <tr><td>What they become</td><td><code>IrEvaluate</code>, <code>IrLiteral</code> and <code>IrAs</code> in <code>Ir/IrNodes.cs</code></td></tr>
+    <tr><td>Checking them</td><td><code>BindEvaluate</code>, <code>BindExpression</code>, <code>BindInput</code> and <code>BindAs</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>What they become</td><td><code>IrEvaluate</code>, <code>IrLiteral</code>, <code>IrInput</code> and <code>IrAs</code> in <code>Ir/IrNodes.cs</code></td></tr>
   </table></div>
 
   <h3>How it is tested</h3>
   <ul>
-    <li><b>Conformance cases:</b> <code>hello-world</code> for the result, <code>operation-errors</code> and <code>operation-syntax-errors</code> for the mistakes above.</li>
+    <li><b>Conformance cases:</b> <code>hello-world</code> and <code>input-contexts</code> for the result, <code>operation-errors</code> and <code>operation-syntax-errors</code> for the mistakes above.</li>
     <li><b>Unit tests:</b> <code>OperationBindingTests</code> for meaning, <code>ParserTests</code> for structure, and <code>LexerTests</code> for text and escapes.</li>
   </ul>
 
   <h3>Known limits</h3>
   <ul>
-    <li><b>Only text can be a value.</b> A context whose primary value is an <code>Int</code> or a record can be declared, but nothing can create one.</li>
+    <li><b>Only text can become a context.</b> A context whose primary value is an <code>Int</code> or a record can be declared, but nothing can create one.</li>
     <li><b><code>as</code> sets only the primary value.</b> Other data can't be given values yet.</li>
-    <li><b>A context can't be kept.</b> It exists for the statement that evaluates it, and can't be named or used again.</li>
+    <li><b>An input can only be evaluated.</b> The data inside it can't be read or changed yet.</li>
+    <li><b>A new context can't be named.</b> The operation that makes one can use it only in that statement.</li>
+    <li><b>Rede.Compiler and Rede.Net don't support input contexts yet.</b> Until they do, a program that uses them passes the check but can't run.</li>
   </ul>
 
   <h3>Decisions</h3>
   <ul>
     <li><b>An <code>evaluate</code> that nothing responds to is valid.</b> A program shouldn't break because an operation was removed or a capability has nothing to do.</li>
+    <li><b>An input is the original context.</b> This follows <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-3-evaluating-with-operations/3.2-expanding-on-when">book 3.2</a>, where an operation has direct access to the contexts it was evaluated with.</li>
+    <li><b>Only parameters can be named.</b> In the book, <code>evaluate Console Response</code> makes a new context of that type. That needs a design of its own, so it is an error for now.</li>
     <li><b>Names must match exactly.</b> Guessing at a near match would hide mistakes.</li>
     <li><b>The error message for a plain value suggests <code>as</code></b>, since leaving it out is the most likely mistake.</li>
   </ul>

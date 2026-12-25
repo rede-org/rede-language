@@ -68,7 +68,7 @@ Use the entry's spelling as its heading so it can be linked, e.g. `Glossary.md#c
 - **Spelling:** one or more words separated by spaces, on one line, e.g. `Some Int`, `first name`.
 - **Token:** none of its own; a sequence of `TokenKind.Word` tokens.
 - **Meaning:** Identifies something. A declaration's name (`Some Int`, `Output Hello World`) identifies a context, record or operation; a data or parameter name (`first name`, `input name`) identifies a value within one. A name is referred to by its exact words, spaces included, wherever it is used (for example after `as`).
-- **Used in:** [G-NAME-1](Grammar.md#g-name-1), [G-DATA-1](Grammar.md#g-data-1), [G-DATA-2](Grammar.md#g-data-2), [G-DATA-3](Grammar.md#g-data-3), [G-OP-2](Grammar.md#g-op-2), [G-VAL-2](Grammar.md#g-val-2)
+- **Used in:** [G-NAME-1](Grammar.md#g-name-1), [G-DATA-1](Grammar.md#g-data-1), [G-DATA-2](Grammar.md#g-data-2), [G-DATA-3](Grammar.md#g-data-3), [G-OP-2](Grammar.md#g-op-2), [G-VAL-2](Grammar.md#g-val-2), [G-VAL-4](Grammar.md#g-val-4)
 - **Example:** `Some Int`, `Position`, `Console Message`, `first name`
 - **Since:** 0.1
 - **Status:** Implemented

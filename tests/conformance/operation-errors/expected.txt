@@ -7,7 +7,9 @@ main.rede(23,14): error RL2011: A String can't be used as 'Count', whose primary
 main.rede(26,1): error RL2002: 'Missing Parameter' describes 1 type(s) (Console Message) but names no parameters; types and names must correspond in order.
 main.rede(27,30): error RL2009: 'Point' is a record, but a context is required here.
 main.rede(30,74): error RL2013: 'Startup With Parameters' has parameters, so it can't occur 'when initialized'; an application can't be started with contexts yet.
-main.rede(35,43): error RL2012: Only contexts can be evaluated, but this is a String; use 'as' to treat a value as a context.
+main.rede(35,14): error RL2014: 'massage' is not an input context of 'Misspelled Input'; only the names in its parameters can be used.
+main.rede(38,14): error RL2011: The context 'Started' can't be used as 'Count', whose primary value is an Int.
+main.rede(42,43): error RL2012: Only contexts can be evaluated, but this is a String; use 'as' to treat a value as a context.
 program (language 0.1, partial)
   capability rede.console@0.1.0
   document ../_capabilities/console/console.rede (rede.console)
@@ -68,6 +70,20 @@ program (language 0.1, partial)
       evaluate
         as rede.console:Console Message
           literal String "Hello"
+  operation $app:Misspelled Input "passes on a Console Message"
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+    body
+      evaluate
+        error
+  operation $app:Input As Count "turns a Started into a Count"
+    depends on $app:Started, $app:Count
+    parameter started : $app:Started
+    parameter count : $app:Count
+    body
+      evaluate
+        as $app:Count
+          input started : $app:Started
   operation $app:Evaluate A String With A Context
     depends on rede.console:Console Message
     when initialized
@@ -77,4 +93,4 @@ program (language 0.1, partial)
           as rede.console:Console Message
             literal String "Hello"
           literal String "Hello"
-10 error(s), 0 warning(s)
+12 error(s), 0 warning(s)

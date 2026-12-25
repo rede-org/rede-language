@@ -392,12 +392,18 @@ internal sealed class Parser
         return new OperableExpressionSyntax(lessThan, contexts.ToImmutable(), separators.ToImmutable(), greaterThan);
     }
 
-    /// <summary>G-VAL-1, G-VAL-2: a value, optionally followed by <c>as Context Name</c>.</summary>
+    /// <summary>
+    /// G-VAL-1, G-VAL-2, G-VAL-4: a literal or the name of an input context, optionally followed by <c>as Context Name</c>.
+    /// </summary>
     private ExpressionSyntax ParseExpression()
     {
-        ExpressionSyntax value = Current.Kind == TokenKind.String
-            ? new StringLiteralSyntax(NextToken())
-            : MissingValue();
+        ExpressionSyntax value = Current.Kind switch
+        {
+            TokenKind.String => new StringLiteralSyntax(NextToken()),
+            // The next declaration's name isn't a value: the value and the period before it are missing.
+            TokenKind.Word when !AtDeclarationStart() => new InputExpressionSyntax(ParseName(DiagnosticDescriptors.ExpectedName)),
+            _ => MissingValue(),
+        };
 
         if (Current.Kind == TokenKind.AsKeyword)
         {

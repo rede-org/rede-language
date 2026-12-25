@@ -177,6 +177,12 @@ public abstract record IrExpression(RedeType Type, SourceLocation? Location);
 /// <summary>A literal. <see cref="Value"/> is a <see cref="string"/>, <see cref="decimal"/> or <see cref="bool"/>.</summary>
 public sealed record IrLiteral(RedeType Type, object Value, SourceLocation? Location) : IrExpression(Type, Location);
 
+/// <summary>
+/// An input context (G-VAL-4, S-INPUT-1): the very context given to the operation's parameter called <see cref="Name"/>,
+/// not a copy of it.
+/// </summary>
+public sealed record IrInput(string Name, RedeType Type, SourceLocation? Location) : IrExpression(Type, Location);
+
 /// <summary>Creates an instance of a context type.</summary>
 public sealed record IrContextInstance(IrSymbolId Context, ImmutableArray<IrFieldValue> Fields, SourceLocation? Location)
     : IrExpression(RedeType.Named(Context.ToString()), Location);

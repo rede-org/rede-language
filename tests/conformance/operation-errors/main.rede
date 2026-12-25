@@ -30,6 +30,13 @@ Record Parameter :: places a Point : operation <point>.
 Startup With Parameters :: shows a Console Message : operation <message> when initialized?
     evaluate "Hello" as Console Message.
 
+`RL2014: logic can use only its own operation's input contexts.`
+Misspelled Input :: passes on a Console Message : operation <message>?
+    evaluate massage.
+`RL2011: a context can't be another context's value.`
+Input As Count :: turns a Started into a Count : operation <started, count>?
+    evaluate started as Count.
+
 `RL2012: each value evaluated together must be a context.`
 Evaluate A String With A Context :: operation when initialized?
     evaluate <"Hello" as Console Message, "Hello">.

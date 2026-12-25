@@ -14,6 +14,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 | [S-EVAL-1](#s-eval-1) | `evaluate` performs every operation the context qualifies, and waits for them. |
 | [S-EVAL-2](#s-eval-2) | Contexts evaluated together qualify operations that require exactly those contexts. |
 | [S-AS-1](#s-as-1) | `value as Context` creates a new instance with that primary value. |
+| [S-INPUT-1](#s-input-1) | An operation's input contexts are the contexts that were evaluated, not copies. |
 | [S-CAP-1](#s-cap-1) | A capability's operation without logic is performed by a binding. |
 | [S-ORD-1](#s-ord-1) | The order of qualifying operations is unspecified, but the same on every run. |
 | [S-CONC-1](#s-conc-1) | One operation runs at a time. |
@@ -100,8 +101,20 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Example:** `"Hello World!" as Console Message` is a `Console Message` whose primary value is `Hello World!`.
 - **Details:** Each time it runs, `as` creates another instance, even for the same value.
 - **Analyzer:** Rejects an unknown name (`RL2008`), something other than a context (`RL2009`), a context without a primary value (`RL2010`), and a value that doesn't suit it (`RL2011`).
-- **Not decided:** How long the instance lives after the statement.
+- **Not decided:** How long the instance lives after the statement and everything it caused.
 - **Feature:** [L003](../Features/FeatureMap.html#L003) · **Grammar:** [G-VAL-2](Grammar.md#g-val-2) · **Since:** 0.1
+
+### S-INPUT-1
+
+**An operation's input contexts**
+
+- **Rule:** When an operation occurs, each of its parameters names the context it was given ([S-EVAL-1](#s-eval-1), [S-EVAL-2](#s-eval-2)). Using that name in the operation's logic gives that same instance, never a copy or a new one. It stays available until the operation has finished.
+- **Example:** `Say Together :: Console Message with Console Message : operation <a, b>? evaluate a, evaluate b.` occurs when two messages are evaluated together. It evaluates the first alone, waits for everything that causes, and then evaluates the second alone.
+- **Details:** An input can be used any number of times, or not at all. Evaluating it follows the same rules as evaluating any context, so an operation that requires only a `Console Message` and evaluates it causes itself, without end ([S-TERM-1](#s-term-1)). In `evaluate <a, a>`, the one instance counts as two contexts, and both parameters are given it.
+- **Why:** Other operations have to see the context that was evaluated, and not one that only looks like it. The difference will show once contexts can change.
+- **Analyzer:** Records each use with the parameter's name and type (IR kind `input`). Rejects a name that isn't one of the operation's parameters (`RL2014`).
+- **Not decided:** Reading the data inside an input, and changing it.
+- **Feature:** [L003](../Features/FeatureMap.html#L003) · **Grammar:** [G-VAL-4](Grammar.md#g-val-4), [G-OP-2](Grammar.md#g-op-2) · **Since:** 0.1
 
 ---
 

@@ -1,13 +1,13 @@
 main.rede(3,40): error RL1007: Expected 'initialized' after 'when' but found 'the'; other conditions are not supported yet.
 main.rede(4,49): error RL1008: Expected a statement (such as 'evaluate') but found '"Hello"'.
-main.rede(5,55): error RL1009: Expected a value (such as a string) but found 'as'.
+main.rede(5,55): error RL1009: Expected a value (a string or the name of an input context) but found 'as'.
 main.rede(6,72): error RL1010: Expected a name but found '.'.
 main.rede(7,62): error RL0006: String interpolation ('\(…)') is not supported yet.
 main.rede(8,57): error RL0002: Unterminated string: a string must close with '"' on the same line.
 main.rede(8,83): error RL1001: Expected '.' but found 'No'.
 main.rede(9,26): error RL1011: Expected an evaluation condition after 'operation' (parameters such as '<message>', or 'when initialized') but found '?'.
 main.rede(10,35): error RL1011: Expected an evaluation condition after 'operation' (parameters such as '<message>', or 'when initialized') but found '.'.
-main.rede(11,59): error RL1009: Expected a value (such as a string) but found '>'.
+main.rede(11,59): error RL1009: Expected a value (a string or the name of an input context) but found '>'.
 program (language 0.1, partial)
   capability rede.console@0.1.0
   document ../_capabilities/console/console.rede (rede.console)

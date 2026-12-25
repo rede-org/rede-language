@@ -163,6 +163,9 @@ public static class IrPrinter
             case IrLiteral literal:
                 builder.Append("literal ").Append(literal.Type).Append(' ').AppendLine(FormatLiteral(literal.Value));
                 break;
+            case IrInput input:
+                builder.Append("input ").Append(input.Name).Append(" : ").AppendLine(input.Type.ToString());
+                break;
             case IrContextInstance instance:
                 builder.Append("new ").AppendLine(instance.Context.ToString());
                 foreach (var field in instance.Fields)

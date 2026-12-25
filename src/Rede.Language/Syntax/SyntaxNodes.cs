@@ -326,6 +326,13 @@ public sealed class StringLiteralSyntax(Token literal) : ExpressionSyntax
     public override IEnumerable<Token> DescendantTokens() => [Literal];
 }
 
+/// <summary>G-VAL-4: an input context, by the name the operation's parameters give it.</summary>
+public sealed class InputExpressionSyntax(NameSyntax name) : ExpressionSyntax
+{
+    public NameSyntax Name { get; } = name;
+    public override IEnumerable<Token> DescendantTokens() => Name.DescendantTokens();
+}
+
 /// <summary>G-VAL-2: <c>value as Context Name</c>, treating a value as an instance of a context.</summary>
 public sealed class AsExpressionSyntax(ExpressionSyntax value, Token asKeyword, NameSyntax target) : ExpressionSyntax
 {

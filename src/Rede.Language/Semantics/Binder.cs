@@ -353,12 +353,13 @@ internal sealed class ProgramBinder(
         }
 
         // The logic.
+        var scope = new LogicScope(source, symbol.Name, parameters.ToImmutable(), dependsOn);
         var body = ImmutableArray.CreateBuilder<IrStatement>();
         foreach (var statement in syntax.Statements)
         {
             if (statement is EvaluateStatementSyntax { EvaluateKeyword.IsMissing: false } evaluate)
             {
-                body.Add(BindEvaluate(evaluate, source, dependsOn));
+                body.Add(BindEvaluate(evaluate, scope));
             }
         }
 
@@ -374,36 +375,40 @@ internal sealed class ProgramBinder(
             new SourceLocation(source, syntax.Span));
     }
 
+    /// <summary>What an operation's logic is bound with: its source, its name, its input contexts, and what it depends on so far.</summary>
+    private sealed record LogicScope(
+        SourceText Source, string Operation, IReadOnlyList<IrParameter> Parameters, List<IrSymbolId> DependsOn);
+
     /// <summary>G-EVAL-1: only contexts can be evaluated, one or several together (G-VAL-3).</summary>
-    private IrEvaluate BindEvaluate(EvaluateStatementSyntax evaluate, SourceText source, List<IrSymbolId> dependsOn)
+    private IrEvaluate BindEvaluate(EvaluateStatementSyntax evaluate, LogicScope scope)
     {
         var target = evaluate.Target is OperableExpressionSyntax operable
-            ? BindOperable(operable, source, dependsOn)
-            : BindEvaluated(evaluate.Target, source, dependsOn);
-        return new IrEvaluate(target, new SourceLocation(source, evaluate.Span));
+            ? BindOperable(operable, scope)
+            : BindEvaluated(evaluate.Target, scope);
+        return new IrEvaluate(target, new SourceLocation(scope.Source, evaluate.Span));
     }
 
     /// <summary>G-VAL-3: every value between the brackets must be a context; one context alone is just that context.</summary>
-    private IrExpression BindOperable(OperableExpressionSyntax operable, SourceText source, List<IrSymbolId> dependsOn)
+    private IrExpression BindOperable(OperableExpressionSyntax operable, LogicScope scope)
     {
-        var contexts = operable.Contexts.Select(c => BindEvaluated(c, source, dependsOn)).ToImmutableArray();
-        return contexts is [var only] ? only : new IrOperable(contexts, new SourceLocation(source, operable.Span));
+        var contexts = operable.Contexts.Select(c => BindEvaluated(c, scope)).ToImmutableArray();
+        return contexts is [var only] ? only : new IrOperable(contexts, new SourceLocation(scope.Source, operable.Span));
     }
 
-    private IrExpression BindEvaluated(ExpressionSyntax expression, SourceText source, List<IrSymbolId> dependsOn)
+    private IrExpression BindEvaluated(ExpressionSyntax expression, LogicScope scope)
     {
-        var value = BindExpression(expression, source, dependsOn);
+        var value = BindExpression(expression, scope);
         if (!value.Type.IsError && !IsContext(value.Type))
         {
-            diagnostics.Report(DiagnosticDescriptors.EvaluateRequiresContext, new SourceLocation(source, expression.Span), Describe(value.Type));
+            diagnostics.Report(DiagnosticDescriptors.EvaluateRequiresContext, new SourceLocation(scope.Source, expression.Span), Describe(value.Type));
         }
 
         return value;
     }
 
-    private IrExpression BindExpression(ExpressionSyntax expression, SourceText source, List<IrSymbolId> dependsOn)
+    private IrExpression BindExpression(ExpressionSyntax expression, LogicScope scope)
     {
-        var location = new SourceLocation(source, expression.Span);
+        var location = new SourceLocation(scope.Source, expression.Span);
         switch (expression)
         {
             // An unterminated string was already reported (RL0002) and swallowed the rest of its line;
@@ -414,28 +419,44 @@ internal sealed class ProgramBinder(
             case StringLiteralSyntax literal:
                 return new IrLiteral(RedeType.String, literal.Value, location);
 
+            case InputExpressionSyntax input:
+                return BindInput(input, scope);
+
             case AsExpressionSyntax asExpression:
-                return BindAs(asExpression, source, dependsOn);
+                return BindAs(asExpression, scope);
 
             default:
                 return new IrErrorExpression(location);
         }
     }
 
+    /// <summary>G-VAL-4: only the operation's own parameters can be named, not a declaration or another operation's.</summary>
+    private IrExpression BindInput(InputExpressionSyntax input, LogicScope scope)
+    {
+        var location = new SourceLocation(scope.Source, input.Span);
+        if (scope.Parameters.FirstOrDefault(p => p.Name == input.Name.Text) is { } parameter)
+        {
+            return new IrInput(parameter.Name, parameter.Type, location);
+        }
+
+        diagnostics.Report(DiagnosticDescriptors.UnknownInput, location, input.Name.Text, scope.Operation);
+        return new IrErrorExpression(location);
+    }
+
     /// <summary>
     /// G-VAL-2: <c>value as Context</c> needs a declared context with a primary value that the value suits.
     /// </summary>
-    private IrExpression BindAs(AsExpressionSyntax expression, SourceText source, List<IrSymbolId> dependsOn)
+    private IrExpression BindAs(AsExpressionSyntax expression, LogicScope scope)
     {
-        var location = new SourceLocation(source, expression.Span);
-        var value = BindExpression(expression.Value, source, dependsOn);
+        var location = new SourceLocation(scope.Source, expression.Span);
+        var value = BindExpression(expression.Value, scope);
         if (expression.Target.IsMissing)
         {
             return new IrErrorExpression(location);
         }
 
         var targetName = expression.Target.Text;
-        var targetLocation = new SourceLocation(source, expression.Target.Span);
+        var targetLocation = new SourceLocation(scope.Source, expression.Target.Span);
         if (!_byName.TryGetValue(targetName, out var symbol))
         {
             diagnostics.Report(DiagnosticDescriptors.UnknownName, targetLocation, targetName);
@@ -448,9 +469,9 @@ internal sealed class ProgramBinder(
             return new IrErrorExpression(location);
         }
 
-        if (!dependsOn.Contains(context.Id))
+        if (!scope.DependsOn.Contains(context.Id))
         {
-            dependsOn.Add(context.Id);
+            scope.DependsOn.Add(context.Id);
         }
 
         if (!value.Type.IsError)
@@ -458,16 +479,18 @@ internal sealed class ProgramBinder(
             var primary = _boundTypes[context].Fields.FirstOrDefault(f => f.IsPrimary);
             if (primary is null)
             {
-                diagnostics.Report(DiagnosticDescriptors.NoPrimaryValue, targetLocation, targetName, value.Type.Name);
+                diagnostics.Report(DiagnosticDescriptors.NoPrimaryValue, targetLocation, targetName, Describe(value.Type));
             }
             else if (!RedeType.IsAssignable(value.Type, primary.Type))
             {
-                diagnostics.Report(DiagnosticDescriptors.PrimaryValueMismatch, location, value.Type.Name, targetName, Describe(primary.Type));
+                diagnostics.Report(DiagnosticDescriptors.PrimaryValueMismatch, location, Capitalize(Describe(value.Type)), targetName, Describe(primary.Type));
             }
         }
 
         return new IrAs(value, context.Id, location);
     }
+
+    private static string Capitalize(string phrase) => char.ToUpperInvariant(phrase[0]) + phrase[1..];
 
     private bool IsContext(RedeType type) =>
         _typesById.TryGetValue(type.Name, out var symbol) && !symbol.IsRecord;

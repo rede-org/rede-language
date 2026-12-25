@@ -242,6 +242,7 @@ public sealed record IrExpressionStatementDto : IrStatementDto
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(IrLiteralDto), "literal")]
+[JsonDerivedType(typeof(IrInputDto), "input")]
 [JsonDerivedType(typeof(IrContextInstanceDto), "contextInstance")]
 [JsonDerivedType(typeof(IrContextTypeReferenceDto), "contextType")]
 [JsonDerivedType(typeof(IrFieldAccessDto), "fieldAccess")]
@@ -260,6 +261,16 @@ public abstract record IrExpressionDto
 public sealed record IrLiteralDto : IrExpressionDto
 {
     public required string Value { get; init; }
+}
+
+/// <summary>
+/// An input context: the very context given to one of the operation's own parameters (grammar G-VAL-4, semantics
+/// S-INPUT-1). Its type is the parameter's.
+/// </summary>
+public sealed record IrInputDto : IrExpressionDto
+{
+    /// <summary>The parameter's name, which is unique within the operation.</summary>
+    public required string Name { get; init; }
 }
 
 /// <summary>Creates an instance of a context type.</summary>

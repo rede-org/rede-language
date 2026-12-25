@@ -448,7 +448,9 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Valid examples:**
   ```rede
   evaluate "Hello World!" as Console Message.
+  evaluate message.
   ```
+  The second evaluates an input context called `message` ([G-VAL-4](#g-val-4)).
 - **Invalid examples:**
   - `evaluate "Hello".`: a `String` is not a context (RL2012).
 - **Produces:** `IrEvaluate`
@@ -467,10 +469,10 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 
 - **Syntax:**
   ```ebnf
-  value   = literal , [ "as" , name ] ;
+  value   = ( literal | input ) , [ "as" , name ] ;
   literal = STRING ;
   ```
-- **Meaning:** A value written directly in source. So far, string literals ([G-LEX-4](#g-lex-4)), of the built-in type `String`.
+- **Meaning:** A value written directly in source. So far, string literals ([G-LEX-4](#g-lex-4)), of the built-in type `String`. The other form of value, `input`, is [G-VAL-4](#g-val-4).
 - **Semantics:** none
 - **Constraints:** A value is required where one is expected (**RL1009**).
 - **Valid examples:** `"Hello World!"`
@@ -496,6 +498,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Invalid examples:**
   - `"Hello" as Console message`: names match exactly (RL2008).
   - `"Hello" as Count` where `Count :: Int : context.` (RL2011).
+  - `visitor as Console Message`, where `visitor` is an input context: a context is never another context's value (RL2011).
 - **Produces:** `IrAs` (the value, and the context's symbol id)
 - **Feature:** [L003](../Features/FeatureMap.html#L003)
 - **Since:** 0.1
@@ -530,3 +533,29 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Since:** 0.1
 - **Status:** Implemented
 - **Conformance:** `several-contexts`, `operation-errors`, `operation-syntax-errors`
+
+### G-VAL-4
+
+**Input contexts**
+
+- **Syntax:**
+  ```ebnf
+  input = name ;
+  ```
+- **Meaning:** In an operation's logic, the name of one of its parameters ([G-OP-2](#g-op-2)) is the context that the operation was given for it. Its type is the parameter's type.
+- **Semantics:** [S-INPUT-1](Semantics.md#s-input-1)
+- **Constraints:** The name must match one of the operation's own parameters exactly (**RL2014**). The name of a declaration, or of another operation's parameter, isn't a value.
+- **Valid examples:**
+  ```rede
+  Say Together :: Console Message with Console Message : operation <a, b>?
+      evaluate a,
+      evaluate b.
+  ```
+- **Invalid examples:**
+  - `operation <message>? evaluate massage.`: no parameter has that name (RL2014).
+  - `evaluate Console Message.`: a context's type, not an input context (RL2014).
+- **Produces:** `IrInput` (the parameter's name and type)
+- **Feature:** [L003](../Features/FeatureMap.html#L003)
+- **Since:** 0.1
+- **Status:** Implemented (whole contexts only, not the data inside them)
+- **Conformance:** `input-contexts`, `operation-errors`

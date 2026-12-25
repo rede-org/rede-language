@@ -17,7 +17,7 @@
 <section id="summary">
   <h2>Summary</h2>
   <p>An operation can require more than one context. <code>evaluate &lt;a, b&gt;</code> evaluates several at once, so that such an operation can occur.</p>
-  <p>The checker accepts this and writes it to the IR. <b>A program that uses it can't run yet,</b> because Rede.Compiler and Rede.Net still need to support it.</p>
+  <p>The checker accepts this and writes it to the IR. Rede.Compiler and Rede.Net support it too, so such a program runs.</p>
 </section>
 
 <section id="behaviour">
@@ -76,7 +76,6 @@ Start :: operation when initialized?
   <h3>Known limits</h3>
   <ul>
     <li><b>A group can't be named, stored or passed on.</b> The book's operables can, which comes with compositions.</li>
-    <li><b><code>redec</code> 0.1.0 refuses the program</b> with a clear error (<code>RC0006</code>).</li>
   </ul>
   <h3>Decisions</h3>
   <ul>

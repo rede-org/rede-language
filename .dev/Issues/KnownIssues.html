@@ -19,7 +19,7 @@
   <div class="scroll"><table>
     <tr><th>Issue</th><th>Severity</th><th>Feature</th></tr>
     <tr><td><b>Text that isn't closed is reported twice.</b><br>It takes the statement's period with it, so <code>RL0002</code> is followed by <code>RL1001</code> for the missing period. Only <code>RL0002</code> should be reported.</td><td>Low</td><td><a href="../Features/FeatureMap.html#L003">L003</a></td></tr>
-    <tr><td><b>The error for a number in a statement is misleading.</b><br><code>evaluate 7 as Score</code> says <code>Expected a value (such as a string) but found '7'</code>. It should say that numbers aren't supported here yet. <a href="../Features/FeatureMap.html#L008">L008</a> will remove the case.</td><td>Low</td><td><a href="../Features/FeatureMap.html#L003">L003</a></td></tr>
+    <tr><td><b>The error for a number in a statement is misleading.</b><br><code>evaluate 7 as Score</code> says <code>Expected a value (a string or the name of an input context) but found '7'</code>. It should say that numbers aren't supported here yet. <a href="../Features/FeatureMap.html#L008">L008</a> will remove the case.</td><td>Low</td><td><a href="../Features/FeatureMap.html#L003">L003</a></td></tr>
     <tr><td><b>Some lexer behaviour has no test.</b><br>Nothing checks how characters made of two parts, such as emoji, are measured, or what text is kept after an invalid escape.</td><td>Low</td><td><a href="../Features/FeatureMap.html#L006">L006</a></td></tr>
   </table></div>
 </section>
