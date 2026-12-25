@@ -72,7 +72,7 @@
   <h3>How it is tested</h3>
   <ul>
     <li><b>Unit tests:</b> <code>Version_json_describes_the_tool</code>.</li>
-    <li><b>The CI workflow</b> builds the Native AOT program and runs it.</li>
+    <li><b>The CI workflow</b> runs the tests, then builds the Native AOT program and runs it. It runs for every pull request, and after each merge into <code>dev</code>, where work is verified, or <code>main</code>, which holds the latest release.</li>
     <li><b>The release workflow has never run.</b></li>
   </ul>
   <h3>Known limits</h3>
