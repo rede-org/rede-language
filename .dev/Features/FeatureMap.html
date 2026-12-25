@@ -54,10 +54,10 @@
     <tr id="L006"><td class="id">L006</td><td><a href="L006_WordsNamesAndComments.html">Words, names and comments</a></td><td><span class="chip yes">implemented</span></td><td>The text of a document: words, keywords, numbers, names of several words, comments, and how declarations follow each other.</td><td><a href="../Language/Grammar.md#g-lex-1">G-LEX-1</a>, <a href="../Language/Grammar.md#g-lex-2">G-LEX-2</a>, <a href="../Language/Grammar.md#g-lex-3">G-LEX-3</a>, <a href="../Language/Grammar.md#g-prog-1">G-PROG-1</a>, <a href="../Language/Grammar.md#g-name-1">G-NAME-1</a></td></tr>
     <tr id="L007"><td class="id">L007</td><td><a href="L007_SeveralContexts.html">Evaluating several contexts together</a></td><td><span class="chip yes">implemented</span></td><td><code>evaluate &lt;a, b&gt;</code>, for operations that require more than one context.</td><td><a href="../Language/Grammar.md#g-val-3">G-VAL-3</a>, <a href="../Language/Semantics.md#s-eval-2">S-EVAL-2</a></td></tr>
     <tr id="L008"><td class="id">L008</td><td><a href="L008_IntValues.html"><code>Int</code> values in statements</a></td><td><span class="chip part">in design</span></td><td><code>evaluate 7 as Score</code>: whole numbers as values, and as contexts and records.</td><td>none yet</td></tr>
-    <tr id="L009"><td class="id">L009</td><td>Starting with contexts</td><td><span class="chip part">planned</span></td><td>Contexts supplied when the application starts, for <code>when initialized</code> operations that require them.</td><td>none yet</td></tr>
-    <tr id="L010"><td class="id">L010</td><td>Conditions on contexts</td><td><span class="chip part">planned</span></td><td><code>when number % 2 = 0</code>: operations that occur only for some values of the contexts they require.</td><td>none yet</td></tr>
+    <tr id="L009"><td class="id">L009</td><td><a href="L009_StartingWithContexts.html">Starting with contexts</a></td><td><span class="chip part">in design</span></td><td>Contexts given when the application starts, for <code>when initialized</code> operations that require them.</td><td>none yet</td></tr>
+    <tr id="L010"><td class="id">L010</td><td><a href="L010_Conditions.html">Conditions on contexts</a></td><td><span class="chip part">in design</span></td><td><code>when number % 2 = 0</code>: operations that occur only for some values of the contexts they require.</td><td>none yet</td></tr>
     <tr id="L011"><td class="id">L011</td><td>Same name in two capabilities</td><td><span class="chip part">planned</span></td><td>Using two capabilities that happen to declare the same name, through an alias for each.</td><td>none yet</td></tr>
-    <tr id="L012"><td class="id">L012</td><td>A capability's language version</td><td><span class="chip part">planned</span></td><td>Checking each capability by the version of Rede it was written for.</td><td>none yet</td></tr>
+    <tr id="L012"><td class="id">L012</td><td><a href="L012_CapabilityLanguageVersion.html">A capability's language version</a></td><td><span class="chip part">in design</span></td><td>Checking each capability by the version of Rede it was written for.</td><td>none yet</td></tr>
     <tr id="L013"><td class="id">L013</td><td><a href="L013_Arithmetic.html">Arithmetic</a></td><td><span class="chip part">in design</span></td><td><code>+ - * / %</code> on numbers, and on contexts that hold one.</td><td>none yet</td></tr>
     <tr id="L014"><td class="id">L014</td><td><a href="L014_ReadingData.html">Reading data</a></td><td><span class="chip part">in design</span></td><td><code>segment(start)</code>: the values inside a context or record.</td><td>none yet</td></tr>
     <tr id="L015"><td class="id">L015</td><td><a href="L015_ChangingData.html">Changing data</a></td><td><span class="chip part">in design</span></td><td><code>order(total) is 15</code>: changing a context, for everyone who has it.</td><td>none yet</td></tr>
@@ -75,13 +75,6 @@
   <p>An operation can say that it occurs before or after another, by name, or before or after all others. This follows <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-3-evaluating-with-operations/3.2-expanding-on-when">book 3.2</a>. The IR and the compiler already have a place for it. The checker will report orders that contradict each other.</p>
   <p>Where nothing is stated, the order stays unspecified. <b>Rede.Compiler chooses it</b> by sorting on a hash of each operation's id (<a href="#T007">T007</a>). That gives the same order every time, lets Reder show it, and can't practically be steered by choosing names, as alphabetical order could. Renaming an operation can change the order, which is allowed, because no program may rely on it.</p>
 
-  <h3>L009 · Starting with contexts</h3>
-  <p>Like the startup arguments of other applications. Contexts are defined for a project in Reder, which has the runtime start the application with them. A <code>when initialized</code> operation that requires contexts occurs only if the application was started with them. For example, one that requires a <code>Production</code> context occurs only in production. One that requires nothing always occurs. Until then, requiring a context at startup is an error (<code>RL2013</code>).</p>
-  <p class="small">To settle: how the values are passed to the runtime, including secrets, and how they are checked against the program's contexts.</p>
-
-  <h3>L010 · Conditions on contexts</h3>
-  <p>A <code>when</code> can test the contexts an operation requires, so several operations can respond to the same context in different cases. It needs number values (<a href="#L008">L008</a>), arithmetic (<a href="#L013">L013</a>) and reading data (<a href="#L014">L014</a>) first. The <a href="Plan-0.2.0.html#Q1">0.2.0 plan</a> suggests a small first form.</p>
-
   <h3>L011 · Same name in two capabilities</h3>
   <p>All names in a program share one set today, so two capabilities that both declare <code>Message</code> can't be used together (<code>RL2001</code>), and neither author can fix that. Instead, each capability will keep its own names:</p>
   <ul>
@@ -90,9 +83,6 @@
     <li>Inside a capability, its own names come first.</li>
   </ul>
   <p class="small">To settle: the syntax for an alias, and whether the program's own names win over a capability's or must differ. The IR already keeps the two apart (T007).</p>
-
-  <h3>L012 · A capability's language version</h3>
-  <p>A capability's file states a <code>languageVersion</code>, which is read and then ignored. That is harmless while 0.1 is the only version. Before 0.2, each capability should be checked by its own version's rules, so that a newer program can use an older capability. One that needs a version the tool doesn't have should be an error that says so. The server needs a field for it too, because Reder sends capabilities there.</p>
 </section>
 
 <section id="later">
@@ -104,7 +94,7 @@
     <tr><td>Decorators and mappings</td><td>Operators, qualifiers and conversions that a program declares itself</td><td>2.2</td></tr>
     <tr><td>Bindings that change state</td><td>What a binding may do to a context, and how long a context lives. Console input decides this: a binding would create a context or change one it was given, and the runtime would evaluate the result.</td><td>3.2, 4</td></tr>
     <tr><td>Other ways to evaluate</td><td><code>\evaluate</code>, which doesn't wait, and <code>or</code> and <code>and</code>, which depend on whether anything occurred</td><td>3.2</td></tr>
-    <tr><td>Qualification values</td><td><code>where</code>, which works out a value while deciding whether an operation occurs, and <code>Int?</code>, a number that may be missing. Dividing by a value and turning text into a number need one of them.</td><td>3.2</td></tr>
+    <tr><td>Qualification values</td><td><code>where</code>, which works out a value while deciding whether an operation occurs, and <code>Int?</code>, a number that may be missing. They let a program respond to what can fail, such as dividing by zero or turning text into a number.</td><td>3.2</td></tr>
     <tr><td>Operation hierarchies</td><td>Operations that share a parent's contexts and conditions, and <code>default</code></td><td>3.3</td></tr>
     <tr><td>Behaviors</td><td>Operations that apply while something is active, and reactions to change with <code>whenever</code></td><td>4</td></tr>
     <tr><td>Compositions and operables</td><td>Groups of contexts as values and declared types. L007 is the first small part.</td><td>5</td></tr>

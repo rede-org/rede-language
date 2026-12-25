@@ -17,7 +17,6 @@
 <section id="summary">
   <h2>Summary</h2>
   <p><code>to</code> turns a value into another type. In 0.2.0 it turns an <code>Int</code> into text, alone or as a context that holds text.</p>
-  <p class="callout"><b>Open:</b> <a href="Plan-0.2.0.html#Q8">Q8</a>. The page describes the recommended answers.</p>
 </section>
 
 <section id="behaviour">
@@ -42,7 +41,7 @@
 
 <section id="rules">
   <h2>Language rules</h2>
-  <p>New rules get their IDs when they are written into the Grammar and the Semantics, once the open questions are settled.</p>
+  <p>New rules get their IDs when they are written into the Grammar and the Semantics, which is the next step.</p>
   <div class="scroll"><table>
     <tr><th>Rule</th><th>What it will settle</th></tr>
     <tr><td>New, Grammar</td><td>How a conversion is written, and which ones exist</td></tr>
@@ -59,7 +58,7 @@
   <h2>Record</h2>
   <h3>Known limits</h3>
   <ul>
-    <li><b>Text can't become a number yet.</b> It can fail, so like division it waits for <code>where</code> or <code>Int?</code>. Nothing in 0.2.0 needs it, since there is no console input.</li>
+    <li><b>Text can't become a number yet.</b> It can fail, so it waits for <code>where</code> or <code>Int?</code>. Nothing in 0.2.0 needs it, since there is no console input.</li>
     <li><b>A program can't declare its own conversions.</b> The spec draft calls these mappings.</li>
   </ul>
   <h3>Decisions</h3>

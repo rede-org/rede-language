@@ -17,7 +17,6 @@
 <section id="summary">
   <h2>Summary</h2>
   <p><code>is</code> gives a new value to data in a context or a record. This is how an operation moves the program's state forward, and how it hands a result back to whatever evaluated it.</p>
-  <p class="callout"><b>Open:</b> <a href="Plan-0.2.0.html#Q5">Q5</a>, <a href="Plan-0.2.0.html#Q6">Q6</a>. The page describes the recommended answers.</p>
 </section>
 
 <section id="behaviour">
@@ -31,7 +30,7 @@ Move :: moves a Position by an Offset : operation &lt;position, offset&gt;?
     <li><b>The context itself changes.</b> Whoever evaluated it sees the new value as soon as the operation has finished, and so does every operation that occurs later.</li>
     <li><b>The right side is worked out first.</b> <code>{ }</code> sets several at once: every value is worked out, and then they are set from left to right.</li>
     <li><b><code>itself</code> on the right</b> is the value being replaced: <code>order(total) is itself + 1</code>.</li>
-    <li><b>A context's own name sets its primary value.</b> <code>score is score + 1</code> adds one to the <code>score</code> that was evaluated. Its other data stay as they are.</li>
+    <li><b>A context's own name sets its primary value.</b> <code>score is score + 1</code> adds one to the <code>score</code> that was evaluated. Its other data stay as they are. This needs a context that has a primary value.</li>
     <li><b>Records are copied.</b> After <code>segment(start) is other(start)</code>, changing one doesn't change the other. A record inside a context is changed through it: <code>segment(start)(x) is 5</code>.</li>
     <li><b>Changing data doesn't make anything occur.</b> Only <code>evaluate</code> does, until behaviors exist.</li>
   </ul>
@@ -47,7 +46,7 @@ Move :: moves a Position by an Offset : operation &lt;position, offset&gt;?
 
 <section id="rules">
   <h2>Language rules</h2>
-  <p>New rules get their IDs when they are written into the Grammar and the Semantics, once the open questions are settled.</p>
+  <p>New rules get their IDs when they are written into the Grammar and the Semantics, which is the next step.</p>
   <div class="scroll"><table>
     <tr><th>Rule</th><th>What it will settle</th></tr>
     <tr><td>New, Grammar</td><td>The <code>is</code> statement, and setting several values</td></tr>

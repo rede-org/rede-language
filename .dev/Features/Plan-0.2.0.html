@@ -10,8 +10,8 @@
 <main>
 <header>
   <h1>Plan for 0.2.0</h1>
-  <p>What Rede.Language 0.2.0 should add, and what has to be decided first.</p>
-  <p class="small">Written on 2026-12-25. This page goes away when 0.2.0 is done, and the <a href="FeatureMap.html">feature map</a> and the feature pages remain.</p>
+  <p>What Rede.Language 0.2.0 adds, and what is still to be decided.</p>
+  <p class="small">Current as of 2026-12-25. This page goes away when 0.2.0 is done, and the <a href="FeatureMap.html">feature map</a> and the feature pages remain.</p>
 </header>
 
 <section id="goal">
@@ -30,82 +30,63 @@ Start :: operation when initialized?
 
 <section id="scope">
   <h2>Scope</h2>
-  <h3>Requested</h3>
   <div class="scroll"><table>
-    <tr><th>Feature</th><th>Adds</th><th>Requested as</th></tr>
-    <tr><td><a href="L008_IntValues.html">L008 · Int values</a></td><td><code>7 as Score</code></td><td>Int, conversion to context</td></tr>
-    <tr><td><a href="L018_Converting.html">L018 · Converting</a></td><td><code>7 to Console Message</code></td><td>Int, conversion to context</td></tr>
-    <tr><td><a href="L013_Arithmetic.html">L013 · Arithmetic</a></td><td><code>score + bonus * 2</code></td><td>Int, basic arithmetic</td></tr>
-    <tr><td><a href="L014_ReadingData.html">L014 · Reading data</a></td><td><code>segment(start)(x)</code></td><td>Retrieving values</td></tr>
-    <tr><td><a href="L015_ChangingData.html">L015 · Changing data</a></td><td><code>order(total) is 15</code></td><td>Setting values</td></tr>
-    <tr><td><a href="L017_TextWithValues.html">L017 · Text with values</a></td><td><code>"Total: \(total)"</code></td><td>String composition</td></tr>
-  </table></div>
-  <p>"Conversion to context" could mean either of two things in the book, so the plan has both. <code>as</code> makes the number a context's value, and <code>to</code> turns it into text for a context that holds text.</p>
-  <h3>Suggested</h3>
-  <div class="scroll"><table>
-    <tr><th>Feature</th><th>Why</th><th>Recommended</th></tr>
-    <tr><td><a href="L016_NamedValues.html">L016 · New instances and named values</a></td><td>An operation that changes a context is only useful if the one that evaluated it can still name that context. It is also the only way to make a record. The other pages assume it.</td><td>Yes, needed</td></tr>
-    <tr><td><a href="FeatureMap.html#L012">L012 · A capability's language version</a></td><td><code>is</code> and <code>to</code> become keywords, so a name that contains either word stops working. That makes this language 0.2, and capabilities written for 0.1 have to keep working. The map already promised this before 0.2.</td><td>Yes, needed</td></tr>
-    <tr><td><a href="FeatureMap.html#L010">L010 · Conditions on contexts</a></td><td><code>when count &gt; 0</code>. Without it, no program can act on a number it worked out, and an operation that counts by causing itself can never stop. Arithmetic and reading data are most of the work already.</td><td>Yes</td></tr>
-    <tr><td><a href="FeatureMap.html#L005">L005 · Operation ordering</a></td><td>Once contexts can change, the order of two operations can change a result. The compiler already carries stated orders, but Rede.Net ignores them.</td><td>Next version</td></tr>
+    <tr><th>Feature</th><th>Adds</th></tr>
+    <tr><td><a href="L008_IntValues.html">L008 · Int values</a></td><td><code>7 as Score</code></td></tr>
+    <tr><td><a href="L018_Converting.html">L018 · Converting</a></td><td><code>7 to Console Message</code></td></tr>
+    <tr><td><a href="L013_Arithmetic.html">L013 · Arithmetic</a></td><td><code>score + bonus * 2</code></td></tr>
+    <tr><td><a href="L014_ReadingData.html">L014 · Reading data</a></td><td><code>segment(start)(x)</code></td></tr>
+    <tr><td><a href="L015_ChangingData.html">L015 · Changing data</a></td><td><code>order(total) is 15</code></td></tr>
+    <tr><td><a href="L016_NamedValues.html">L016 · New instances and named values</a></td><td><code>count is 0</code>, <code>order is Order [price[5]]</code></td></tr>
+    <tr><td><a href="L017_TextWithValues.html">L017 · Text with values</a></td><td><code>"Total: \(total)"</code></td></tr>
+    <tr><td><a href="L010_Conditions.html">L010 · Conditions on contexts</a></td><td><code>when count &gt; 0</code></td></tr>
+    <tr><td><a href="L009_StartingWithContexts.html">L009 · Starting with contexts</a></td><td><code>operation &lt;settings&gt; when initialized</code></td></tr>
+    <tr><td><a href="L012_CapabilityLanguageVersion.html">L012 · A capability's language version</a></td><td>Capabilities written for 0.1 keep working in 0.2</td></tr>
   </table></div>
   <h3>Left for later</h3>
   <ul>
-    <li><b><code>where</code> and <code>Int?</code>,</b> which the book uses for anything that can fail: dividing by a value, and turning text into a number.</li>
+    <li><b><a href="FeatureMap.html#L005">L005 · Operation ordering</a>,</b> in the next version. Until then, operations that change the same context can affect each other in an unspecified order. Contexts given at startup make this more likely, since several operations may share one.</li>
+    <li><b><code>where</code> and <code>Int?</code>,</b> which the book uses for what can fail. They will let a program respond to a division by zero, and turn text into a number.</li>
     <li><b>Console input.</b> It becomes possible once contexts can change, but needs its own design for what a binding may do.</li>
-    <li><b>A context that adapts another context.</b> The book does this often, as in <code>Fizz Buzz Input String :: a Console Response</code>, but 0.1 refuses it (<code>RL2003</code>) under <a href="../Language/Semantics.md#s-model-1">S-MODEL-1</a>. The rule should make room for it. It is now in the map's list for later.</li>
+    <li><b>A context that adapts another context.</b> The book does this often, but 0.1 refuses it (<code>RL2003</code>) under <a href="../Language/Semantics.md#s-model-1">S-MODEL-1</a>.</li>
     <li><b>Declaring operators, qualifiers and mappings,</b> other number types, and <code>Bool</code> as data.</li>
   </ul>
 </section>
 
 <section id="questions">
   <h2>To decide</h2>
-  <p>Each question is where the book is silent, or where following it has a consequence worth seeing first. The feature pages are written as if every recommendation is accepted.</p>
-  <h3 id="Q1">Q1 · What else goes into 0.2.0?</h3>
-  <p>The suggestions are in the table above. L016 and L012 are needed for the rest to work. Conditions are the one real choice.</p>
-  <p><b>Recommended:</b> add L016, L012 and L010, and leave L005 for the next version. L010 would be a small first form: <code>=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code> and <code>not</code>, where every <code>when</code> must hold. It is checked when the operation's turn comes, as the book's <code>after all</code> example in 3.2 needs. Its page follows once this is agreed.</p>
-  <p class="small">Affects the scope.</p>
-  <h3 id="Q2">Q2 · How does division work?</h3>
-  <p>The book allows a division that might fail only while an operation is qualifying, or with <code>Int?</code>. Neither exists yet. It also doesn't say how division rounds.</p>
-  <p><b>Recommended:</b> <code>/</code> and <code>%</code> accept only a written number other than zero in logic, and round down. Then the book's test for odd numbers, <code>number % 2 = 1</code>, is right for negative numbers too. Rounding toward zero, as C# does, would make it miss them.</p>
-  <p class="small">Affects <a href="FeatureMap.html#L013">L013</a>.</p>
+  <p>The feature pages are written as if each recommendation is accepted.</p>
   <h3 id="Q3">Q3 · How large can an <code>Int</code> be?</h3>
-  <p>Nothing has set a range. The spec draft lists <code>Long</code> and <code>Short</code> beside <code>Int</code>, which suggests a fixed size. With a fixed size, the language has to say what happens when a result doesn't fit.</p>
-  <p><b>Recommended:</b> any size. Arithmetic then can't fail or wrap around, and every target gives the same answer. Rede.Compiler and Rede.Net already work this way. The cost is slower arithmetic on targets without such a type. Fixing a size later would break programs that rely on large numbers.</p>
+  <p>Any size doesn't remove the difference between <code>Short</code>, <code>Int</code> and <code>Long</code>. Those would be types of their own, added later, each with a fixed range and a rule for what happens beyond it. <code>Int</code> would be the one without a range.</p>
+  <p>Rede.Net already does this with .NET's <code>BigInteger</code>, and Python's own integers work the same way. JavaScript has <code>BigInt</code>. C and C++ need a library. It is slower than a fixed size, which matters most for native output and for code that calculates a lot. A binding for a library that takes a 32-bit number has to check that the value fits.</p>
+  <p><b>Recommended:</b> any size. A range can't be added later without breaking programs, while faster fixed types can. The alternative is 64 bits, where a result that doesn't fit stops the program, as dividing by zero does.</p>
   <p class="small">Affects <a href="FeatureMap.html#L008">L008</a>, <a href="FeatureMap.html#L013">L013</a>.</p>
-  <h3 id="Q4">Q4 · What is <code>score + 1</code>?</h3>
-  <p>In book 5.2, adding to a context gives another context of the same type. So <code>score + 1</code> is a new <code>Score</code>. The book doesn't say what happens to the rest of its data, such as a player's name.</p>
-  <p><b>Recommended:</b> the other data start at their defaults, as they do with <code>as</code>. A footnote in book 2.3 points the same way. The alternative is to keep the left side's data.</p>
-  <p class="small">Affects <a href="FeatureMap.html#L013">L013</a>.</p>
-  <h3 id="Q5">Q5 · What does <code>score is 5</code> change?</h3>
-  <p>The book sets named data, as in <code>output(messages) is …</code>, but has no example for a context's primary value. It could change the <code>Score</code> that was evaluated, or make the name <code>score</code> mean something else inside the operation.</p>
-  <p><b>Recommended:</b> it changes the primary value of that same context, and leaves its other data alone. A name then always means the same context. One consequence: after <code>current is a</code>, writing <code>current is b</code> copies the value of <code>b</code> into <code>a</code>.</p>
-  <p class="small">Affects <a href="FeatureMap.html#L015">L015</a>, <a href="FeatureMap.html#L016">L016</a>.</p>
-  <h3 id="Q6">Q6 · Are records copied or shared?</h3>
-  <p>After <code>p is segment(start)</code>, does changing <code>p(x)</code> also change the segment? The book doesn't say.</p>
-  <p><b>Recommended:</b> copied. A record is plain data, and only contexts are shared. The segment is changed with <code>segment(start)(x) is 5</code>.</p>
-  <p class="small">Affects <a href="FeatureMap.html#L015">L015</a>, <a href="FeatureMap.html#L016">L016</a>.</p>
-  <h3 id="Q7">Q7 · How is data inside data written?</h3>
-  <p>The book never goes two levels deep.</p>
-  <p><b>Recommended:</b> <code>segment(start)(x)</code>, since the book says parentheses are a detail of the value before them. The alternative is <code>segment(start(x))</code>, which is how the spec draft nests namespaces.</p>
-  <p class="small">Affects <a href="FeatureMap.html#L014">L014</a>.</p>
-  <h3 id="Q8">Q8 · Does a number need <code>to String</code> inside text?</h3>
-  <p>The book calls what goes in <code>\( )</code> "additional strings", and never puts a number there. The spec draft writes <code>\(some value to string)</code>.</p>
-  <p><b>Recommended:</b> not inside <code>\( )</code>, where the meaning is clear, but still needed with <code>+</code>, as in book 5.2.</p>
-  <p class="small">Affects <a href="FeatureMap.html#L017">L017</a>, <a href="FeatureMap.html#L018">L018</a>.</p>
-  <h3 id="Q9">Q9 · What about a mistyped name?</h3>
-  <p><code>is</code> both names and changes values, so <code>totl is 5</code> quietly makes a new value instead of changing <code>total</code>.</p>
-  <p><b>Recommended:</b> warn about a named value that is never used. It would be the checker's first warning. The alternative is a separate word for naming, which the book doesn't have.</p>
-  <p class="small">Affects <a href="FeatureMap.html#L016">L016</a>.</p>
+  <h3 id="Q10">Q10 · Which operations occur at startup?</h3>
+  <p><code>evaluate</code> performs only operations that require exactly the contexts evaluated. If startup worked that way, giving an application both <code>Settings</code> and <code>Production</code> would skip an operation that requires only <code>Settings</code>.</p>
+  <p><b>Recommended:</b> an operation occurs if everything it requires was given, even if more was. Each type can be given once, so there is never a choice of which one an operation gets.</p>
+  <p class="small">Affects <a href="FeatureMap.html#L009">L009</a>.</p>
+  <h3 id="Q11">Q11 · Who checks the contexts an application is started with?</h3>
+  <p>They are given when the application starts, after the checker and the compiler have finished. The language can say what must be true, but not how the values are passed.</p>
+  <p><b>Recommended:</b> the runtime checks them against the program before anything occurs, and refuses to start if they don't fit. Rede.Net defines how they are passed, and Reder can warn earlier from the IR.</p>
+  <p class="small">Affects <a href="FeatureMap.html#L009">L009</a>.</p>
+  <h3 id="Q12">Q12 · What does dividing by zero do in a condition?</h3>
+  <p>In logic, it stops the program. In <code>when total / count &gt; 5</code>, the book would treat it like any other reason not to qualify.</p>
+  <p><b>Recommended:</b> follow the book, so the operation doesn't occur.</p>
+  <p class="small">Affects <a href="FeatureMap.html#L010">L010</a>, <a href="FeatureMap.html#L013">L013</a>.</p>
+  <h3 id="Q13">Q13 · When is a condition checked?</h3>
+  <p>If one operation changes a context, another that is waiting for its turn may stop qualifying, or start to. Suppose <code>Count Down</code> did <code>count is count - 1, evaluate count</code>. Every level shares one <code>Count</code>, which is <code>0</code> by the time each level gets to <code>Finish</code>. So <code>Done!</code> could be written several times, depending on an order that is unspecified.</p>
+  <p><b>Recommended:</b> at the operation's turn. The book needs this: in 3.2, an operation waits with <code>after all</code> for a response to be filled in, and then checks it. The alternative is to check all of them before the first one occurs, which avoids the surprise but breaks that example.</p>
+  <p class="small">Affects <a href="FeatureMap.html#L010">L010</a>.</p>
 </section>
 
 <section id="work">
   <h2>What the other projects need</h2>
   <ul>
-    <li><b>Rede.Compiler</b> already compiles <code>Int</code> literals. Everything else is new to it: arithmetic, reading, changing, names, instances, text and conditions.</li>
-    <li><b>Rede.Net</b> needs the same, and its contexts have to become changeable.</li>
+    <li><b>Rede.Compiler</b> already compiles <code>Int</code> literals. Everything else is new to it, except that contexts at startup need little.</li>
+    <li><b>Rede.Net</b> needs the same, its contexts have to become changeable, and it needs a way to be started with contexts.</li>
+    <li><b>Reder</b> defines the contexts a project starts with, and sends each capability's language version.</li>
     <li><b>The IR version can stay 1.</b> New kinds are allowed without a new version, and a compiler refuses a kind it doesn't know.</li>
-    <li><b>Suggested order:</b> L008, L014, L013, L018 and L017 only read data, so they can come first. L015 and L016 change state and belong together. L012 has to be done before the first new keyword.</li>
+    <li><b>Suggested order:</b> L012 first, before any new keyword. Then L008, L014, L013, L018, L017 and L010, which only read data. Then L015 and L016, which change it. L009 can be done at any point after L014.</li>
   </ul>
 </section>
 </main>

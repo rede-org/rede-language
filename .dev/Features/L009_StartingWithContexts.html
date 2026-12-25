@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L009: Starting with contexts (in design)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L009 · Starting with contexts</h1>
+  <p>Stage: <b>in design</b>, for language 0.2. Nothing here is built yet.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L002">L002</a> and <a href="FeatureMap.html#L014">L014</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>An application can be started with contexts, much like the arguments of other programs. An operation that is <code>when initialized</code> can require them, and occurs only if they were given.</p>
+  <p class="callout"><b>Open:</b> <a href="Plan-0.2.0.html#Q10">Q10</a>, <a href="Plan-0.2.0.html#Q11">Q11</a>. The page describes the recommended answer.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+<pre><code>Production :: context.
+Settings :: a String to greet with : context greeting["Hello"].
+
+Greet :: greets as the Settings say : operation &lt;settings&gt; when initialized?
+    evaluate settings(greeting) as Console Message.
+
+Warn :: warns that this is Production : operation &lt;production&gt; when initialized?
+    evaluate "This is production." as Console Message.</code></pre>
+  <div class="scroll"><table>
+    <tr><th>Started with</th><th>What occurs</th></tr>
+    <tr><td>Nothing</td><td>Neither</td></tr>
+    <tr><td><code>Settings</code></td><td><code>Greet</code></td></tr>
+    <tr><td><code>Settings</code> and <code>Production</code></td><td>Both, in an unspecified order</td></tr>
+  </table></div>  <ul>
+    <li><b>An operation occurs if everything it requires was given.</b> It doesn't matter that more was given. This differs from <code>evaluate</code>, where the contexts must match exactly.</li>
+    <li><b>An operation that requires nothing</b> always occurs at startup, as it does today.</li>
+    <li><b>Each type can be given once.</b> An operation that requires two of the same type can't be <code>when initialized</code>.</li>
+    <li><b>Operations share what was given.</b> If two require <code>Settings</code>, they get the same one, and see each other's changes.</li>
+    <li><b>Whoever starts the application gives the values.</b> Data without a value start at their default. If a name is unknown or a value doesn't suit its type, the application doesn't start, and the error says why.</li>
+  </ul>
+  <h3>What is reported</h3>
+  <div class="scroll"><table>
+    <tr><th>Written</th><th>Why it is an error</th></tr>
+    <tr><td><code>operation &lt;a, b&gt; when initialized</code>, where both are <code>Settings</code></td><td>Each type can be given only once (<code>RL2013</code>, with a new message)</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <p>New rules get their IDs when they are written into the Grammar and the Semantics, which is the next step.</p>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it will settle</th></tr>
+    <tr><td><a href="../Language/Grammar.md#g-op-3">G-OP-3</a></td><td>Changes: <code>when initialized</code> is allowed on an operation with parameters</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-init-1">S-INIT-1</a></td><td>Changes: which operations occur, and what they are given</td></tr>
+  </table></div>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p>The checker stops refusing these operations, and the IR needs nothing new: it already records what each operation requires and that it is <code>when initialized</code>. Rede.Net refuses such a program today, and needs a way to be given contexts. In Reder, they are defined for a project.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>Order is unspecified.</b> Operations that change what they were given at startup can affect each other, until <a href="FeatureMap.html#L005">L005</a>.</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>This isn't from the book,</b> which has only <code>when initialized</code> without contexts. The spec draft does it, with an operation for <code>Application Inputs</code>.</li>
+    <li><b>Values, including secrets, never have to be in source.</b> They are given each time the application starts.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

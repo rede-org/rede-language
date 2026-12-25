@@ -17,7 +17,6 @@
 <section id="summary">
   <h2>Summary</h2>
   <p>An operation can make a context or record with any of its data set, and can give a value a name to use later in its logic. Without this, nothing could read what another operation changed.</p>
-  <p class="callout"><b>Open:</b> <a href="Plan-0.2.0.html#Q5">Q5</a>, <a href="Plan-0.2.0.html#Q6">Q6</a>, <a href="Plan-0.2.0.html#Q9">Q9</a>. The page describes the recommended answers.</p>
 </section>
 
 <section id="behaviour">
@@ -30,10 +29,12 @@
     <li><b><code>Order</code> alone</b> makes an <code>Order</code> with every value at its default.</li>
     <li><b>Square brackets replace defaults:</b> <code>Order [quantity[3]]</code>. Values that aren't mentioned keep their default.</li>
     <li><b>The primary value comes first and has no name:</b> <code>Log Message ["Ready", level[2]]</code>. So <code>Score [7]</code> is the same as <code>7 as Score</code>.</li>
-    <li><b>This is the only way to make a record</b> with several values: <code>Point [x[1], y[2]]</code>.</li>
+    <li><b>Records are made the same way:</b> <code>Point [x[1], y[2]]</code>.</li>
+    <li><b>So are <code>Int</code> and <code>String</code>.</b> <code>Int</code> alone is <code>0</code>, and <code>String</code> alone is empty text.</li>
   </ul>
   <h3>Names</h3>
   <ul>
+    <li><b>Numbers and text can be named,</b> as in <code>count is 0</code> and <code>greeting is "Hello"</code>. They belong to the operation, and nothing outside it sees them.</li>
     <li><b><code>total is a + b</code></b> names a value, if <code>total</code> isn't a name yet. If it is, this changes it (<a href="FeatureMap.html#L015">L015</a>).</li>
     <li><b>A name lasts</b> from its statement to the end of the operation, and keeps its type.</li>
     <li><b>Naming a context doesn't copy it.</b> The name is that context. Naming a number, text or a record copies the value.</li>
@@ -52,7 +53,7 @@
 
 <section id="rules">
   <h2>Language rules</h2>
-  <p>New rules get their IDs when they are written into the Grammar and the Semantics, once the open questions are settled.</p>
+  <p>New rules get their IDs when they are written into the Grammar and the Semantics, which is the next step.</p>
   <div class="scroll"><table>
     <tr><th>Rule</th><th>What it will settle</th></tr>
     <tr><td>New, Grammar</td><td>How an instance is written</td></tr>

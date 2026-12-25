@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L012: A capability's language version (in design)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L012 · A capability's language version</h1>
+  <p>Stage: <b>in design</b>, for language 0.2. Nothing here is built yet.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L004">L004</a> and <a href="FeatureMap.html#T006">T006</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>Each capability is checked by the version of Rede it was written for, whatever version the program uses. This comes first, because 0.2 is the first version that changes what a word means.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <ul>
+    <li><b>What changes in 0.2:</b> <code>is</code>, <code>to</code> and <code>not</code> become keywords, so they can't be words of a name. In 0.1 they can.</li>
+    <li><b>A 0.1 capability keeps working</b> in a 0.2 program, even with such a name.</li>
+    <li><b>A 0.1 program keeps working too.</b> It gets an error if it uses something from 0.2, and the message names the version it needs (<code>RL9002</code>).</li>
+    <li><b>A capability that needs a newer version than the tool has</b> is an error that names the capability and the version.</li>
+    <li><b>A capability that doesn't say</b> is checked by the program's version.</li>
+  </ul>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <p>New rules get their IDs when they are written into the Grammar and the Semantics, which is the next step.</p>
+  <p>This is a tool matter, so it adds no rules. The new keywords belong to the features that use them.</p>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p>A capability's file already states a <code>languageVersion</code>, which is read and then ignored. It has to reach the lexer, since that is where keywords are recognized. The server needs a field for it as well, because Reder sends capabilities there. Until Reder fills it in, the program's version is used.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>A 0.2 program can't write a name that contains a new keyword.</b> If a 0.1 capability declares <code>Reply to Visitor</code>, a 0.2 program can include the capability, but can't name that context in its logic. No capability does this today.</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>The version belongs to each capability, not to the program,</b> so that a program can move to 0.2 before its capabilities do.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>
