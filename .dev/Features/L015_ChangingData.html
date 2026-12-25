@@ -10,7 +10,7 @@
 <main>
 <header>
   <h1>L015 · Changing data</h1>
-  <p>Stage: <b>in design</b>, for language 0.2. Nothing here is built yet.</p>
+  <p>Stage: <b>in design</b>, for language 0.2. The design is settled, and nothing here is built yet.</p>
   <p class="small">Builds on <a href="FeatureMap.html#L014">L014</a>. Works with <a href="FeatureMap.html#L016">L016</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
@@ -46,14 +46,13 @@ Move :: moves a Position by an Offset : operation &lt;position, offset&gt;?
 
 <section id="rules">
   <h2>Language rules</h2>
-  <p>New rules get their IDs when they are written into the Grammar and the Semantics, which is the next step.</p>
   <div class="scroll"><table>
-    <tr><th>Rule</th><th>What it will settle</th></tr>
-    <tr><td>New, Grammar</td><td>The <code>is</code> statement, and setting several values</td></tr>
-    <tr><td>New, Semantics</td><td>What changes, when, and who sees it</td></tr>
-    <tr><td>New, Semantics</td><td>That records are copied and contexts are not</td></tr>
-    <tr><td><a href="../Language/Semantics.md#s-model-1">S-MODEL-1</a></td><td>Changes: how a context changes is no longer undecided. What reacts to a change still is.</td></tr>
-    <tr><td><a href="../Language/Semantics.md#s-ord-1">S-ORD-1</a></td><td>Changes: a note that order now matters more often</td></tr>
+    <tr><th>Rule</th><th>What it settles</th></tr>
+    <tr><td><a href="../Language/Grammar.md#g-is-1">G-IS-1</a></td><td>The <code>is</code> statement, and setting several values</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-data-2">S-DATA-2</a></td><td>What changes, when, and who sees it</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-data-3">S-DATA-3</a></td><td>That records are copied and contexts are not</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-model-1">S-MODEL-1</a></td><td>Changed: how a context changes is no longer undecided. What reacts to a change still is.</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-ord-1">S-ORD-1</a></td><td>Changed: a note that order now matters more often</td></tr>
   </table></div>
 </section>
 

@@ -10,7 +10,7 @@
 <main>
 <header>
   <h1>L016 · New instances and named values</h1>
-  <p>Stage: <b>in design</b>, for language 0.2. Nothing here is built yet.</p>
+  <p>Stage: <b>in design</b>, for language 0.2. The design is settled, and nothing here is built yet.</p>
   <p class="small">Builds on <a href="FeatureMap.html#L014">L014</a> and <a href="FeatureMap.html#L015">L015</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
@@ -53,14 +53,13 @@
 
 <section id="rules">
   <h2>Language rules</h2>
-  <p>New rules get their IDs when they are written into the Grammar and the Semantics, which is the next step.</p>
   <div class="scroll"><table>
-    <tr><th>Rule</th><th>What it will settle</th></tr>
-    <tr><td>New, Grammar</td><td>How an instance is written</td></tr>
-    <tr><td>New, Grammar</td><td>How a value is named, and where the name can be used</td></tr>
-    <tr><td>New, Semantics</td><td>What a new instance holds, and what a name refers to</td></tr>
-    <tr><td><a href="../Language/Grammar.md#g-val-4">G-VAL-4</a></td><td>Changes: a name in logic may also be a named value or a type</td></tr>
-    <tr><td><a href="../Language/Grammar.md#g-eval-1">G-EVAL-1</a></td><td>Changes: <code>evaluate</code> also accepts <code>name is value</code></td></tr>
+    <tr><th>Rule</th><th>What it settles</th></tr>
+    <tr><td><a href="../Language/Grammar.md#g-val-5">G-VAL-5</a></td><td>How an instance is written</td></tr>
+    <tr><td><a href="../Language/Grammar.md#g-is-2">G-IS-2</a></td><td>How a value is named, and where the name can be used</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-new-1">S-NEW-1</a></td><td>What a new instance holds, and what a name refers to</td></tr>
+    <tr><td><a href="../Language/Grammar.md#g-val-4">G-VAL-4</a></td><td>Changed: a name in logic may also be a named value or a type</td></tr>
+    <tr><td><a href="../Language/Grammar.md#g-eval-1">G-EVAL-1</a></td><td>Changed: <code>evaluate</code> also accepts <code>name is value</code></td></tr>
   </table></div>
 </section>
 

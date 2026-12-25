@@ -10,14 +10,13 @@
 <main>
 <header>
   <h1>L008 · <code>Num</code> values in statements</h1>
-  <p>Stage: <b>in design</b>, for language 0.2. Nothing here is built yet.</p>
+  <p>Stage: <b>in design</b>, for language 0.2. The design is settled, and nothing here is built yet.</p>
   <p class="small">Builds on <a href="FeatureMap.html#L001">L001</a> and <a href="FeatureMap.html#L003">L003</a>. Used by <a href="FeatureMap.html#L013">L013</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
 <section id="summary">
   <h2>Summary</h2>
   <p>A number can be written wherever an operation's logic needs a value, and <code>as</code> makes it a context, as it does with text today.</p>
-  <p class="callout"><b>Open:</b> <a href="Plan-0.2.0.html#Q14">Q14</a>. The page describes the recommended answer.</p>
 </section>
 
 <section id="behaviour">
@@ -46,19 +45,19 @@ Start :: operation when initialized?
 
 <section id="rules">
   <h2>Language rules</h2>
-  <p>New rules get their IDs when they are written into the Grammar and the Semantics, which is the next step.</p>
   <div class="scroll"><table>
-    <tr><th>Rule</th><th>What it will settle</th></tr>
-    <tr><td><a href="../Language/Grammar.md#g-val-1">G-VAL-1</a></td><td>Changes: a number is a literal value</td></tr>
-    <tr><td><a href="../Language/Grammar.md#g-val-2">G-VAL-2</a></td><td>Changes: <code>as</code> also accepts a record</td></tr>
-    <tr><td><a href="../Language/Semantics.md#s-as-1">S-AS-1</a></td><td>Changes: the same, when the program runs</td></tr>
-    <tr><td><a href="../Language/Semantics.md#s-state-1">S-STATE-1</a></td><td>Changes: what a <code>Num</code> can hold</td></tr>
+    <tr><th>Rule</th><th>What it settles</th></tr>
+    <tr><td><a href="../Language/Grammar.md#g-val-1">G-VAL-1</a></td><td>Changed: a number is a literal value</td></tr>
+    <tr><td><a href="../Language/Grammar.md#g-val-2">G-VAL-2</a></td><td>Changed: <code>as</code> also accepts a record</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-as-1">S-AS-1</a></td><td>Changed: the same, when the program runs</td></tr>
+    <tr><td><a href="../Language/Grammar.md#g-name-2">G-NAME-2</a></td><td>The names kept for later number types</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-num-1">S-NUM-1</a></td><td>What a <code>Num</code> can hold</td></tr>
   </table></div>
 </section>
 
 <section id="how-it-works">
   <h2>How it works</h2>
-  <p>The lexer already reads numbers, with or without a decimal point. The parser and the checker have to accept them in logic. The name <code>Int</code> becomes <code>Num</code> in the IR, in Rede.Compiler and in Rede.Net, which all know it today. Rede.Net keeps whole numbers of any size already. For decimals it needs a small type of its own, such as a whole number and the position of the decimal point, since .NET's <code>decimal</code> stops at 28 digits.</p>
+  <p>The lexer already reads numbers, with or without a decimal point. The parser and the checker have to accept them in logic. Rede.Net keeps whole numbers of any size already. For decimals it needs a small type of its own, such as a whole number and the position of the decimal point, since .NET's <code>decimal</code> stops at 28 digits.</p>
 </section>
 
 <section id="record">

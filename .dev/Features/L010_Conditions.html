@@ -10,14 +10,13 @@
 <main>
 <header>
   <h1>L010 · Conditions on contexts</h1>
-  <p>Stage: <b>in design</b>, for language 0.2. Nothing here is built yet.</p>
+  <p>Stage: <b>in design</b>, for language 0.2. The design is settled, and nothing here is built yet.</p>
   <p class="small">Builds on <a href="FeatureMap.html#L002">L002</a>, <a href="FeatureMap.html#L013">L013</a> and <a href="FeatureMap.html#L014">L014</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
 <section id="summary">
   <h2>Summary</h2>
   <p><code>when</code> can test the contexts that an operation requires. Several operations can then respond to the same context in different cases, and an operation that causes itself can stop.</p>
-  <p class="callout"><b>Open:</b> <a href="Plan-0.2.0.html#Q12">Q12</a>, <a href="Plan-0.2.0.html#Q13">Q13</a>. The page describes the recommended answer.</p>
 </section>
 
 <section id="behaviour">
@@ -34,7 +33,7 @@ Finish :: ends a Count : operation &lt;count&gt; when count = 0?
     <li><b>Numbers</b> are compared with <code>=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code> and <code>&gt;=</code>. <b>Text</b> is compared with <code>=</code>, and capital letters count.</li>
     <li><b>Each side is a value,</b> with arithmetic if needed: <code>when number % 2 = 0</code>.</li>
     <li><b><code>not</code> reverses a condition:</b> <code>when not count = 0</code>.</li>
-    <li><b>Every condition must hold.</b> Several are separated by commas, and <code>when initialized</code> can be one of them.</li>
+    <li><b>Every condition must hold.</b> Several are separated by commas, each with its own <code>when</code>, and <code>when initialized</code> can be one of them.</li>
     <li><b>It is checked when the operation's turn comes.</b> A change made by an operation before it counts.</li>
     <li><b>An operation that doesn't occur isn't an error,</b> even if none does.</li>
   </ul>
@@ -49,13 +48,12 @@ Finish :: ends a Count : operation &lt;count&gt; when count = 0?
 
 <section id="rules">
   <h2>Language rules</h2>
-  <p>New rules get their IDs when they are written into the Grammar and the Semantics, which is the next step.</p>
   <div class="scroll"><table>
-    <tr><th>Rule</th><th>What it will settle</th></tr>
-    <tr><td><a href="../Language/Grammar.md#g-op-3">G-OP-3</a></td><td>Changes: a condition is a qualification</td></tr>
-    <tr><td>New, Grammar</td><td>The comparisons, and where they are allowed</td></tr>
-    <tr><td><a href="../Language/Semantics.md#s-eval-1">S-EVAL-1</a></td><td>Changes: when a condition is checked</td></tr>
-    <tr><td>New, Semantics</td><td>What each comparison means</td></tr>
+    <tr><th>Rule</th><th>What it settles</th></tr>
+    <tr><td><a href="../Language/Grammar.md#g-op-3">G-OP-3</a></td><td>Changed: a condition is a qualification</td></tr>
+    <tr><td><a href="../Language/Grammar.md#g-op-4">G-OP-4</a></td><td>The comparisons, and where they are allowed</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-eval-1">S-EVAL-1</a></td><td>Changed: when a condition is checked</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-when-1">S-WHEN-1</a></td><td>What each comparison means, and when it is checked</td></tr>
   </table></div>
 </section>
 
@@ -69,7 +67,6 @@ Finish :: ends a Count : operation &lt;count&gt; when count = 0?
   <h3>Known limits</h3>
   <ul>
     <li><b>Counting nests.</b> Each step of <code>Count Down</code> waits for the next, and Rede.Net stops at 1000 levels unless told otherwise (<a href="../Language/Semantics.md#s-term-1">S-TERM-1</a>). The book's <code>foreach</code> will avoid this.</li>
-    <li><b>Changing a context that is being counted can surprise.</b> Other operations waiting for their turn see the change (<a href="Plan-0.2.0.html#Q13">Q13</a>). Evaluating a new context, as <code>Count Down</code> does, avoids it.</li>
     <li><b>Conditions exist only after <code>when</code>.</b> True and false aren't values yet, so a comparison can't be named.</li>
     <li><b>There is no <code>and</code> or <code>or</code>.</b> Commas do the first, and a second operation does the other.</li>
   </ul>
@@ -77,6 +74,8 @@ Finish :: ends a Count : operation &lt;count&gt; when count = 0?
   <ul>
     <li><b>One <code>=</code> compares.</b> This follows <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-2-creating-context/2.2-decorators">book 2.2</a>, and <code>not</code> is from <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-3-evaluating-with-operations/3.2-expanding-on-when">book 3.2</a>.</li>
     <li><b>Checked at its turn.</b> In <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-3-evaluating-with-operations/3.2-expanding-on-when">book 3.2</a>, an operation uses <code>after all</code> so that a <code>Console Response</code> is filled in before its own qualification is worked out.</li>
+    <li><b>A change affects the operations still waiting, and that is meant.</b> If <code>Count Down</code> did <code>count is count - 1, evaluate count</code>, every level would share one <code>Count</code>, and <code>Done!</code> could be written several times. Evaluating a new context, as above, avoids it.</li>
+    <li><b>Dividing by zero in a condition</b> means that the operation doesn't occur, as in the book. In logic, it stops the program.</li>
     <li>The book has one slip here: 5.2 writes <code>when i % 3</code> where 3.3 has <code>when i % 3 = 0</code>.</li>
   </ul>
 </section>

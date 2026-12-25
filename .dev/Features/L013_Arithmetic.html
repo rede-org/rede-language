@@ -10,7 +10,7 @@
 <main>
 <header>
   <h1>L013 · Arithmetic</h1>
-  <p>Stage: <b>in design</b>, for language 0.2. Nothing here is built yet.</p>
+  <p>Stage: <b>in design</b>, for language 0.2. The design is settled, and nothing here is built yet.</p>
   <p class="small">Builds on <a href="FeatureMap.html#L008">L008</a> and <a href="FeatureMap.html#L014">L014</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
@@ -36,7 +36,7 @@
   <p>From first to last: <code>( )</code>, then <code>-a</code>, then <code>as</code> and <code>to</code>, then <code>* / %</code>, then <code>+ -</code>. Equal ones go from left to right.</p>
   <p><code>as</code> and <code>to</code> come before the arithmetic, so a sum needs parentheses: <code>(1 + 2) as Score</code>. Without them, <code>2</code> alone becomes the <code>Score</code>.</p>
   <h3>Dividing by zero</h3>
-  <p>Any number can be divided by, including a named value that turns out to be zero. If it is zero when the operation runs, the program stops with an error, and the runtime decides how to report it. A written <code>0</code> is an error before the program runs.</p>
+  <p>Any number can be divided by, including a named value that turns out to be zero. If it is zero when the operation runs, the program stops with an error, and the runtime decides how to report it. A written <code>0</code> is an error before the program runs. In a condition, dividing by zero means that the operation doesn't occur (<a href="FeatureMap.html#L010">L010</a>).</p>
   <h3>Arithmetic on a context</h3>
   <p>The result has the type of the left side. If <code>score</code> is a <code>Score</code>, then <code>score + 1</code> is a new <code>Score</code>, which can be evaluated directly. Its other data are copied from <code>score</code>, and neither side changes.</p>
   <p>This works because <code>Score</code> is itself a <code>Num</code>, so it inherits the operators. A context without a primary <code>Num</code> has none until programs can declare their own. Its data are changed by name instead: <code>order(price) is order(price) + 1</code>.</p>
@@ -52,12 +52,11 @@
 
 <section id="rules">
   <h2>Language rules</h2>
-  <p>New rules get their IDs when they are written into the Grammar and the Semantics, which is the next step.</p>
   <div class="scroll"><table>
-    <tr><th>Rule</th><th>What it will settle</th></tr>
-    <tr><td>New, Grammar</td><td>The operators, their order, and parentheses</td></tr>
-    <tr><td>New, Semantics</td><td>What each operator gives, including rounding, size and dividing by zero</td></tr>
-    <tr><td>New, Semantics</td><td>The type of a result, and what happens to a context's other data</td></tr>
+    <tr><th>Rule</th><th>What it settles</th></tr>
+    <tr><td><a href="../Language/Grammar.md#g-val-7">G-VAL-7</a></td><td>The operators, their order, and parentheses</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-num-2">S-NUM-2</a></td><td>What each operator gives, including rounding, size and dividing by zero</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-num-3">S-NUM-3</a></td><td>The type of a result, and what happens to a context's other data</td></tr>
   </table></div>
 </section>
 

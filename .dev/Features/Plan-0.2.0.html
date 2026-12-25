@@ -10,7 +10,7 @@
 <main>
 <header>
   <h1>Plan for 0.2.0</h1>
-  <p>What Rede.Language 0.2.0 adds, and what is still to be decided.</p>
+  <p>What Rede.Language 0.2.0 adds. Everything is decided, and nothing is built yet.</p>
   <p class="small">Current as of 2026-12-25. This page goes away when 0.2.0 is done, and the <a href="FeatureMap.html">feature map</a> and the feature pages remain.</p>
 </header>
 
@@ -53,38 +53,27 @@ Start :: operation when initialized?
   </ul>
 </section>
 
-<section id="questions">
-  <h2>To decide</h2>
-  <p>The feature pages are written as if each recommendation is accepted.</p>
-  <h3 id="Q10">Q10 · Which operations occur at startup?</h3>
-  <p><code>evaluate</code> performs only operations that require exactly the contexts evaluated. If startup worked that way, giving an application both <code>Settings</code> and <code>Production</code> would skip an operation that requires only <code>Settings</code>.</p>
-  <p><b>Recommended:</b> an operation occurs if everything it requires was given, even if more was. Each type can be given once, so there is never a choice of which one an operation gets.</p>
-  <p class="small">Affects <a href="FeatureMap.html#L009">L009</a>.</p>
-  <h3 id="Q11">Q11 · Who checks the contexts an application is started with?</h3>
-  <p>They are given when the application starts, after the checker and the compiler have finished. The language can say what must be true, but not how the values are passed.</p>
-  <p><b>Recommended:</b> the runtime checks them against the program before anything occurs, and refuses to start if they don't fit. Rede.Net defines how they are passed, and Reder can warn earlier from the IR.</p>
-  <p class="small">Affects <a href="FeatureMap.html#L009">L009</a>.</p>
-  <h3 id="Q12">Q12 · What does dividing by zero do in a condition?</h3>
-  <p>In logic, it stops the program. In <code>when total / count &gt; 5</code>, the book would treat it like any other reason not to qualify.</p>
-  <p><b>Recommended:</b> follow the book, so the operation doesn't occur.</p>
-  <p class="small">Affects <a href="FeatureMap.html#L010">L010</a>, <a href="FeatureMap.html#L013">L013</a>.</p>
-  <h3 id="Q13">Q13 · When is a condition checked?</h3>
-  <p>If one operation changes a context, another that is waiting for its turn may stop qualifying, or start to. Suppose <code>Count Down</code> did <code>count is count - 1, evaluate count</code>. Every level shares one <code>Count</code>, which is <code>0</code> by the time each level gets to <code>Finish</code>. So <code>Done!</code> could be written several times, depending on an order that is unspecified.</p>
-  <p><b>Recommended:</b> at the operation's turn. The book needs this: in 3.2, an operation waits with <code>after all</code> for a response to be filled in, and then checks it. The alternative is to check all of them before the first one occurs, which avoids the surprise but breaks that example.</p>
-  <p class="small">Affects <a href="FeatureMap.html#L010">L010</a>.</p>
-  <h3 id="Q14">Q14 · What happens to <code>Int</code> in 0.1?</h3>
-  <p>Language version 0.1 already has <code>Int</code> as a type, in Rede.Language, Rede.Compiler and Rede.Net. A 0.1 program can declare one but can't do anything with it, and 0.1 isn't merged yet.</p>
-  <p><b>Recommended:</b> rename it to <code>Num</code> in 0.1 as well, before the first release. Then the old name never has to be supported. The alternative is to leave 0.1 alone, and treat an <code>Int</code> from a 0.1 capability as a <code>Num</code>.</p>
-  <p class="small">Affects <a href="FeatureMap.html#L008">L008</a>, <a href="FeatureMap.html#L012">L012</a>.</p>
+<section id="decisions">
+  <h2>Main decisions</h2>
+  <p>The feature pages have the reasons and the smaller decisions. The exact rules are in the <a href="../Language/Grammar.md">Grammar</a> and the <a href="../Language/Semantics.md">Semantics</a>.</p>
+  <ul>
+    <li><b>The number type is <code>Num</code>,</b> exact and of any size, with decimals. The book has <code>Int</code>, which is kept for a later type with a fixed size. The name changes in 0.1 already.</li>
+    <li><b><code>7 / 2</code> is <code>3.5</code>.</b> Quotients that never end keep 34 digits.</li>
+    <li><b>Dividing by zero</b> stops the program in logic. In a condition, the operation just doesn't occur.</li>
+    <li><b>Contexts are shared, and everything else is copied.</b> <code>score is 5</code> changes the <code>Score</code> that was evaluated. <code>score + 1</code> is a new one, with its other data copied.</li>
+    <li><b>At startup, every operation that has what it requires occurs,</b> even if more contexts were given. <code>evaluate</code> still needs an exact match. The runtime checks what it was given before it starts.</li>
+    <li><b>A condition is checked when the operation's turn comes,</b> so it sees what earlier operations changed.</li>
+  </ul>
 </section>
 
 <section id="work">
   <h2>What the other projects need</h2>
   <ul>
-    <li><b>Rede.Compiler</b> already compiles whole numbers, under the name <code>Int</code>. It needs the name <code>Num</code> and decimals. Everything else is new to it, except that contexts at startup need little.</li>
+    <li><b>Rede.Compiler</b> already compiles whole numbers, and needs decimals. Everything else is new to it, except that contexts at startup need little.</li>
     <li><b>Rede.Net</b> needs the same, and a type that keeps exact decimals. Its contexts have to become changeable, and it needs a way to be started with contexts.</li>
     <li><b>Reder</b> defines the contexts a project starts with, and sends each capability's language version.</li>
     <li><b>The IR version can stay 1.</b> New kinds are allowed without a new version, and a compiler refuses a kind it doesn't know.</li>
+    <li><b>The rename from <code>Int</code> to <code>Num</code></b> belongs to 0.1, so both need it before any of this.</li>
     <li><b>Suggested order:</b> L012 first, before any new keyword. Then L008, L014, L013, L018, L017 and L010, which only read data. Then L015 and L016, which change it. L009 can be done at any point after L014.</li>
   </ul>
 </section>

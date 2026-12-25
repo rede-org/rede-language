@@ -323,3 +323,22 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Example:** `Console Message :: a String of text to show in the console : context.`
 - **Since:** 0.1
 - **Status:** Implemented
+
+---
+
+## Added in 0.2
+
+Specified, and not built yet. Each becomes an entry of its own when it is.
+
+| Spelling | Kind | Meaning | Used in |
+|---|---|---|---|
+| `is` | keyword | Changes data, or names a value | [G-IS-1](Grammar.md#g-is-1), [G-IS-2](Grammar.md#g-is-2) |
+| `to` | keyword | Converts a value | [G-VAL-8](Grammar.md#g-val-8) |
+| `not` | keyword | Reverses a condition | [G-OP-4](Grammar.md#g-op-4) |
+| `+` `-` `*` `/` `%` | symbol | Arithmetic. `+` also joins text. | [G-VAL-7](Grammar.md#g-val-7) |
+| `=` `<` `>` `<=` `>=` | symbol | Compare two values | [G-OP-4](Grammar.md#g-op-4) |
+| `( )` | symbol | A detail after a value, and otherwise grouping | [G-VAL-6](Grammar.md#g-val-6), [G-VAL-7](Grammar.md#g-val-7) |
+| `{ }` | symbol | Several values for several data | [G-IS-1](Grammar.md#g-is-1) |
+| `\( )` | symbol | A value inside text | [G-LEX-5](Grammar.md#g-lex-5) |
+| `itself` | keyword | Also the value being replaced | [G-IS-1](Grammar.md#g-is-1) |
+| `Byte` `Short` `Int` `Long` `Float` | reserved name | Kept for later number types | [G-NAME-2](Grammar.md#g-name-2) |

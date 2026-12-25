@@ -37,6 +37,7 @@ One section per rule. The heading is the rule's **ID** and name. IDs are `G-<ARE
 | **Feature** | The feature it belongs to in the [feature map](../Features/FeatureMap.html) |
 | **Since** | Language version that introduced it |
 | **Status** | `Draft`, `Specified` or `Implemented` |
+| **In 0.2** | What the next language version changes. It isn't built yet. |
 | **Conformance** | Conformance case(s) covering it, under `tests/conformance/` |
 
 Group rules by area: lexical structure first, then top-down: program structure, names, declarations (contexts and records, operations, behaviors, compositions, capability aliasing), conditions ("when"), ordering, procedural statements, expressions.
@@ -97,6 +98,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Valid examples:** `Position`, `x`, `_count2`, `Größe`
 - **Invalid examples:** `#tag` (`#` is not a Rede character: RL0001)
 - **Produces:** `TokenKind.Word`, or a keyword token
+- **In 0.2:** `is`, `to` and `not` become keywords. A program or capability written for 0.1 can still use them in names.
 - **Feature:** [L006](../Features/FeatureMap.html#L006)
 - **Since:** 0.1
 - **Status:** Implemented
@@ -140,10 +142,37 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Valid examples:** `"Hello World!"`, `""`, `"say \"hi\""`, `"line one\nline two"`
 - **Invalid examples:** `"Hello` (unclosed: RL0002), `"\q"` (RL0003), `"Hello \(name)"` (RL0006, for now)
 - **Produces:** `TokenKind.String`, whose value is the decoded text
+- **In 0.2:** `\(` starts a value inside the string ([G-LEX-5](#g-lex-5)).
 - **Feature:** [L003](../Features/FeatureMap.html#L003)
 - **Since:** 0.1
 - **Status:** Implemented
 - **Conformance:** `hello-world`, `operation-syntax-errors`
+
+### G-LEX-5
+
+**Text with values**
+
+- **Syntax:**
+  ```ebnf
+  STRING = '"' , { string-character | escape | text-value } , '"' ;
+  text-value = "\(" , value , ")" ;
+  ```
+- **Meaning:** `\( )` places a value in text. What is inside is worked out first and then turned into text. A value may contain strings of its own.
+- **Semantics:** [S-TEXT-1](Semantics.md#s-text-1)
+- **Constraints:**
+  - The value must be a `String` or a `Num`, or a context or record whose primary value is one (**RL2010** if there is no primary value).
+  - A value is required (**RL1009**), and its `)` must be there (**RL1001**).
+  - The whole string still ends on the line it began on (**RL0002**).
+  - A stand-in in a declaration can't contain values (new code).
+- **Valid examples:** `"Total: \(price * count)"`, `"Hello \(visitor (first name))!"`
+- **Invalid examples:**
+  - `"\()"` (RL1009)
+  - `"\(segment)"`, where `Segment` has no primary value (RL2010)
+- **Produces:** assigned when implemented
+- **Feature:** [L017](../Features/FeatureMap.html#L017)
+- **Since:** 0.2
+- **Status:** Specified
+- **Conformance:** none yet
 
 ---
 
@@ -205,6 +234,29 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Since:** 0.1
 - **Status:** Implemented
 - **Conformance:** `context-declarations`, `declaration-errors`
+
+### G-NAME-2
+
+**Reserved type names**
+
+- **Syntax:**
+  ```ebnf
+  reserved-name = "Byte" | "Short" | "Int" | "Long" | "Float" ;
+  ```
+- **Meaning:** These names are kept for number types that may come later, so that adding one never breaks a program. They mean nothing yet.
+- **Semantics:** none
+- **Constraints:**
+  - None of them can be the whole name of a declaration (new code). A longer name may contain one.
+  - As a word on its own in a description, one that isn't part of a declared name is an error (new code), whose message suggests `Num`.
+- **Valid examples:** `Long Message :: a String : context.`
+- **Invalid examples:**
+  - `Long :: a String : context.`
+  - `Count :: an Int : context.`
+- **Produces:** assigned when implemented
+- **Feature:** [L008](../Features/FeatureMap.html#L008)
+- **Since:** 0.2
+- **Status:** Specified
+- **Conformance:** none yet
 
 ---
 
@@ -331,6 +383,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `Ratio :: Num : context value[1.5].`: a `Num` can't have a decimal point in 0.1 (RL2006), so `1.0` is refused too.
   - `context x[y].`: a stand-in needs a number (RL1005).
 - **Produces:** each `IrField`'s `default` and `isDefaultExplicit`
+- **In 0.2:** the number may have a decimal point, since a `Num` may ([S-NUM-1](Semantics.md#s-num-1)). A stand-in is still only a number or a string without values in it.
 - **Feature:** [L001](../Features/FeatureMap.html#L001)
 - **Since:** 0.1
 - **Status:** Implemented
@@ -371,6 +424,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `Hello :: operation? evaluate "Hello" as Console Message.`: nothing says when it occurs (RL1011).
   - `Hello :: operation when initialized? "Hello" as Console Message.`: the logic needs a statement such as `evaluate` (RL1008).
 - **Produces:** `IrOperation`: description, parameters, qualifications, body (statements), whether it is external, and what it depends on
+- **In 0.2:** a statement may also change data ([G-IS-1](#g-is-1)) or name a value ([G-IS-2](#g-is-2)).
 - **Feature:** [L002](../Features/FeatureMap.html#L002)
 - **Since:** 0.1
 - **Status:** Implemented
@@ -423,10 +477,38 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Valid examples:** `operation when initialized?`. A qualification may be repeated, and qualifications may be on separate lines.
 - **Invalid examples:** `operation when number % 2 = 0?` (not supported yet: RL1007)
 - **Produces:** the `IrOperation`'s `qualifications` (`whenInitialized`)
+- **In 0.2:** a qualification may be a condition ([G-OP-4](#g-op-4)). An operation with parameters may be `when initialized` ([S-INIT-2](Semantics.md#s-init-2)), unless two of its parameters have the same type (**RL2013**, with a new message).
 - **Feature:** [L002](../Features/FeatureMap.html#L002)
 - **Since:** 0.1
 - **Status:** Implemented (`when initialized` only)
 - **Conformance:** `hello-world`, `operation-errors`, `operation-syntax-errors`
+
+### G-OP-4
+
+**Conditions**
+
+- **Syntax:**
+  ```ebnf
+  qualification = "when" , ( "initialized" | condition-test ) ;
+  condition-test = [ "not" ] , value , comparison , value ;
+  comparison = "=" | "<" | ">" | "<=" | ">=" ;
+  ```
+- **Meaning:** A condition is a qualification that compares two values, worked out from the contexts the operation requires. `not` reverses it. An operation with several qualifications needs all of them, and each is written with its own `when`.
+- **Semantics:** [S-WHEN-1](Semantics.md#s-when-1)
+- **Constraints:**
+  - Only the operation's parameters, types and literals can be used.
+  - Numbers can be compared in every way, and text only with `=`. Both sides must be the same kind (new code). A context or record stands for its primary value (**RL2010** if it has none).
+  - A comparison is required (new code), and compares two values only (new code).
+- **Valid examples:** `operation <count> when count > 0?`, `operation <number> when number % 3 = 0, when not number % 5 = 0?`
+- **Invalid examples:**
+  - `when count`: a number isn't a condition.
+  - `when count = "0"`: a number and text.
+  - `when 0 < count < 5`: write two conditions.
+- **Produces:** assigned when implemented
+- **Feature:** [L010](../Features/FeatureMap.html#L010)
+- **Since:** 0.2
+- **Status:** Specified
+- **Conformance:** none yet
 
 ---
 
@@ -454,10 +536,64 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Invalid examples:**
   - `evaluate "Hello".`: a `String` is not a context (RL2012).
 - **Produces:** `IrEvaluate`
+- **In 0.2:** `evaluate` also accepts `name is value` ([G-IS-2](#g-is-2)), which names a context and evaluates it.
 - **Feature:** [L003](../Features/FeatureMap.html#L003)
 - **Since:** 0.1
 - **Status:** Implemented (the book's `\evaluate`, which doesn't wait, comes later)
 - **Conformance:** `hello-world`, `operation-errors`
+
+### G-IS-1
+
+**Changing data**
+
+- **Syntax:**
+  ```ebnf
+  change-statement = target , "is" , ( value | "{" , value , { "," , value } , "}" ) ;
+  target = name , { detail } , [ details ] ;
+  details = "(" , name , "," , name , { "," , name } , ")" ;
+  ```
+- **Meaning:** Gives a new value to data of a context or record. The name alone stands for the primary value. `details` name several data of the same thing, which take the values in `{ }` in order. In a value, `itself` is what the target holds now.
+- **Semantics:** [S-DATA-2](Semantics.md#s-data-2), [S-DATA-3](Semantics.md#s-data-3)
+- **Constraints:**
+  - The name must be one that the operation already has: a parameter or a named value. Otherwise the statement is [G-IS-2](#g-is-2).
+  - The value must suit the type of what is changed (**RL2011**). A context changed by its name alone must have a primary value (**RL2010**).
+  - There must be as many values as names, and `{ }` only with several names (new code).
+  - Only a name or its details can be changed (new code).
+  - `itself` can't be used when several data are changed at once (new code).
+- **Valid examples:** `order(total) is order(quantity) * order(price)`, `score is score + 1`, `order(total) is itself + 1`, `position(x, y) is {1, 2}`
+- **Invalid examples:**
+  - `order(total) is "ten"` (RL2011)
+  - `position(x, y) is {1}`: two names, one value.
+  - `score + 1 is 5`
+- **Produces:** assigned when implemented
+- **Feature:** [L015](../Features/FeatureMap.html#L015)
+- **Since:** 0.2
+- **Status:** Specified
+- **Conformance:** none yet
+
+### G-IS-2
+
+**Naming a value**
+
+- **Syntax:**
+  ```ebnf
+  naming-statement = name , "is" , value ;
+  ```
+- **Meaning:** Gives a value a name for the rest of the operation, if the operation doesn't have that name yet. The name keeps the type of its first value. As part of `evaluate`, it names a context and evaluates it.
+- **Semantics:** [S-NEW-1](Semantics.md#s-new-1)
+- **Constraints:**
+  - The name can't be that of a declaration or a built-in type (new code).
+  - The name can be used only after its statement (**RL2014**).
+  - A name that is never used is a warning (new code), since it is probably a misspelling. A name in an `evaluate` counts as used.
+- **Valid examples:** `total is price * count`, `greeting is "Hello"`, `evaluate order is Order [price[5]]`
+- **Invalid examples:**
+  - `Score is 5`, where `Score` is declared.
+  - `total is 5` and then `total is "five"` (RL2011)
+- **Produces:** assigned when implemented
+- **Feature:** [L016](../Features/FeatureMap.html#L016)
+- **Since:** 0.2
+- **Status:** Specified
+- **Conformance:** none yet
 
 ---
 
@@ -478,6 +614,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Valid examples:** `"Hello World!"`
 - **Invalid examples:** `evaluate as Console Message.` (no value: RL1009)
 - **Produces:** `IrLiteral` of type `String`
+- **In 0.2:** a value is the `value` of [G-VAL-7](#g-val-7), and a literal is a string or a number.
 - **Feature:** [L003](../Features/FeatureMap.html#L003)
 - **Since:** 0.1
 - **Status:** Implemented (strings only)
@@ -500,6 +637,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `"Hello" as Count` where `Count :: Num : context.` (RL2011).
   - `visitor as Console Message`, where `visitor` is an input context: a context is never another context's value (RL2011).
 - **Produces:** `IrAs` (the value, and the context's symbol id)
+- **In 0.2:** the name may be a record as well as a context. A record still can't be evaluated. `as` can follow any value in the order that [G-VAL-7](#g-val-7) gives.
 - **Feature:** [L003](../Features/FeatureMap.html#L003)
 - **Since:** 0.1
 - **Status:** Implemented
@@ -555,7 +693,111 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `operation <message>? evaluate massage.`: no parameter has that name (RL2014).
   - `evaluate Console Message.`: a context's type, not an input context (RL2014).
 - **Produces:** `IrInput` (the parameter's name and type)
+- **In 0.2:** the name may also be a value that the operation has named ([G-IS-2](#g-is-2)) or a type ([G-VAL-5](#g-val-5)). An operation's own names are looked for first.
 - **Feature:** [L003](../Features/FeatureMap.html#L003)
 - **Since:** 0.1
 - **Status:** Implemented (whole contexts only, not the data inside them)
 - **Conformance:** `input-contexts`, `operation-errors`
+
+### G-VAL-5
+
+**New instances**
+
+- **Syntax:**
+  ```ebnf
+  instance = name , [ "[" , [ given , { "," , given } ] , "]" ] ;
+  given = value | name , "[" , value , "]" ;
+  ```
+- **Meaning:** The name of a context, record or built-in type makes a new instance of it. Square brackets give some of its data instead of their defaults. A value without a name is the primary value.
+- **Semantics:** [S-NEW-1](Semantics.md#s-new-1)
+- **Constraints:**
+  - The name must be a declared type or a built-in type (**RL2014**).
+  - Each name in the brackets must be data of the type, and be given once (new code).
+  - The primary value comes first and is given at most once (new code). The type must have one (**RL2010**).
+  - Each value must suit its data (**RL2011**).
+  - If `name[ ]` could be both data of the type and an instance, it is the data.
+- **Valid examples:** `Order`, `Order [quantity[3], price[5]]`, `Log Message ["Ready", level[2]]`, `Point [x[1]]`, `Num`
+- **Invalid examples:**
+  - `Order [weight[3]]`: no such data.
+  - `Order [5]`, where `Order` has no primary value (RL2010)
+- **Produces:** assigned when implemented
+- **Feature:** [L016](../Features/FeatureMap.html#L016)
+- **Since:** 0.2
+- **Status:** Specified
+- **Conformance:** none yet
+
+### G-VAL-6
+
+**Details**
+
+- **Syntax:**
+  ```ebnf
+  detailed = basic-value , { detail } ;
+  detail = "(" , name , ")" ;
+  ```
+- **Meaning:** A detail is one of the data inside a context or record, by name. Details can follow each other. The primary value needs none: where a number or text is needed, a context or record stands for its primary value.
+- **Semantics:** [S-DATA-1](Semantics.md#s-data-1)
+- **Constraints:**
+  - The name must be data of the value's type (new code). The primary value has no name to use here.
+  - A parenthesis directly after a name or a detail is always a detail, with or without a space.
+- **Valid examples:** `order(price)`, `visitor (first name)`, `segment(start)(x)`
+- **Invalid examples:**
+  - `segment(middle)`: no such data.
+  - `segment + 1`, where `Segment` has no primary value (RL2010)
+- **Produces:** assigned when implemented
+- **Feature:** [L014](../Features/FeatureMap.html#L014)
+- **Since:** 0.2
+- **Status:** Specified
+- **Conformance:** none yet
+
+### G-VAL-7
+
+**Arithmetic and the order of parts**
+
+- **Syntax:**
+  ```ebnf
+  value = product , { ( "+" | "-" ) , product } ;
+  product = converted , { ( "*" | "/" | "%" ) , converted } ;
+  converted = signed , { ( "as" | "to" ) , name } ;
+  signed = [ "-" ] , detailed ;
+  basic-value = STRING | NUMBER | name | instance | "itself" | "(" , value , ")" ;
+  ```
+- **Meaning:** The operators, in the order they apply: `( )` and details, then `-`, then `as` and `to`, then `*`, `/` and `%`, then `+` and `-`. Equal ones apply from left to right. `+` also joins text.
+- **Semantics:** [S-NUM-2](Semantics.md#s-num-2), [S-NUM-3](Semantics.md#s-num-3), [S-TEXT-1](Semantics.md#s-text-1)
+- **Constraints:**
+  - Both sides must be numbers, or for `+` both text (new code). A context or record stands for its primary value (**RL2010** if it has none).
+  - `/` or `%` by a written `0` is an error (new code). By any other value it is allowed.
+  - `itself` is allowed only where [G-IS-1](#g-is-1) says.
+- **Valid examples:** `score + bonus * 2`, `(1 + 2) as Score`, `-count`, `"Log: " + message`
+- **Invalid examples:**
+  - `evaluate 1 + 2 as Score`: `as` comes first, so the sum is a `Num` (RL2012).
+  - `"Total: " + 5`: use `5 to String`.
+  - `count / 0`
+- **Produces:** assigned when implemented
+- **Feature:** [L013](../Features/FeatureMap.html#L013)
+- **Since:** 0.2
+- **Status:** Specified
+- **Conformance:** none yet
+
+### G-VAL-8
+
+**Converting**
+
+- **Syntax:**
+  ```ebnf
+  conversion = signed , "to" , name ;
+  ```
+- **Meaning:** Turns a number into text. The name is `String`, or a context or record whose primary value is a `String`, which gives a new instance of it.
+- **Semantics:** [S-TO-1](Semantics.md#s-to-1)
+- **Constraints:**
+  - The value must be a `Num`, or a context or record whose primary value is one. No other conversion exists yet (new code).
+  - If nothing needs converting, it is an error (new code) whose message suggests `as`.
+- **Valid examples:** `7 to String`, `score to Console Message`
+- **Invalid examples:**
+  - `7 to Score`: use `as`.
+  - `"7" to Score`: text might not be a number.
+- **Produces:** assigned when implemented
+- **Feature:** [L018](../Features/FeatureMap.html#L018)
+- **Since:** 0.2
+- **Status:** Specified
+- **Conformance:** none yet

@@ -10,14 +10,13 @@
 <main>
 <header>
   <h1>L009 · Starting with contexts</h1>
-  <p>Stage: <b>in design</b>, for language 0.2. Nothing here is built yet.</p>
+  <p>Stage: <b>in design</b>, for language 0.2. The design is settled, and nothing here is built yet.</p>
   <p class="small">Builds on <a href="FeatureMap.html#L002">L002</a> and <a href="FeatureMap.html#L014">L014</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
 <section id="summary">
   <h2>Summary</h2>
   <p>An application can be started with contexts, much like the arguments of other programs. An operation that is <code>when initialized</code> can require them, and occurs only if they were given.</p>
-  <p class="callout"><b>Open:</b> <a href="Plan-0.2.0.html#Q10">Q10</a>, <a href="Plan-0.2.0.html#Q11">Q11</a>. The page describes the recommended answer.</p>
 </section>
 
 <section id="behaviour">
@@ -40,7 +39,7 @@ Warn :: warns that this is Production : operation &lt;production&gt; when initia
     <li><b>An operation that requires nothing</b> always occurs at startup, as it does today.</li>
     <li><b>Each type can be given once.</b> An operation that requires two of the same type can't be <code>when initialized</code>.</li>
     <li><b>Operations share what was given.</b> If two require <code>Settings</code>, they get the same one, and see each other's changes.</li>
-    <li><b>Whoever starts the application gives the values.</b> Data without a value start at their default. If a name is unknown or a value doesn't suit its type, the application doesn't start, and the error says why.</li>
+    <li><b>Whoever starts the application gives the values.</b> Data without a value start at their default. The runtime checks them before anything occurs. If a name is unknown or a value doesn't suit its type, the application doesn't start, and the error says why.</li>
   </ul>
   <h3>What is reported</h3>
   <div class="scroll"><table>
@@ -51,11 +50,10 @@ Warn :: warns that this is Production : operation &lt;production&gt; when initia
 
 <section id="rules">
   <h2>Language rules</h2>
-  <p>New rules get their IDs when they are written into the Grammar and the Semantics, which is the next step.</p>
   <div class="scroll"><table>
-    <tr><th>Rule</th><th>What it will settle</th></tr>
-    <tr><td><a href="../Language/Grammar.md#g-op-3">G-OP-3</a></td><td>Changes: <code>when initialized</code> is allowed on an operation with parameters</td></tr>
-    <tr><td><a href="../Language/Semantics.md#s-init-1">S-INIT-1</a></td><td>Changes: which operations occur, and what they are given</td></tr>
+    <tr><th>Rule</th><th>What it settles</th></tr>
+    <tr><td><a href="../Language/Grammar.md#g-op-3">G-OP-3</a></td><td>Changed: <code>when initialized</code> is allowed on an operation with parameters</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-init-2">S-INIT-2</a></td><td>Which operations occur, what they are given, and who checks it</td></tr>
   </table></div>
 </section>
 
@@ -72,6 +70,8 @@ Warn :: warns that this is Production : operation &lt;production&gt; when initia
   </ul>
   <h3>Decisions</h3>
   <ul>
+    <li><b>Every operation that could occur does,</b> so that what an application is started with can be combined. Conditions (<a href="FeatureMap.html#L010">L010</a>) can keep operations apart where they shouldn't overlap.</li>
+    <li><b>How the contexts are passed isn't part of the language.</b> Each runtime defines it. Reder can warn earlier, from the IR.</li>
     <li><b>This isn't from the book,</b> which has only <code>when initialized</code> without contexts. The spec draft does it, with an operation for <code>Application Inputs</code>.</li>
     <li><b>Values, including secrets, never have to be in source.</b> They are given each time the application starts.</li>
   </ul>

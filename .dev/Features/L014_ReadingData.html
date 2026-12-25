@@ -10,7 +10,7 @@
 <main>
 <header>
   <h1>L014 · Reading data</h1>
-  <p>Stage: <b>in design</b>, for language 0.2. Nothing here is built yet.</p>
+  <p>Stage: <b>in design</b>, for language 0.2. The design is settled, and nothing here is built yet.</p>
   <p class="small">Builds on <a href="FeatureMap.html#L001">L001</a> and <a href="FeatureMap.html#L003">L003</a>. Used by <a href="FeatureMap.html#L013">L013</a>, <a href="FeatureMap.html#L015">L015</a> and <a href="FeatureMap.html#L017">L017</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
@@ -44,12 +44,11 @@ Measure :: measures the Width of a Segment : operation &lt;width, segment&gt;?
 
 <section id="rules">
   <h2>Language rules</h2>
-  <p>New rules get their IDs when they are written into the Grammar and the Semantics, which is the next step.</p>
   <div class="scroll"><table>
-    <tr><th>Rule</th><th>What it will settle</th></tr>
-    <tr><td>New, Grammar</td><td>How a detail is written, and what may come before it</td></tr>
-    <tr><td>New, Semantics</td><td>That reading gives the current value, and when the primary value is read</td></tr>
-    <tr><td><a href="../Language/Semantics.md#s-input-1">S-INPUT-1</a></td><td>Changes: reading an input's data is no longer undecided</td></tr>
+    <tr><th>Rule</th><th>What it settles</th></tr>
+    <tr><td><a href="../Language/Grammar.md#g-val-6">G-VAL-6</a></td><td>How a detail is written, and what may come before it</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-data-1">S-DATA-1</a></td><td>That reading gives the current value, and when the primary value is read</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-input-1">S-INPUT-1</a></td><td>Changed: reading an input's data is no longer undecided</td></tr>
   </table></div>
 </section>
 
