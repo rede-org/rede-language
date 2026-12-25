@@ -73,7 +73,7 @@ public sealed record IrDataTypeDto
 {
     public required string Id { get; init; }
 
-    /// <summary>The declared name; may contain spaces, e.g. <c>Some Int</c>.</summary>
+    /// <summary>The declared name; may contain spaces, e.g. <c>Some Num</c>.</summary>
     public required string Name { get; init; }
 
     public required string Origin { get; init; }
@@ -98,7 +98,7 @@ public sealed record IrFieldDto
     /// <summary>The data name; <c>itself</c> for the primary value.</summary>
     public required string Name { get; init; }
 
-    /// <summary>A built-in type name (e.g. <c>Int</c>), a record's symbol id, or <c>?error</c>.</summary>
+    /// <summary>A built-in type name (e.g. <c>Num</c>), a record's symbol id, or <c>?error</c>.</summary>
     public required string Type { get; init; }
 
     /// <summary>True for the type's primary value (<c>itself</c>).</summary>

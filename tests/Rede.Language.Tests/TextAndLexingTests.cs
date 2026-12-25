@@ -48,13 +48,13 @@ public class LexerTests
     [Fact]
     public void Lexes_a_declaration()
     {
-        var (tokens, diagnostics) = Lex("Some Int :: Int : context itself[-1].");
+        var (tokens, diagnostics) = Lex("Some Num :: Num : context itself[-1].");
 
         Assert.Empty(diagnostics);
         Assert.Equal(
             [
-                (TokenKind.Word, "Some"), (TokenKind.Word, "Int"), (TokenKind.DoubleColon, "::"),
-                (TokenKind.DescriptionWord, "Int"), (TokenKind.Colon, ":"), (TokenKind.ContextKeyword, "context"),
+                (TokenKind.Word, "Some"), (TokenKind.Word, "Num"), (TokenKind.DoubleColon, "::"),
+                (TokenKind.DescriptionWord, "Num"), (TokenKind.Colon, ":"), (TokenKind.ContextKeyword, "context"),
                 (TokenKind.ItselfKeyword, "itself"), (TokenKind.OpenBracket, "["), (TokenKind.Minus, "-"),
                 (TokenKind.Number, "1"), (TokenKind.CloseBracket, "]"), (TokenKind.Period, "."), (TokenKind.EndOfFile, ""),
             ],
@@ -138,10 +138,10 @@ public class LexerTests
     [Fact]
     public void Comments_work_inside_a_description()
     {
-        var (tokens, diagnostics) = Lex("A :: Int `the primary value` and Int : context x, y.");
+        var (tokens, diagnostics) = Lex("A :: Num `the primary value` and Num : context x, y.");
 
         Assert.Empty(diagnostics);
-        Assert.Equal(["Int", "and", "Int"], tokens.Where(t => t.Kind == TokenKind.DescriptionWord).Select(t => t.Text));
+        Assert.Equal(["Num", "and", "Num"], tokens.Where(t => t.Kind == TokenKind.DescriptionWord).Select(t => t.Text));
         Assert.Equal("`the primary value`", Assert.Single(AllTrivia(tokens), t => t.Kind == SyntaxTriviaKind.Comment).Text);
     }
 

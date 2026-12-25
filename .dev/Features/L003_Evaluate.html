@@ -58,7 +58,7 @@ Hello :: operation when initialized?
     <tr><td><code>"Hello" as Console message</code></td><td class="tight"><code>RL2008</code></td><td>No such name. Capital letters count.</td></tr>
     <tr><td><code>"Hello" as Point</code></td><td class="tight"><code>RL2009</code></td><td><code>Point</code> is a record. An operation's name is refused the same way.</td></tr>
     <tr><td><code>"Hello" as Started</code></td><td class="tight"><code>RL2010</code></td><td><code>Started</code> holds no data, so there is nowhere to put the text.</td></tr>
-    <tr><td><code>"Hello" as Count</code></td><td class="tight"><code>RL2011</code></td><td><code>Count</code>'s primary value is an <code>Int</code>.</td></tr>
+    <tr><td><code>"Hello" as Count</code></td><td class="tight"><code>RL2011</code></td><td><code>Count</code>'s primary value is a <code>Num</code>.</td></tr>
     <tr><td><code>evaluate massage</code></td><td class="tight"><code>RL2014</code></td><td>The operation has no parameter with that name. The name of a declared context isn't accepted either.</td></tr>
     <tr><td><code>message as Count</code></td><td class="tight"><code>RL2011</code></td><td>A context can't be another context's value. Reading the text inside <code>message</code> isn't supported yet.</td></tr>
     <tr><td><code>evaluate 7 as Count</code></td><td class="tight"><code>RL1009</code></td><td>Number literals aren't accepted here yet (<a href="FeatureMap.html#L008">L008</a>).</td></tr>
@@ -142,7 +142,7 @@ Hello :: operation when initialized?
 
   <h3>Known limits</h3>
   <ul>
-    <li><b>Only text can become a context.</b> A context whose primary value is an <code>Int</code> or a record can be declared, but nothing can create one.</li>
+    <li><b>Only text can become a context.</b> A context whose primary value is a <code>Num</code> or a record can be declared, but nothing can create one.</li>
     <li><b><code>as</code> sets only the primary value.</b> Other data can't be given values yet.</li>
     <li><b>An input can only be evaluated.</b> The data inside it can't be read or changed yet.</li>
     <li><b>A new context can't be named.</b> The operation that makes one can use it only in that statement.</li>

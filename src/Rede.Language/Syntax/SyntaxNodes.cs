@@ -111,7 +111,7 @@ public abstract class DeclarationSyntax(
     Token? colon,
     Token kindKeyword) : SyntaxNode
 {
-    /// <summary>G-NAME-1: the words of the name, e.g. <c>Some</c>, <c>Int</c>.</summary>
+    /// <summary>G-NAME-1: the words of the name, e.g. <c>Some</c>, <c>Num</c>.</summary>
     public ImmutableArray<Token> NameWords { get; } = nameWords;
 
     public Token DoubleColon { get; } = doubleColon;
@@ -125,7 +125,7 @@ public abstract class DeclarationSyntax(
     /// <summary><c>context</c>, <c>record</c> or <c>operation</c> (a missing token after a syntax error).</summary>
     public Token KindKeyword { get; } = kindKeyword;
 
-    /// <summary>The declared name: its words joined by single spaces, e.g. <c>Some Int</c>.</summary>
+    /// <summary>The declared name: its words joined by single spaces, e.g. <c>Some Num</c>.</summary>
     public string Name => string.Join(' ', NameWords.Select(w => w.Text));
 
     public TextSpan NameSpan => NameWords.IsEmpty

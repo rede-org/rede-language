@@ -22,15 +22,15 @@
 
 <section id="behaviour">
   <h2>Behaviour</h2>
-<pre><code>Point :: Int, Int : record x, y.
+<pre><code>Point :: Num, Num : record x, y.
 Segment :: from one Point to another Point : context start, finish.
-Position :: a 2D location represented by Int and Int : context x[-1], y[-1].
+Position :: a 2D location represented by Num and Num : context x[-1], y[-1].
 Console Message :: a String of text to show in the console : context.</code></pre>
   <ul>
     <li><b>Types come from the description.</b> Every type name in it counts, in order. <code>Segment</code> mentions <code>Point</code> twice, so it holds two. All other text is ignored.</li>
     <li><b>Names follow in the same order.</b> <code>start</code> is the first <code>Point</code>, and <code>finish</code> is the second.</li>
     <li><b>The primary value</b> is the one the type adapts. It is named <code>itself</code>, or left unnamed when it is the only value, as in <code>Console Message</code>. This is the value that <code>as</code> sets (<a href="FeatureMap.html#L003">L003</a>).</li>
-    <li><b>Every value has a default.</b> <code>Int</code> starts at <code>0</code>, <code>String</code> is empty, and a record starts with its own defaults. Square brackets give another one, as in <code>x[-1]</code>.</li>
+    <li><b>Every value has a default.</b> <code>Num</code> starts at <code>0</code>, <code>String</code> is empty, and a record starts with its own defaults. Square brackets give another one, as in <code>x[-1]</code>.</li>
     <li><b>A type can have no data.</b> <code>Started :: context.</code> is a signal and nothing more.</li>
   </ul>
   <h3>What is reported</h3>
@@ -39,7 +39,7 @@ Console Message :: a String of text to show in the console : context.</code></pr
     <tr><td>The number of names doesn't match the number of types</td><td><code>RL2002</code></td></tr>
     <tr><td>A context is used as data inside another type</td><td><code>RL2003</code></td></tr>
     <tr><td><code>itself</code> appears twice, or a name does</td><td><code>RL2004</code>, <code>RL2005</code></td></tr>
-    <tr><td>A default doesn't suit its type, such as <code>[1.5]</code> for an <code>Int</code></td><td><code>RL2006</code></td></tr>
+    <tr><td>A default doesn't suit its type, such as <code>[1.5]</code> for a <code>Num</code></td><td><code>RL2006</code></td></tr>
     <tr><td>A record contains itself, directly or through others</td><td><code>RL2007</code></td></tr>
     <tr><td>A name is missing, or a default isn't a number or string</td><td><code>RL1004</code>, <code>RL1005</code></td></tr>
   </table></div>
@@ -63,7 +63,7 @@ Console Message :: a String of text to show in the console : context.</code></pr
   <ol>
     <li><b>The lexer treats a description as prose.</b> After <code>::</code>, everything up to the next <code>:</code> is description text, where punctuation and numbers have no meaning.</li>
     <li><b>All names are collected first,</b> from every document and capability. Declarations can therefore refer to each other in any order.</li>
-    <li><b>Type names are matched</b> against the description's words, from left to right. The longest name wins, so <code>Some Int</code> is found before <code>Int</code>.</li>
+    <li><b>Type names are matched</b> against the description's words, from left to right. The longest name wins, so <code>Some Num</code> is found before <code>Num</code>.</li>
     <li><b>Names are paired with types,</b> and defaults are checked. A value without a written default gets its type's.</li>
     <li><b>Records are checked for loops</b> once all of them are known. The error shows the whole chain.</li>
   </ol>
@@ -88,13 +88,14 @@ Console Message :: a String of text to show in the console : context.</code></pr
   </ul>
   <h3>Known limits</h3>
   <ul>
-    <li><b><code>Int</code> and <code>String</code> are the only built-in types.</b></li>
+    <li><b><code>Num</code> and <code>String</code> are the only built-in types,</b> and a <code>Num</code> can't have a decimal point yet.</li>
     <li><b>Every type name in a description counts,</b> even one meant as prose. Capitalized names make that unlikely.</li>
   </ul>
   <h3>Decisions</h3>
   <ul>
     <li><b>A context can't hold another context.</b> The reasons are in <a href="../Language/Semantics.md#s-model-1">S-MODEL-1</a>.</li>
     <li><b>The description carries the types,</b> as in the book, so that a declaration reads as a sentence.</li>
+    <li><b>The number type is <code>Num</code>,</b> where the book and the spec draft have <code>Int</code>. It fits a number of any size. <code>Int</code> is left for a later type with a fixed size.</li>
   </ul>
 </section>
 </main>

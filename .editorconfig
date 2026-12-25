@@ -26,7 +26,7 @@ dotnet_diagnostic.IDE0072.severity = none
 dotnet_diagnostic.CA1305.severity = error
 dotnet_diagnostic.CA1309.severity = error
 dotnet_diagnostic.CA1310.severity = error
-# Type names such as Int and String, and version names such as V0_1, are the clearest names here.
+# Type names such as Num and String, and version names such as V0_1, are the clearest names here.
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA1720.severity = none
 # Parse methods return the general node type, since more kinds arrive with the grammar.

@@ -1,7 +1,7 @@
 `Contexts used below.`
-Point :: Int, Int : record x, y.
+Point :: Num, Num : record x, y.
 Started :: a signal with no data : context.
-Count :: Int : context.
+Count :: Num : context.
 
 `RL2012: only contexts can be evaluated.`
 Evaluate A String :: operation when initialized?

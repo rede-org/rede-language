@@ -165,10 +165,10 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Constraints:** Anything that doesn't start a declaration is an error (**RL1002**); so is a word other than `context`, `record` or `operation` after the head (**RL1003**). Parsing resumes at the next declaration.
 - **Valid examples:**
   ```rede
-  Point :: Int, Int : record x, y.
+  Point :: Num, Num : record x, y.
   Position :: a Point : context at.
   ```
-- **Invalid examples:** `. Point :: Int : record.` (the leading `.` doesn't start a declaration: RL1002)
+- **Invalid examples:** `. Point :: Num : record.` (the leading `.` doesn't start a declaration: RL1002)
 - **Produces:** the program's declarations
 - **Feature:** [L006](../Features/FeatureMap.html#L006)
 - **Since:** 0.1
@@ -187,20 +187,20 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   ```ebnf
   name = WORD , { WORD } ;
   ```
-- **Meaning:** A name identifies a declared thing (a context, record or operation), or a value within one (a data or parameter name). It is one or more words, separated by spaces, written **on one line**; a line break ends a name. Keywords can't be words of a name. A name is identified by its exact words, compared case-sensitively, so `Some Int`, `Some  Int` and `Some` + `Int` split by whitespace are the same name, while `some int` is not.
+- **Meaning:** A name identifies a declared thing (a context, record or operation), or a value within one (a data or parameter name). It is one or more words, separated by spaces, written **on one line**; a line break ends a name. Keywords can't be words of a name. A name is identified by its exact words, compared case-sensitively, so `Some Num`, `Some  Num` and `Some` + `Num` split by whitespace are the same name, while `some num` is not.
 - **Semantics:** none
 - **Constraints:**
   - Declared names are unique across the whole program, including capabilities, and can't reuse a built-in type's name (**RL2001**). Contexts, records and operations share one set of names.
   - Where a name refers to a declaration (e.g. after `as`), it must match a declared name exactly (**RL2008**).
   - By convention every word of a name is capitalized, so names stand apart from lowercase prose. This isn't enforced.
-- **Valid examples:** `Position`, `Some Int`, `Plain Position`
+- **Valid examples:** `Position`, `Some Num`, `Plain Position`
 - **Invalid examples:**
   ```rede
-  Some Int :: Int : context.
-  Some Int :: Int : record.
+  Some Num :: Num : context.
+  Some Num :: Num : record.
   ```
   The second declaration reuses the name (RL2001).
-- **Produces:** the declaration's symbol id, `<origin>:<name>` (e.g. `$app:Some Int`, where `$app` is the application)
+- **Produces:** the declaration's symbol id, `<origin>:<name>` (e.g. `$app:Some Num`, where `$app` is the application)
 - **Feature:** [L006](../Features/FeatureMap.html#L006)
 - **Since:** 0.1
 - **Status:** Implemented
@@ -222,23 +222,23 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Meaning:** Declares a **context** or **record** type named `name`. The description (optional, see [G-PROG-1](#g-prog-1)) says, in prose, what the type holds; the type names it mentions are the types of its data ([G-DATA-2](#g-data-2)). The data names that follow name those values in order ([G-DATA-3](#g-data-3)). Contexts and records are written identically; `context` or `record` decides which it is. Declaring a type doesn't create an instance.
 - **Semantics:** [S-MODEL-1](Semantics.md#s-model-1) (contexts versus records), [S-STATE-1](Semantics.md#s-state-1) (default values)
 - **Constraints:** see G-DATA-2 to G-DATA-4. Syntax errors: a missing `::`, `:` or `.` (**RL1001**), a word other than `context`, `record` or `operation` after the `:` (**RL1003**). After an error, parsing resumes at the next declaration; a missing `.` never swallows the following declaration.
-- **Valid examples** (from *A General Introduction to Contextual Programming*, 2.1):
+- **Valid examples** (from *A General Introduction to Contextual Programming*, 2.1, which writes `Int` for `Num`):
   ```rede
-  `An adaptation of the built-in Int type.`
-  Some Int :: Int : context.
+  `An adaptation of the built-in Num type.`
+  Some Num :: Num : context.
 
-  Position :: a 2D location represented by Int and Int : context x, y.
-  Position :: Int, Int : context x, y.     `the same, less descriptive`
+  Position :: a 2D location represented by Num and Num : context x, y.
+  Position :: Num, Num : context x, y.     `the same, less descriptive`
 
-  Some Int :: Int : context itself[-1].
-  Position :: a 2D location represented by Int and Int : context x[-1], y[-1].
+  Some Num :: Num : context itself[-1].
+  Position :: a 2D location represented by Num and Num : context x[-1], y[-1].
   ```
   (Each pair shows alternative forms of one declaration; a program would contain only one of each.)
 
   `Log Settings :: context.` declares a context with no description and no data: a *flag*.
 - **Invalid examples:**
-  - `Position :: Int, Int : struct x, y.`: `struct` isn't `context`, `record` or `operation` (RL1003).
-  - `Position :: Int, Int : context x, y` followed by another declaration: missing `.` (RL1001).
+  - `Position :: Num, Num : struct x, y.`: `struct` isn't `context`, `record` or `operation` (RL1003).
+  - `Position :: Num, Num : context x, y` followed by another declaration: missing `.` (RL1001).
 - **Produces:** `IrDataType` in the IR's `contexts` or `records`
 - **Feature:** [L001](../Features/FeatureMap.html#L001)
 - **Since:** 0.1
@@ -257,21 +257,21 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   DESCRIPTION-SYMBOL = ? any other single character except ":" and "`" ? ;
   ```
   A description runs from the `::` to the first `:` after it, and may span lines.
-- **Meaning:** The description says in prose what the type holds. **Only type names are read from it**: every name of a built-in type, record or context that appears in it, in order, is a type of the declaration's data. A type name matches a run of consecutive description words, separated only by whitespace or comments (not punctuation), that equals the name's words exactly and case-sensitively. Scanning left to right, the longest name starting at each word wins (`Some Int` rather than `Int`). Everything else in a description is ignored, including punctuation, periods, commas, quotes and numbers.
+- **Meaning:** The description says in prose what the type holds. **Only type names are read from it**: every name of a built-in type, record or context that appears in it, in order, is a type of the declaration's data. A type name matches a run of consecutive description words, separated only by whitespace or comments (not punctuation), that equals the name's words exactly and case-sensitively. Scanning left to right, the longest name starting at each word wins (`Some Num` rather than `Num`). Everything else in a description is ignored, including punctuation, periods, commas, quotes and numbers.
 - **Semantics:** none
 - **Constraints:**
   - A description can't contain `:`; the first one ends it. If a description contains `::`, its `:` is missing and the `::` begins the next declaration; the words just before the `::` on that line are that declaration's name (**RL1001** for the missing `:`).
-  - Every occurrence of a type name counts, so mention types only where they're meant. Lowercase prose ("some int") never matches a capitalized name (`Some Int`).
+  - Every occurrence of a type name counts, so mention types only where they're meant. Lowercase prose ("some num") never matches a capitalized name (`Some Num`).
   - A **context** can't be a type of another context or record: contexts can't be part of other contexts or records (**RL2003**, at the name in the description).
   - A **record** can't contain itself, directly or through other records (**RL2007**).
 - **Valid examples:**
   ```rede
-  Segment :: from one Point to another Point (approx. 2.5 units; not "some int") : context start, finish.
-  Tally :: a Some Count, a Count and an Int : record total, other, extra.
+  Segment :: from one Point to another Point (approx. 2.5 units; not "some num") : context start, finish.
+  Tally :: a Some Count, a Count and a Num : record total, other, extra.
   ```
-  `Segment`'s types are `Point`, `Point`. `Tally`'s types are `Some Count`, `Count`, `Int`.
+  `Segment`'s types are `Point`, `Point`. `Tally`'s types are `Some Count`, `Count`, `Num`.
 - **Invalid examples:**
-  - `Holder :: holds a Some Int : record value.` where `Some Int` is a context (RL2003).
+  - `Holder :: holds a Some Num : record value.` where `Some Num` is a context (RL2003).
   - `Node :: a Node : record next.` (RL2007).
 - **Produces:** the types of the `IrDataType`'s fields; each field's `typeLocation`; the normalized `description` text
 - **Feature:** [L001](../Features/FeatureMap.html#L001)
@@ -297,16 +297,16 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - A data name must be a name (one or more words, on one line: `first name`) or `itself` (**RL1004**).
 - **Valid examples:**
   ```rede
-  Some Int :: Int : context.                 `one unnamed type: the primary value`
+  Some Num :: Num : context.                 `one unnamed type: the primary value`
   Started :: a signal : context.             `no types, no data`
-  Position :: Int, Int : context x, y.
+  Position :: Num, Num : context x, y.
   Input User Name :: the full name of the user as a String and a String : context
       first name, last name.
   ```
 - **Invalid examples:**
-  - `Pair :: Int and Int : context first.`: two types, one name (RL2002).
-  - `Twice :: Int and Int : context itself, itself.` (RL2004).
-  - `Same :: Int and Int : context x, x.` (RL2005).
+  - `Pair :: Num and Num : context first.`: two types, one name (RL2002).
+  - `Twice :: Num and Num : context itself, itself.` (RL2004).
+  - `Same :: Num and Num : context x, x.` (RL2005).
 - **Produces:** `IrField`s: name, type, whether it is the primary value, and location
 - **Feature:** [L001](../Features/FeatureMap.html#L001)
 - **Since:** 0.1
@@ -321,14 +321,14 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   ```ebnf
   stand-in = "[" , ( [ "-" ] , NUMBER | STRING ) , "]" ;
   ```
-- **Meaning:** Square brackets enclose a **stand-in**: a value that takes the place of another in specific circumstances. After a data name, the stand-in is that data value's **default**. Without a stand-in, a data value's default is its type's default (`Int`: `0`; a record: its own defaults). `-` makes the number negative.
+- **Meaning:** Square brackets enclose a **stand-in**: a value that takes the place of another in specific circumstances. After a data name, the stand-in is that data value's **default**. Without a stand-in, a data value's default is its type's default (`Num`: `0`; a record: its own defaults). `-` makes the number negative.
 - **Semantics:** [S-STATE-1](Semantics.md#s-state-1)
 - **Constraints:**
-  - The stand-in must suit the data value's type (**RL2006**): an `Int` needs a number without a decimal point, a `String` needs a string, and a literal can't stand in for a record.
+  - The stand-in must suit the data value's type (**RL2006**): a `Num` needs a number without a decimal point (decimals are planned for 0.2), a `String` needs a string, and a literal can't stand in for a record.
   - Only numbers and strings may appear in a stand-in for now (**RL1005**).
 - **Valid examples:** `context itself[-1].`, `context x[-1], y[-1].`, `record count[3].`, `context text["Hello"].`
 - **Invalid examples:**
-  - `Ratio :: Int : context value[1.5].`: `1.5` isn't an `Int` (RL2006), and neither is `1.0`.
+  - `Ratio :: Num : context value[1.5].`: a `Num` can't have a decimal point in 0.1 (RL2006), so `1.0` is refused too.
   - `context x[y].`: a stand-in needs a number (RL1005).
 - **Produces:** each `IrField`'s `default` and `isDefaultExplicit`
 - **Feature:** [L001](../Features/FeatureMap.html#L001)
@@ -497,7 +497,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Valid examples:** `"Hello World!" as Console Message`, given a context `Console Message :: a String of text to show in the console : context.`
 - **Invalid examples:**
   - `"Hello" as Console message`: names match exactly (RL2008).
-  - `"Hello" as Count` where `Count :: Int : context.` (RL2011).
+  - `"Hello" as Count` where `Count :: Num : context.` (RL2011).
   - `visitor as Console Message`, where `visitor` is an input context: a context is never another context's value (RL2011).
 - **Produces:** `IrAs` (the value, and the context's symbol id)
 - **Feature:** [L003](../Features/FeatureMap.html#L003)

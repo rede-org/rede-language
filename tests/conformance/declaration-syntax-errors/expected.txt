@@ -6,18 +6,18 @@ main.rede(7,38): error RL1001: Expected ']' but found '.'.
 main.rede(8,31): error RL1001: Expected '.' but found '5'.
 program (language 0.1, partial)
   document main.rede ($app)
-  context $app:Missing Colons "Int context x."
-    field itself : Int (primary), default 0
-  context $app:Missing Period "Int"
-    field x : Int, default 0
-  context $app:Missing Kind "Int"
-    field x : Int, default 0
-  context $app:Bad Default "Int"
-    field x : Int, default 0
-  context $app:Unclosed Default "Int"
-    field x : Int, default 1 (stand-in)
-  context $app:Extra Words "Int"
-    field x : Int, default 0
-  context $app:Fine "Int"
-    field value : Int, default 0
+  context $app:Missing Colons "Num context x."
+    field itself : Num (primary), default 0
+  context $app:Missing Period "Num"
+    field x : Num, default 0
+  context $app:Missing Kind "Num"
+    field x : Num, default 0
+  context $app:Bad Default "Num"
+    field x : Num, default 0
+  context $app:Unclosed Default "Num"
+    field x : Num, default 1 (stand-in)
+  context $app:Extra Words "Num"
+    field x : Num, default 0
+  context $app:Fine "Num"
+    field value : Num, default 0
 6 error(s), 0 warning(s)
