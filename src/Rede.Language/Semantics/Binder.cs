@@ -272,7 +272,7 @@ internal sealed class ProgramBinder(
             object? value = standIn.Value.Kind switch
             {
                 TokenKind.String when type == RedeType.String => (string)standIn.Value.Value!,
-                TokenKind.Number when type == RedeType.Int && standIn.Value.Value is decimal number && !standIn.Value.Text.Contains('.')
+                TokenKind.Number when type == RedeType.Num && standIn.Value.Value is decimal number && !standIn.Value.Text.Contains('.')
                     => standIn.Minus is null ? number : -number,
                 _ => null,
             };
@@ -284,7 +284,11 @@ internal sealed class ProgramBinder(
             }
             else
             {
-                diagnostics.Report(DiagnosticDescriptors.InvalidStandIn, location, standIn.ValueText, name, Describe(type));
+                // A number is refused as a Num only for its decimal point, so say that.
+                var expected = type == RedeType.Num && standIn.Value.Kind == TokenKind.Number
+                    ? "a Num, and a Num can't have a decimal point yet"
+                    : Describe(type);
+                diagnostics.Report(DiagnosticDescriptors.InvalidStandIn, location, standIn.ValueText, name, expected);
             }
         }
 
@@ -489,7 +493,7 @@ internal sealed class ProgramBinder(
     private bool IsContext(RedeType type) =>
         _typesById.TryGetValue(type.Name, out var symbol) && !symbol.IsRecord;
 
-    /// <summary>A type as a phrase for messages: "an Int", "a String", "the record 'Point'", "the context 'Position'".</summary>
+    /// <summary>A type as a phrase for messages: "a Num", "a String", "the record 'Point'", "the context 'Position'".</summary>
     private string Describe(RedeType type)
     {
         if (type.IsBuiltIn)

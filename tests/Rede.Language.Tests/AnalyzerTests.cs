@@ -104,7 +104,7 @@ public class AnalyzerTests
     [InlineData("1.5")]
     public void An_int_default_has_no_decimal_point(string standIn)
     {
-        var result = RedeAnalyzer.Analyze(new AnalysisInput { Documents = [SourceText.From($"Some Int :: Int : context itself[{standIn}].")] });
+        var result = RedeAnalyzer.Analyze(new AnalysisInput { Documents = [SourceText.From($"Some Num :: Num : context itself[{standIn}].")] });
 
         var diagnostic = Assert.Single(result.Diagnostics);
         Assert.Equal("RL2006", diagnostic.Code);
@@ -141,26 +141,26 @@ public class DeclarationBindingTests
     public void Binds_the_books_examples()
     {
         var result = Analyze("""
-            `An adaptation of the built-in Int type.`
-            Some Int :: Int : context itself[-1].
-            Position :: a 2D location represented by Int and Int : context x[-1], y[-1].
-            Plain Position :: Int, Int : context x, y.
+            `An adaptation of the built-in Num type.`
+            Some Num :: Num : context itself[-1].
+            Position :: a 2D location represented by Num and Num : context x[-1], y[-1].
+            Plain Position :: Num, Num : context x, y.
             """);
 
         Assert.Empty(result.Diagnostics);
-        Assert.Equal([("itself", "Int", true, -1m, true)], Fields(Type(result, "Some Int")));
-        Assert.Equal([("x", "Int", false, -1m, true), ("y", "Int", false, -1m, true)], Fields(Type(result, "Position")));
-        Assert.Equal([("x", "Int", false, 0m, false), ("y", "Int", false, 0m, false)], Fields(Type(result, "Plain Position")));
-        Assert.Equal("a 2D location represented by Int and Int", Type(result, "Position").Description);
+        Assert.Equal([("itself", "Num", true, -1m, true)], Fields(Type(result, "Some Num")));
+        Assert.Equal([("x", "Num", false, -1m, true), ("y", "Num", false, -1m, true)], Fields(Type(result, "Position")));
+        Assert.Equal([("x", "Num", false, 0m, false), ("y", "Num", false, 0m, false)], Fields(Type(result, "Plain Position")));
+        Assert.Equal("a 2D location represented by Num and Num", Type(result, "Position").Description);
         Assert.All(result.Program.Contexts, c => Assert.Equal(IrDataTypeKind.Context, c.Kind));
     }
 
     [Fact]
     public void An_unnamed_single_type_is_the_primary_value()
     {
-        var result = Analyze("Some Int :: Int : context.");
+        var result = Analyze("Some Num :: Num : context.");
 
-        Assert.Equal([("itself", "Int", true, 0m, false)], Fields(Type(result, "Some Int")));
+        Assert.Equal([("itself", "Num", true, 0m, false)], Fields(Type(result, "Some Num")));
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public class DeclarationBindingTests
     {
         var result = Analyze("""
             Line :: from one Point to another Point : context start, finish.
-            Point :: Int, Int : record x, y.
+            Point :: Num, Num : record x, y.
             """);
 
         Assert.Empty(result.Diagnostics);
@@ -190,23 +190,23 @@ public class DeclarationBindingTests
     public void The_longest_matching_name_wins()
     {
         var result = Analyze("""
-            Count :: holds Some Int, then an Int : record a, b.
-            Some Int :: Int : record.
+            Count :: holds Some Num, then a Num : record a, b.
+            Some Num :: Num : record.
             """);
 
         Assert.Empty(result.Diagnostics);
-        Assert.Equal(["$app:Some Int", "Int"], Type(result, "Count").Fields.Select(f => f.Type.Name));
+        Assert.Equal(["$app:Some Num", "Num"], Type(result, "Count").Fields.Select(f => f.Type.Name));
     }
 
     [Theory]
-    [InlineData("holds some int and an Int", "Int")]      // case-sensitive: "some int" isn't "Some Int"
-    [InlineData("holds Some, Int and Int", "Int, Int")]   // punctuation breaks a multi-word name
-    [InlineData("an Integer, Int.", "Int")]                // whole words only
+    [InlineData("holds some num and a Num", "Num")]      // case-sensitive: "some num" isn't "Some Num"
+    [InlineData("holds Some, Num and Num", "Num, Num")]   // punctuation breaks a multi-word name
+    [InlineData("a Number, Num.", "Num")]                // whole words only
     public void Names_match_whole_words_exactly(string description, string expectedTypes)
     {
         var result = Analyze($"""
             Count :: {description} : record value{(expectedTypes.Contains(',') ? ", other" : "")}.
-            Some Int :: Int : record.
+            Some Num :: Num : record.
             """);
 
         Assert.Empty(result.Diagnostics);
@@ -216,14 +216,14 @@ public class DeclarationBindingTests
     [Fact]
     public void Everything_in_a_description_except_type_names_is_ignored()
     {
-        var result = Analyze("Reading :: one Int; units: none — e.g. \"3.5\" (approx.), see notes! : context value.");
+        var result = Analyze("Reading :: one Num; units: none — e.g. \"3.5\" (approx.), see notes! : context value.");
 
         // The ':' in "units:" ends the description, so "none — e.g. ..." is after it: an error. Keep descriptions colon-free.
         Assert.Contains("RL1003", Codes(result));
 
-        result = Analyze("Reading :: one Int; units none — e.g. \"3.5\" (approx.), see notes! : context value.");
+        result = Analyze("Reading :: one Num; units none — e.g. \"3.5\" (approx.), see notes! : context value.");
         Assert.Empty(result.Diagnostics);
-        Assert.Equal([("value", "Int", false, 0m, false)], Fields(Type(result, "Reading")));
+        Assert.Equal([("value", "Num", false, 0m, false)], Fields(Type(result, "Reading")));
     }
 
     [Fact]
@@ -232,7 +232,7 @@ public class DeclarationBindingTests
         var result = RedeAnalyzer.Analyze(new AnalysisInput
         {
             Documents = [SourceText.From("Shape :: has an Anchor : context anchor.", "a.rede")],
-            Capabilities = [new CapabilityPackage("geo", "1", [SourceText.From("Anchor :: Int, Int : record x, y.", "geo.rede")])],
+            Capabilities = [new CapabilityPackage("geo", "1", [SourceText.From("Anchor :: Num, Num : record x, y.", "geo.rede")])],
         });
 
         Assert.Empty(result.Diagnostics);
@@ -240,17 +240,17 @@ public class DeclarationBindingTests
     }
 
     [Theory]
-    [InlineData("A :: Int : context.\nA :: Int : record.", "RL2001")]                          // duplicate name
-    [InlineData("Int :: Int : record.", "RL2001")]                                              // built-in name
-    [InlineData("A :: Int and Int : context x.", "RL2002")]                                     // fewer names than types
-    [InlineData("A :: Int and Int : context.", "RL2002")]                                       // several types need names
+    [InlineData("A :: Num : context.\nA :: Num : record.", "RL2001")]                          // duplicate name
+    [InlineData("Num :: Num : record.", "RL2001")]                                              // built-in name
+    [InlineData("A :: Num and Num : context x.", "RL2002")]                                     // fewer names than types
+    [InlineData("A :: Num and Num : context.", "RL2002")]                                       // several types need names
     [InlineData("A :: no types here : context x.", "RL2002")]                                   // names without types
-    [InlineData("A :: Int : context.\nB :: holds an A : context a.", "RL2003")]                 // context inside a context
-    [InlineData("A :: Int : context.\nB :: holds an A : record a.", "RL2003")]                  // context inside a record
-    [InlineData("A :: Int and Int : context itself, itself.", "RL2004")]                        // itself twice
-    [InlineData("A :: Int and Int : context x, x.", "RL2005")]                                  // duplicate data name
-    [InlineData("A :: Int : context x[1.5].", "RL2006")]                                        // not an Int
-    [InlineData("P :: Int : record.\nA :: a P : context p[1].", "RL2006")]                       // a number can't stand in for a record
+    [InlineData("A :: Num : context.\nB :: holds an A : context a.", "RL2003")]                 // context inside a context
+    [InlineData("A :: Num : context.\nB :: holds an A : record a.", "RL2003")]                  // context inside a record
+    [InlineData("A :: Num and Num : context itself, itself.", "RL2004")]                        // itself twice
+    [InlineData("A :: Num and Num : context x, x.", "RL2005")]                                  // duplicate data name
+    [InlineData("A :: Num : context x[1.5].", "RL2006")]                                        // not a Num
+    [InlineData("P :: Num : record.\nA :: a P : context p[1].", "RL2006")]                       // a number can't stand in for a record
     [InlineData("A :: a B : record b.\nB :: an A : record a.", "RL2007")]                       // records containing each other
     [InlineData("A :: an A : record a.", "RL2007")]                                             // record containing itself
     public void Reports_semantic_errors(string source, string code)
@@ -266,9 +266,9 @@ public class DeclarationBindingTests
     {
         var result = Analyze("""
             Segment :: from one Point to another Point, near a Marker : context start, finish, near.
-            Point :: Int, Int : record x, y.
-            Marker :: a Point and an Int : record at, size.
-            Lone :: just an Int : record value.
+            Point :: Num, Num : record x, y.
+            Marker :: a Point and a Num : record at, size.
+            Lone :: just a Num : record value.
             """);
 
         Assert.Empty(result.Diagnostics);
@@ -281,7 +281,7 @@ public class DeclarationBindingTests
     [Fact]
     public void A_context_named_in_error_is_still_a_dependency()
     {
-        var result = Analyze("A :: Int : context.\nB :: holds an A : record a.");
+        var result = Analyze("A :: Num : context.\nB :: holds an A : record a.");
 
         Assert.Equal(["$app:A"], Type(result, "B").DependsOn.Select(id => id.ToString()));
     }
@@ -289,7 +289,7 @@ public class DeclarationBindingTests
     [Fact]
     public void Errors_point_at_the_offending_text()
     {
-        var result = Analyze("A :: Int : context.\nB :: holds an A : context a.");
+        var result = Analyze("A :: Num : context.\nB :: holds an A : context a.");
 
         var diagnostic = Assert.Single(result.Diagnostics);
         Assert.Equal((2, 15), (diagnostic.Location!.Start.Line + 1, diagnostic.Location.Start.Column + 1));
@@ -298,7 +298,7 @@ public class DeclarationBindingTests
     [Fact]
     public void Records_type_locations_for_tools()
     {
-        var result = Analyze("Position :: two Int values : context x, y.");
+        var result = Analyze("Position :: two Num values : context x, y.");
 
         var x = Type(result, "Position").Fields[0];
         Assert.Equal(new TextSpan(16, 3), x.TypeLocation!.Span);
@@ -327,11 +327,11 @@ public class IrContractTests
             [new IrCapability("rede.console", "1.0.0")],
             [new IrDocument("console/console.rede", Console), new IrDocument("main.rede", IrOrigin.Application)],
             [
-                new IrDataType(output, IrDataTypeKind.Context, "an Int", [new IrField("itself", RedeType.Int, true, new IrLiteral(RedeType.Int, 0m, null), false, null, null)], [], null),
+                new IrDataType(output, IrDataTypeKind.Context, "a Num", [new IrField("itself", RedeType.Num, true, new IrLiteral(RedeType.Num, 0m, null), false, null, null)], [], null),
                 new IrDataType(greeting, IrDataTypeKind.Context, "a Point", [new IrField("at", RedeType.Named("$app:Point"), false, null, false, null, null)], [point], null),
             ],
             [
-                new IrDataType(point, IrDataTypeKind.Record, "Int, Int", [new IrField("x", RedeType.Int, false, new IrLiteral(RedeType.Int, -1m, null), true, null, null)], [], null),
+                new IrDataType(point, IrDataTypeKind.Record, "Num, Num", [new IrField("x", RedeType.Num, false, new IrLiteral(RedeType.Num, -1m, null), true, null, null)], [], null),
             ],
             [
                 new IrOperation(
@@ -342,7 +342,7 @@ public class IrContractTests
                     [new IrWhenInitialized(null)],
                     [new IrOrdering(IrOrderingRelation.Before, write)],
                     ImmutableArray.Create<IrStatement>(
-                        new IrEvaluate(new IrAs(new IrLiteral(RedeType.Int, 42m, null), output, null), null)),
+                        new IrEvaluate(new IrAs(new IrLiteral(RedeType.Num, 42m, null), output, null), null)),
                     IsExternal: false, [output], null),
             ],
             isComplete: true);
@@ -359,13 +359,13 @@ public class IrContractTests
               capability rede.console@1.0.0
               document console/console.rede (rede.console)
               document main.rede ($app)
-              context rede.console:Text Output "an Int"
-                field itself : Int (primary), default 0
+              context rede.console:Text Output "a Num"
+                field itself : Num (primary), default 0
               context $app:Greeting "a Point"
                 depends on $app:Point
                 field at : $app:Point, default from $app:Point
-              record $app:Point "Int, Int"
-                field x : Int, default -1 (stand-in)
+              record $app:Point "Num, Num"
+                field x : Num, default -1 (stand-in)
               operation rede.console:Write "writes Text Output" (external)
                 depends on rede.console:Text Output
                 parameter output : rede.console:Text Output
@@ -376,7 +376,7 @@ public class IrContractTests
                 body
                   evaluate
                     as rede.console:Text Output
-                      literal Int 42
+                      literal Num 42
 
             """.ReplaceLineEndings("\n"),
             printed);
@@ -393,9 +393,9 @@ public class IrContractTests
         Assert.Contains("\"kind\":\"whenInitialized\"", json);
 
         var output = dto.Contexts[0];
-        Assert.Equal(("rede.console:Text Output", "Text Output", "rede.console", "an Int"), (output.Id, output.Name, output.Origin, output.Description));
+        Assert.Equal(("rede.console:Text Output", "Text Output", "rede.console", "a Num"), (output.Id, output.Name, output.Origin, output.Description));
         var itself = Assert.Single(output.Fields);
-        Assert.Equal(("itself", "Int", true, "0", false), (itself.Name, itself.Type, itself.IsPrimary, itself.Default!.Value, itself.IsDefaultExplicit));
+        Assert.Equal(("itself", "Num", true, "0", false), (itself.Name, itself.Type, itself.IsPrimary, itself.Default!.Value, itself.IsDefaultExplicit));
 
         var point = Assert.Single(dto.Records);
         Assert.Equal(("-1", true), (point.Fields[0].Default!.Value, point.Fields[0].IsDefaultExplicit));
@@ -517,14 +517,14 @@ public class OperationBindingTests
     [InlineData("P :: String : record.\nA :: operation when initialized? evaluate \"x\" as P.", "RL2009")]        // a record isn't a context
     [InlineData("A :: operation when initialized? evaluate \"x\" as Write Console Message.", "RL2009")]           // an operation isn't a context
     [InlineData("Flag :: context.\nA :: operation when initialized? evaluate \"x\" as Flag.", "RL2010")]          // no primary value
-    [InlineData("Count :: Int : context.\nA :: operation when initialized? evaluate \"x\" as Count.", "RL2011")]  // String isn't an Int
+    [InlineData("Count :: Num : context.\nA :: operation when initialized? evaluate \"x\" as Count.", "RL2011")]  // String isn't a Num
     [InlineData("A :: a Console Message and a Console Message : operation <m>.", "RL2002")]                        // two types, one name
     [InlineData("A :: a Console Message : operation when initialized.", "RL2002")]                                 // a type, no names
     [InlineData("A :: a Console Message : operation.", "RL1011")]                                                  // no evaluation condition: said once
     [InlineData("A :: a Console Message : operation <m> when initialized.", "RL2013")]                             // startup has no contexts to give
     [InlineData("A :: a Console Message : operation <m> when initialized, when initialized.", "RL2013")]           // said once
     [InlineData("A :: a Console Message and a Console Message : operation <m, m>.", "RL2005")]                     // duplicate parameter
-    [InlineData("A :: an Int : operation <n>.", "RL2009")]                                                         // parameters must be contexts
+    [InlineData("A :: a Num : operation <n>.", "RL2009")]                                                         // parameters must be contexts
     [InlineData("Output Hello World :: operation when initialized.\nOutput Hello World :: context.", "RL2001")]                    // one set of names
     public void Reports_semantic_errors(string source, string code)
     {
@@ -575,9 +575,9 @@ public class OperationBindingTests
         const int Count = 20_000;
         var chain = string.Join('\n', Enumerable.Range(0, Count).Select(i => $"R{i} :: R{i + 1} : record x."));
 
-        Assert.Empty(Analyze($"{chain}\nR{Count} :: Int : record x.").Diagnostics);
+        Assert.Empty(Analyze($"{chain}\nR{Count} :: Num : record x.").Diagnostics);
         Assert.Equal(["RL2007"], Codes(Analyze($"{chain}\nR{Count} :: R0 : record x.")));
-        Assert.Equal(["RL1001"], Codes(Analyze("A :: Int : context x " + string.Concat(Enumerable.Repeat("1 word ", Count)) + ".")));
+        Assert.Equal(["RL1001"], Codes(Analyze("A :: Num : context x " + string.Concat(Enumerable.Repeat("1 word ", Count)) + ".")));
     }
 
     [Theory]

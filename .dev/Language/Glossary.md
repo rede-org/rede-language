@@ -65,14 +65,14 @@ Use the entry's spelling as its heading so it can be linked, e.g. `Glossary.md#c
 ### Name
 
 - **Kind:** word form
-- **Spelling:** one or more words separated by spaces, on one line, e.g. `Some Int`, `first name`.
+- **Spelling:** one or more words separated by spaces, on one line, e.g. `Some Num`, `first name`.
 - **Token:** none of its own; a sequence of `TokenKind.Word` tokens.
-- **Meaning:** Identifies something. A declaration's name (`Some Int`, `Output Hello World`) identifies a context, record or operation; a data or parameter name (`first name`, `input name`) identifies a value within one. A name is referred to by its exact words, spaces included, wherever it is used (for example after `as`).
+- **Meaning:** Identifies something. A declaration's name (`Some Num`, `Output Hello World`) identifies a context, record or operation; a data or parameter name (`first name`, `input name`) identifies a value within one. A name is referred to by its exact words, spaces included, wherever it is used (for example after `as`).
 - **Used in:** [G-NAME-1](Grammar.md#g-name-1), [G-DATA-1](Grammar.md#g-data-1), [G-DATA-2](Grammar.md#g-data-2), [G-DATA-3](Grammar.md#g-data-3), [G-OP-2](Grammar.md#g-op-2), [G-VAL-2](Grammar.md#g-val-2), [G-VAL-4](Grammar.md#g-val-4)
-- **Example:** `Some Int`, `Position`, `Console Message`, `first name`
+- **Example:** `Some Num`, `Position`, `Console Message`, `first name`
 - **Since:** 0.1
 - **Status:** Implemented
-- **Notes:** By convention every word of a declared name is capitalized (`Some Int`), so it stands out from lowercase prose ("some int"), and data and parameter names are lowercase (`first name`). The language doesn't enforce either convention, but name matching is case-sensitive, so it matters. Keywords can't be words of a name.
+- **Notes:** By convention every word of a declared name is capitalized (`Some Num`), so it stands out from lowercase prose ("some num"), and data and parameter names are lowercase (`first name`). The language doesn't enforce either convention, but name matching is case-sensitive, so it matters. Keywords can't be words of a name.
 
 ---
 
@@ -87,7 +87,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Token:** `TokenKind.ContextKeyword`
 - **Meaning:** Declares the construct as a **context**: a container for potentially persistent, changeable data. Only contexts can be evaluated and manipulated by operations and behaviors, and contexts can't be part of other contexts or records.
 - **Used in:** [G-DATA-1](Grammar.md#g-data-1)
-- **Example:** `Position :: Int, Int : context x, y.`, `Log Settings :: context.`
+- **Example:** `Position :: Num, Num : context x, y.`, `Log Settings :: context.`
 - **Since:** 0.1
 - **Status:** Implemented
 - **Notes:** A context with no data (`Log Settings :: context.`) is called a **flag**: it exists only to enable functionality.
@@ -99,7 +99,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Token:** `TokenKind.RecordKeyword`
 - **Meaning:** Declares the construct as a **record**: organized data for use within contexts, or for local manipulation within an operation. A record is written exactly like a context but can't be evaluated.
 - **Used in:** [G-DATA-1](Grammar.md#g-data-1)
-- **Example:** `Point :: Int, Int : record x, y.`
+- **Example:** `Point :: Num, Num : record x, y.`
 - **Since:** 0.1
 - **Status:** Implemented
 
@@ -110,7 +110,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Token:** `TokenKind.ItselfKeyword`
 - **Meaning:** Names a type's **primary value**: the data value the type adapts. It can be omitted when a declaration has a single type and no default; it's needed to give that value a default, or to name it alongside other data values.
 - **Used in:** [G-DATA-3](Grammar.md#g-data-3)
-- **Example:** `Some Int :: Int : context itself[-1].`
+- **Example:** `Some Num :: Num : context itself[-1].`
 - **Since:** 0.1
 - **Status:** Implemented
 
@@ -193,7 +193,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Token:** `TokenKind.Colon`
 - **Meaning:** Ends a declaration's description and introduces the construct (`context`, `record` or `operation`).
 - **Used in:** [G-PROG-1](Grammar.md#g-prog-1), [G-DATA-1](Grammar.md#g-data-1), [G-DATA-2](Grammar.md#g-data-2)
-- **Example:** `… represented by Int and Int : context x, y.`
+- **Example:** `… represented by Num and Num : context x, y.`
 - **Since:** 0.1
 - **Status:** Implemented
 - **Notes:** Because the first `:` ends a description, a description can't contain a colon.
@@ -217,7 +217,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Token:** `TokenKind.Period`
 - **Meaning:** Ends a declaration.
 - **Used in:** [G-DATA-1](Grammar.md#g-data-1), [G-OP-1](Grammar.md#g-op-1), [G-LEX-3](Grammar.md#g-lex-3)
-- **Example:** `Some Int :: Int : context.`
+- **Example:** `Some Num :: Num : context.`
 - **Since:** 0.1
 - **Status:** Implemented
 - **Notes:** A period directly between two digits is a decimal point, part of a number (`2.5`). Inside a description, periods are ordinary prose and are ignored.
@@ -301,17 +301,17 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 
 ## Built-in types
 
-### `Int`
+### `Num`
 
 - **Kind:** built-in type
-- **Spelling:** `Int`
+- **Spelling:** `Num`
 - **Token:** none; a name, matched where types are expected (e.g. in a description).
-- **Meaning:** An integer (a whole number). Default value: `0`.
+- **Meaning:** A number. In 0.1 it is a whole number: decimals are planned for 0.2. Default value: `0`.
 - **Used in:** [G-DATA-2](Grammar.md#g-data-2), [G-DATA-4](Grammar.md#g-data-4)
-- **Example:** `Some Int :: Int : context.`
+- **Example:** `Some Num :: Num : context.`
 - **Since:** 0.1
 - **Status:** Implemented
-- **Notes:** Every type has a default value; Rede has no null. The range of `Int` is not yet specified.
+- **Notes:** Every type has a default value; Rede has no null. `Num` has no largest or smallest value. The book calls this type `Int`; Rede keeps that name for a later type with a fixed size.
 
 ### `String`
 

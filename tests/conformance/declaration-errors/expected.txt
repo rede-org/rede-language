@@ -1,27 +1,27 @@
-main.rede(4,1): error RL2001: 'Some Int' is already declared (at main.rede(1,1)).
-main.rede(5,1): error RL2001: 'Int' is already declared (a built-in type).
-main.rede(8,1): error RL2002: 'Pair' describes 2 type(s) (Int, Int) but names 1 data value(s); types and names must correspond in order.
-main.rede(11,19): error RL2003: 'Some Int' is a context, and contexts can't be part of other contexts or records.
+main.rede(4,1): error RL2001: 'Some Num' is already declared (at main.rede(1,1)).
+main.rede(5,1): error RL2001: 'Num' is already declared (a built-in type).
+main.rede(8,1): error RL2002: 'Pair' describes 2 type(s) (Num, Num) but names 1 data value(s); types and names must correspond in order.
+main.rede(11,19): error RL2003: 'Some Num' is a context, and contexts can't be part of other contexts or records.
 main.rede(14,40): error RL2004: 'itself' can name only one data value.
 main.rede(15,34): error RL2005: 'x' is named more than once in 'Same'.
-main.rede(18,29): error RL2006: '1.5' can't stand in for 'value', which is an Int.
+main.rede(18,29): error RL2006: '1.5' can't stand in for 'value', which is a Num, and a Num can't have a decimal point yet.
 main.rede(21,1): error RL2007: Record 'Node' contains itself (Node → Node).
 program (language 0.1, partial)
   document main.rede ($app)
-  context $app:Some Int "Int"
-    field itself : Int (primary), default 0
-  context $app:Pair "Int and Int"
-    field first : Int, default 0
-  context $app:Twice "Int and Int"
-    field itself : Int (primary), default 0
-    field itself : Int (primary), default 0
-  context $app:Same "Int and Int"
-    field x : Int, default 0
-    field x : Int, default 0
-  context $app:Ratio "Int"
-    field value : Int, default 0
-  record $app:Holder "holds a Some Int"
-    depends on $app:Some Int
+  context $app:Some Num "Num"
+    field itself : Num (primary), default 0
+  context $app:Pair "Num and Num"
+    field first : Num, default 0
+  context $app:Twice "Num and Num"
+    field itself : Num (primary), default 0
+    field itself : Num (primary), default 0
+  context $app:Same "Num and Num"
+    field x : Num, default 0
+    field x : Num, default 0
+  context $app:Ratio "Num"
+    field value : Num, default 0
+  record $app:Holder "holds a Some Num"
+    depends on $app:Some Num
     field value : ?error
   record $app:Node "a Node"
     depends on $app:Node

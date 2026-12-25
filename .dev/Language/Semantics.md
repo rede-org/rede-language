@@ -38,7 +38,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 **Contexts and records**
 
 - **Rule:** A context holds state: only contexts can be evaluated, and only contexts can be what an operation requires. A record is organized data used inside contexts, and is never evaluated. A context is never part of another context or of a record.
-- **Example:** With `Point :: Int, Int : record x, y.` and `Segment :: from one Point to another Point : context start, finish.`, a `Segment` holds two points. Only the `Segment` can be evaluated.
+- **Example:** With `Point :: Num, Num : record x, y.` and `Segment :: from one Point to another Point : context start, finish.`, a `Segment` holds two points. Only the `Segment` can be evaluated.
 - **Details:** A record inside a context is part of that context's state, not a unit of state of its own.
 - **Why:** If contexts could nest, the language would have to say whether an outer context reacts when an inner one changes, and whether evaluating one evaluates the other. Records give structure without those questions.
 - **Analyzer:** Rejects a context used as data (`RL2003`), a record as a parameter (`RL2009`), and evaluating anything but a context (`RL2012`).
@@ -49,8 +49,8 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 **Every data value has a default**
 
-- **Rule:** A new instance starts with every data value at its default: the stand-in if one is written, and otherwise the default of its type. `Int` defaults to `0` and `String` to `""`. A record defaults to an instance with all of its own values at their defaults. There is no null.
-- **Example:** With `Position :: Int, Int : context x[-1], y.`, a new `Position` has `x` at `-1` and `y` at `0`.
+- **Rule:** A new instance starts with every data value at its default: the stand-in if one is written, and otherwise the default of its type. `Num` defaults to `0` and `String` to `""`. A record defaults to an instance with all of its own values at their defaults. There is no null.
+- **Example:** With `Position :: Num, Num : context x[-1], y.`, a new `Position` has `x` at `-1` and `y` at `0`.
 - **Details:** Records can't contain themselves, so working out a default always ends.
 - **Analyzer:** Records each field's default in the IR. A field without one there takes its record type's default. Rejects a stand-in that doesn't suit the type (`RL2006`).
 - **Not decided:** Whether a type for "possibly no value" will exist.

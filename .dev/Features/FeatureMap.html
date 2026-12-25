@@ -70,7 +70,7 @@
   <p>Where nothing is stated, the order stays unspecified. <b>Rede.Compiler chooses it</b> by sorting on a hash of each operation's id (<a href="#T007">T007</a>). That gives the same order every time, lets Reder show it, and can't practically be steered by choosing names, as alphabetical order could. Renaming an operation can change the order, which is allowed, because no program may rely on it.</p>
 
   <h3>L008 · Number literals in statements</h3>
-  <p>A whole number, with an optional <code>-</code>, becomes a value like a string is today. Contexts that hold an <code>Int</code> can already be declared, but nothing can create one. The IR and the compiler already support it, so the work is in the grammar and the checker.</p>
+  <p>A whole number, with an optional <code>-</code>, becomes a value like a string is today. Contexts that hold a <code>Num</code> can already be declared, but nothing can create one. The IR and the compiler already support it, so the work is in the grammar and the checker.</p>
 
   <h3>L009 · Starting with contexts</h3>
   <p>Like the startup arguments of other applications. Contexts are defined for a project in Reder, which has the runtime start the application with them. A <code>when initialized</code> operation that requires contexts occurs only if the application was started with them. For example, one that requires a <code>Production</code> context occurs only in production. One that requires nothing always occurs. Until then, requiring a context at startup is an error (<code>RL2013</code>).</p>

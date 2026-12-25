@@ -1,10 +1,10 @@
 `Each error is reported once, and parsing resumes so later declarations still bind.`
 
-Missing Colons :: Int context x.
-Missing Period :: Int : context x
-Missing Kind :: Int : x.
-Bad Default :: Int : context x[y].
-Unclosed Default :: Int : context x[1.
-Extra Words :: Int : context x 5 6.
+Missing Colons :: Num context x.
+Missing Period :: Num : context x
+Missing Kind :: Num : x.
+Bad Default :: Num : context x[y].
+Unclosed Default :: Num : context x[1.
+Extra Words :: Num : context x 5 6.
 
-Fine :: Int : context value.
+Fine :: Num : context value.

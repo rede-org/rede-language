@@ -8,12 +8,12 @@ public class ParserTests
     private static string[] Codes(SyntaxTree tree) => [.. tree.Diagnostics.Select(d => d.Code)];
 
     [Theory]
-    [InlineData("Some Int :: Int : context.")]
-    [InlineData("Position :: a 2D location represented by Int and Int : context x, y.")]
-    [InlineData("Position :: Int, Int : context x, y.")]
-    [InlineData("Some Int :: Int : context itself[-1].")]
-    [InlineData("Position :: a 2D location represented by Int and Int : context x[-1], y[-1].")]
-    [InlineData("Point :: Int, Int : record x, y.")]
+    [InlineData("Some Num :: Num : context.")]
+    [InlineData("Position :: a 2D location represented by Num and Num : context x, y.")]
+    [InlineData("Position :: Num, Num : context x, y.")]
+    [InlineData("Some Num :: Num : context itself[-1].")]
+    [InlineData("Position :: a 2D location represented by Num and Num : context x[-1], y[-1].")]
+    [InlineData("Point :: Num, Num : record x, y.")]
     [InlineData("Marker :: a context with no data : context.")]
     public void Parses_declarations_without_errors(string source) =>
         Assert.Empty(SyntaxTree.Parse(source).Diagnostics);
@@ -21,10 +21,10 @@ public class ParserTests
     [Fact]
     public void Parses_the_parts_of_a_declaration()
     {
-        var tree = SyntaxTree.Parse("Some Int :: a value, really : record itself[-1], count.");
+        var tree = SyntaxTree.Parse("Some Num :: a value, really : record itself[-1], count.");
 
         var declaration = Assert.IsType<DataTypeDeclarationSyntax>(Assert.Single(tree.Root.Declarations));
-        Assert.Equal("Some Int", declaration.Name);
+        Assert.Equal("Some Num", declaration.Name);
         Assert.True(declaration.IsRecord);
         Assert.Equal(["a", "value", ",", "really"], declaration.Description.Select(t => t.Text));
         Assert.Equal(2, declaration.DataNames.Length);
@@ -38,7 +38,7 @@ public class ParserTests
     [Fact]
     public void Parses_several_declarations()
     {
-        var tree = SyntaxTree.Parse("A :: Int : context.\nB :: Int : record.\n`done`");
+        var tree = SyntaxTree.Parse("A :: Num : context.\nB :: Num : record.\n`done`");
 
         Assert.Empty(tree.Diagnostics);
         Assert.Equal(["A", "B"], tree.Root.Declarations.Cast<DataTypeDeclarationSyntax>().Select(d => d.Name));
@@ -47,7 +47,7 @@ public class ParserTests
     [Fact]
     public void A_missing_period_does_not_swallow_the_next_declaration()
     {
-        var tree = SyntaxTree.Parse("A :: Int : context x\nB :: Int : context y.");
+        var tree = SyntaxTree.Parse("A :: Num : context x\nB :: Num : context y.");
 
         var diagnostic = Assert.Single(tree.Diagnostics);
         Assert.Equal("RL1001", diagnostic.Code);
@@ -148,36 +148,36 @@ public class ParserTests
     [Fact]
     public void A_description_missing_its_colon_stops_at_the_next_declaration()
     {
-        var tree = SyntaxTree.Parse("A :: Int context x.\nSome Int :: Int : context.");
+        var tree = SyntaxTree.Parse("A :: Num context x.\nSome Num :: Num : context.");
 
         var diagnostic = Assert.Single(tree.Diagnostics);
         Assert.Equal("RL1001", diagnostic.Code);
         Assert.Contains("Expected ':'", diagnostic.Message);
         Assert.Equal(1, diagnostic.Location!.Start.Line + 1);
         var declarations = tree.Root.Declarations.Cast<DataTypeDeclarationSyntax>().ToList();
-        Assert.Equal(["A", "Some Int"], declarations.Select(d => d.Name));
-        Assert.Equal(["Int", "context", "x", "."], declarations[0].Description.Select(t => t.Text));
-        Assert.Equal("Int", Assert.Single(declarations[1].Description).Text);
+        Assert.Equal(["A", "Some Num"], declarations.Select(d => d.Name));
+        Assert.Equal(["Num", "context", "x", "."], declarations[0].Description.Select(t => t.Text));
+        Assert.Equal("Num", Assert.Single(declarations[1].Description).Text);
     }
 
     [Fact]
     public void A_name_is_written_on_one_line()
     {
-        var tree = SyntaxTree.Parse("Stray\nSome Int :: Int : context.");
+        var tree = SyntaxTree.Parse("Stray\nSome Num :: Num : context.");
 
         var declarations = tree.Root.Declarations.Cast<DataTypeDeclarationSyntax>().ToList();
-        Assert.Equal(["Stray", "Some Int"], declarations.Select(d => d.Name));
+        Assert.Equal(["Stray", "Some Num"], declarations.Select(d => d.Name));
         Assert.Equal("RL1001", Assert.Single(tree.Diagnostics).Code); // 'Stray' has no '::'
     }
 
     [Theory]
-    [InlineData("A Int : context.", "RL1001")]           // missing '::'
-    [InlineData("A :: Int : thing.", "RL1003")]          // not 'context' or 'record'
-    [InlineData("A :: Int : context , x.", "RL1004")]    // missing data name
-    [InlineData("A :: Int : context x[y].", "RL1005")]   // stand-in must be a number
-    [InlineData("A :: Int : context x[1.", "RL1001")]    // missing ']'
-    [InlineData("A :: Int : context x 5.", "RL1001")]    // expected '.'
-    [InlineData("A :: Int : widget.", "RL1003")]         // not a declaration kind
+    [InlineData("A Num : context.", "RL1001")]           // missing '::'
+    [InlineData("A :: Num : thing.", "RL1003")]          // not 'context' or 'record'
+    [InlineData("A :: Num : context , x.", "RL1004")]    // missing data name
+    [InlineData("A :: Num : context x[y].", "RL1005")]   // stand-in must be a number
+    [InlineData("A :: Num : context x[1.", "RL1001")]    // missing ']'
+    [InlineData("A :: Num : context x 5.", "RL1001")]    // expected '.'
+    [InlineData("A :: Num : widget.", "RL1003")]         // not a declaration kind
     [InlineData("A :: operation when.", "RL1007")]       // only 'when initialized' so far
     [InlineData("A :: operation when initialized? x.", "RL1008")]  // not a statement
     [InlineData("A :: operation when initialized? evaluate.", "RL1009")]  // missing value
@@ -187,12 +187,12 @@ public class ParserTests
     [InlineData("A :: operation.", "RL1011")]            // no evaluation condition
     [InlineData("A :: operation? evaluate \"x\" as B.", "RL1011")]  // the same, with logic
     [InlineData("A :: operation", "RL1011")]             // the same, at the end of the document
-    [InlineData("A :: operation\nB :: Int : context.", "RL1011")]  // the same, before another declaration
+    [InlineData("A :: operation\nB :: Num : context.", "RL1011")]  // the same, before another declaration
     [InlineData("A :: operation when initialized? evaluate <>.", "RL1009")]  // no value between the brackets
     [InlineData("A :: operation when initialized? evaluate <\"x\" as B.", "RL1001")]  // missing '>'
     [InlineData("A :: operation when initialized? evaluate <<\"x\" as B>>.", "RL1009")]  // no nesting
-    [InlineData(". A :: Int : context.", "RL1002")]      // not a declaration
-    [InlineData("A :: Int", "RL1001")]                   // description never ends
+    [InlineData(". A :: Num : context.", "RL1002")]      // not a declaration
+    [InlineData("A :: Num", "RL1001")]                   // description never ends
     public void Reports_syntax_errors(string source, string code)
     {
         var tree = SyntaxTree.Parse(source);
@@ -216,7 +216,7 @@ public class ParserTests
     [Fact]
     public void Recovers_inside_a_declaration_and_continues()
     {
-        var tree = SyntaxTree.Parse("A :: Int : context x 5 6.\nB :: Int : context y.");
+        var tree = SyntaxTree.Parse("A :: Num : context x 5 6.\nB :: Num : context y.");
 
         Assert.Equal(["RL1001"], Codes(tree));
         var declarations = tree.Root.Declarations.Cast<DataTypeDeclarationSyntax>().ToList();

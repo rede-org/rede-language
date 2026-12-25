@@ -50,22 +50,22 @@ public class LosslessSyntaxTests
     [InlineData("   \t ")]
     [InlineData("`only a comment`")]
     [InlineData("``")]
-    [InlineData("\uFEFFSome Int :: Int : context.")]
+    [InlineData("\uFEFFSome Num :: Num : context.")]
     [InlineData("A :: operation when initialized? evaluate < \"a\" as B , `c` \"d\" as E >\n.")]
     [InlineData("A :: operation? evaluate <\"a\" as B, .")]
-    [InlineData("`a comment\r\nacross lines` A :: Int : context.")]
-    [InlineData("A :: Int : context. `unterminated comment\n B.")]
-    [InlineData("Some Int :: Int : context itself[-1].\r\n`trailing`\n")]
+    [InlineData("`a comment\r\nacross lines` A :: Num : context.")]
+    [InlineData("A :: Num : context. `unterminated comment\n B.")]
+    [InlineData("Some Num :: Num : context itself[-1].\r\n`trailing`\n")]
     [InlineData("Position :: a 2D location, \"really\"; 2.5 - ok! : context x[-1], y[-1].")]
-    [InlineData("A :: Int `inside` and Int : record x,\n  y.")]
-    [InlineData("A :: Int : context x\nB :: Int : context y.")]
-    [InlineData("A :: Int : context x 5 6.\nB.")]
+    [InlineData("A :: Num `inside` and Num : record x,\n  y.")]
+    [InlineData("A :: Num : context x\nB :: Num : context y.")]
+    [InlineData("A :: Num : context x 5 6.\nB.")]
     [InlineData(". , ] [ - :: : 1 context record itself")]
     [InlineData("# @ $")]
-    [InlineData("A # :: Int : context.")]
+    [InlineData("A # :: Num : context.")]
     [InlineData("A :: never ends")]
-    [InlineData("A :: Int : context x[.")]
-    [InlineData("😀 A :: Int : context.")]
+    [InlineData("A :: Num : context x[.")]
+    [InlineData("😀 A :: Num : context.")]
     [InlineData("x `comment without newline`")]
     [InlineData("Output Hello World ::\r\n    operation when initialized?\r\n        evaluate \"Hello World!\" as Console Message.")]
     [InlineData("Greet :: greets a Visitor : operation <visitor> when initialized? evaluate \"x\" as Message, evaluate \"y\".")]
@@ -78,7 +78,7 @@ public class LosslessSyntaxTests
     {
         string[] pieces =
         [
-            "A", "Some", "Int", "x", "_y", "1", "2.5", "context", "record", "itself", "::", ":", ",", ".", "[", "]", "-",
+            "A", "Some", "Num", "x", "_y", "1", "2.5", "context", "record", "itself", "::", ":", ",", ".", "[", "]", "-",
             "\"", "\"text\"", "'", "!", "operation", "when", "initialized", "evaluate", "as", "?", "<", ">", " ", "\t", "\n", "\r\n", "\r", "`", "`c`", "`multi\nline`", "/", "#", "😀", " ",
         ];
         var random = new Random(20261213);
@@ -99,7 +99,7 @@ public class LosslessSyntaxTests
     [Fact]
     public void Attaches_trivia_by_line()
     {
-        var tree = SyntaxTree.Parse("A :: Int : context. `note`\n  B :: Int : context.");
+        var tree = SyntaxTree.Parse("A :: Num : context. `note`\n  B :: Num : context.");
         var tokens = tree.Root.DescendantTokens().ToList();
 
         var firstPeriod = tokens.First(t => t.Kind == TokenKind.Period);
@@ -114,7 +114,7 @@ public class LosslessSyntaxTests
     [Fact]
     public void Keeps_unusable_text_as_skipped_trivia()
     {
-        var tree = SyntaxTree.Parse("A # :: Int : context.");
+        var tree = SyntaxTree.Parse("A # :: Num : context.");
         var doubleColon = tree.Root.DescendantTokens().Single(t => t.Kind == TokenKind.DoubleColon);
 
         var skipped = Assert.Single(doubleColon.LeadingTrivia, t => t.Kind == SyntaxTriviaKind.SkippedText);
@@ -124,11 +124,11 @@ public class LosslessSyntaxTests
     [Fact]
     public void Node_full_span_includes_trivia()
     {
-        var tree = SyntaxTree.Parse("  A :: Int : context. `c`\n");
+        var tree = SyntaxTree.Parse("  A :: Num : context. `c`\n");
         var declaration = Assert.Single(tree.Root.Declarations);
 
         Assert.Equal(new TextSpan(2, 19), declaration.Span);
         Assert.Equal(new TextSpan(0, 26), declaration.FullSpan);
-        Assert.Equal("  A :: Int : context. `c`\n", declaration.ToFullString());
+        Assert.Equal("  A :: Num : context. `c`\n", declaration.ToFullString());
     }
 }

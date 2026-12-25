@@ -3,12 +3,12 @@ main.rede(12,25): error RL2008: No context or record named 'Console message' is 
 main.rede(16,25): error RL2009: 'Point' is a record, but a context is required here.
 main.rede(17,25): error RL2009: 'Write Console Message' is an operation, but a context is required here.
 main.rede(21,25): error RL2010: 'Started' has no primary value, so a String can't be used as it.
-main.rede(23,14): error RL2011: A String can't be used as 'Count', whose primary value is an Int.
+main.rede(23,14): error RL2011: A String can't be used as 'Count', whose primary value is a Num.
 main.rede(26,1): error RL2002: 'Missing Parameter' describes 1 type(s) (Console Message) but names no parameters; types and names must correspond in order.
 main.rede(27,30): error RL2009: 'Point' is a record, but a context is required here.
 main.rede(30,74): error RL2013: 'Startup With Parameters' has parameters, so it can't occur 'when initialized'; an application can't be started with contexts yet.
 main.rede(35,14): error RL2014: 'massage' is not an input context of 'Misspelled Input'; only the names in its parameters can be used.
-main.rede(38,14): error RL2011: The context 'Started' can't be used as 'Count', whose primary value is an Int.
+main.rede(38,14): error RL2011: The context 'Started' can't be used as 'Count', whose primary value is a Num.
 main.rede(42,43): error RL2012: Only contexts can be evaluated, but this is a String; use 'as' to treat a value as a context.
 program (language 0.1, partial)
   capability rede.console@0.1.0
@@ -17,11 +17,11 @@ program (language 0.1, partial)
   context rede.console:Console Message "a String of text to show in the console"
     field itself : String (primary), default ""
   context $app:Started "a signal with no data"
-  context $app:Count "Int"
-    field itself : Int (primary), default 0
-  record $app:Point "Int, Int"
-    field x : Int, default 0
-    field y : Int, default 0
+  context $app:Count "Num"
+    field itself : Num (primary), default 0
+  record $app:Point "Num, Num"
+    field x : Num, default 0
+    field y : Num, default 0
   operation rede.console:Write Console Message "writes a Console Message to the console" (external)
     depends on rede.console:Console Message
     parameter message : rede.console:Console Message
