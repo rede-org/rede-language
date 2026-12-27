@@ -51,6 +51,19 @@
     <tr><td><code>as</code></td><td>A new context or record with a primary value</td><td><a href="FeatureMap.html#L003">L003</a></td></tr>
     <tr><td><code>error</code></td><td>Something that couldn't be analyzed. Only in a partial program.</td><td><a href="FeatureMap.html#T001">T001</a></td></tr>
   </table></div>
+  <h3 id="language-0-2">What language 0.2 needs from a compiler and a runtime</h3>
+  <p>The IR version is still 1. A compiler that knows only 0.1 refuses the new kinds, and a runtime has to follow the rules in the last column. Each row builds on the ones before it.</p>
+  <div class="scroll"><table>
+    <tr><th>In the IR</th><th>What has to be supported</th><th>Rules</th></tr>
+    <tr><td><code>literal</code> of type <code>Num</code>, also with decimals, and <code>as</code> with a record</td><td>Numbers that are exact and have no largest size</td><td><a href="../Language/Semantics.md#s-num-1">S-NUM-1</a></td></tr>
+    <tr><td><code>read</code></td><td>Reading data inside contexts and records</td><td><a href="../Language/Semantics.md#s-data-1">S-DATA-1</a></td></tr>
+    <tr><td><code>operator</code>, <code>negative</code></td><td>Exact arithmetic, 34 digits for quotients that never end, and stopping when logic divides by zero. A result can be a new context or record that copies the other data of the left side.</td><td><a href="../Language/Semantics.md#s-num-2">S-NUM-2</a>, <a href="../Language/Semantics.md#s-num-3">S-NUM-3</a></td></tr>
+    <tr><td><code>convert</code>, <code>text</code></td><td>Writing numbers as text, the same way on every target, and joining text</td><td><a href="../Language/Semantics.md#s-to-1">S-TO-1</a>, <a href="../Language/Semantics.md#s-text-1">S-TEXT-1</a></td></tr>
+    <tr><td><code>condition</code></td><td>Checking conditions when an operation's turn comes, where dividing by zero only means that it doesn't occur</td><td><a href="../Language/Semantics.md#s-when-1">S-WHEN-1</a></td></tr>
+    <tr><td><code>change</code></td><td>Contexts that can change and are shared, and records that are copied</td><td><a href="../Language/Semantics.md#s-data-2">S-DATA-2</a>, <a href="../Language/Semantics.md#s-data-3">S-DATA-3</a></td></tr>
+    <tr><td><code>new</code>, <code>name</code>, <code>named</code></td><td>Instances with some of their data given, and values that last until their operation has finished</td><td><a href="../Language/Semantics.md#s-new-1">S-NEW-1</a></td></tr>
+    <tr><td><code>whenInitialized</code> with <code>parameters</code></td><td>A way to start an application with contexts, which are checked before anything occurs</td><td><a href="../Language/Semantics.md#s-init-2">S-INIT-2</a></td></tr>
+  </table></div>
   <h3>For anyone reading it</h3>
   <ul>
     <li><b>Check <code>irVersion</code> first,</b> and refuse a version you don't know. It is <code>1</code> now.</li>

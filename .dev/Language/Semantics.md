@@ -38,7 +38,6 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Analyzer** is what `rede-lang` checks or records, so that a runtime doesn't have to.
 - **Not decided** is what the rule leaves open. A program can't depend on it, and a runtime shouldn't invent an answer that programs could notice.
 - **Feature** links to the feature map, and **Grammar** to the syntax the rule gives meaning to.
-- **In 0.2** says what the next language version changes. Those rules, and the ones marked 0.2, are specified but not built yet.
 - IDs are `S-<AREA>-<n>` and are never reused. A withdrawn rule stays, marked *Removed*.
 
 ---
