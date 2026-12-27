@@ -167,6 +167,7 @@ public sealed record IrParameterDto
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(IrWhenInitializedDto), "whenInitialized")]
+[JsonDerivedType(typeof(IrConditionDto), "condition")]
 public abstract record IrQualificationDto
 {
     public LocationDto? Location { get; init; }
@@ -174,6 +175,24 @@ public abstract record IrQualificationDto
 
 /// <summary><c>when initialized</c>: the operation occurs when the application starts.</summary>
 public sealed record IrWhenInitializedDto : IrQualificationDto;
+
+/// <summary>
+/// A comparison that must hold for the operation to occur (grammar G-OP-4). It is worked out when the operation's turn comes,
+/// and a division by zero means that the operation doesn't occur (semantics S-WHEN-1).
+/// </summary>
+public sealed record IrConditionDto : IrQualificationDto
+{
+    /// <summary>Whether <c>not</c> reverses the comparison.</summary>
+    public bool Negated { get; init; }
+
+    /// <summary><c>equal</c>, <c>less</c>, <c>greater</c>, <c>lessOrEqual</c> or <c>greaterOrEqual</c>: how the left side compares with the right.</summary>
+    public required string Comparison { get; init; }
+
+    /// <summary>A <c>Num</c>, or for <c>equal</c> possibly a <c>String</c>. <see cref="Right"/> has the same type.</summary>
+    public required IrExpressionDto Left { get; init; }
+
+    public required IrExpressionDto Right { get; init; }
+}
 
 public sealed record IrOrderingDto
 {

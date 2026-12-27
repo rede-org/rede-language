@@ -100,6 +100,7 @@ public static class ContractMapper
                     .. o.Qualifications.Select(q => q switch
                     {
                         IrWhenInitialized => (IrQualificationDto)new IrWhenInitializedDto { Location = ToDtoOrNull(q.Location) },
+                        IrCondition condition => ToDto(condition),
                         _ => throw new InvalidOperationException($"No contract mapping for {q.GetType().Name}."),
                     }),
                 ],
@@ -140,6 +141,23 @@ public static class ContractMapper
         ],
         DependsOn = [.. type.DependsOn.Select(id => id.ToString())],
         Location = ToDtoOrNull(type.Location),
+    };
+
+    private static IrConditionDto ToDto(IrCondition condition) => new()
+    {
+        Negated = condition.IsNegated,
+        Comparison = condition.Comparison switch
+        {
+            IrComparisonKind.Equal => "equal",
+            IrComparisonKind.Less => "less",
+            IrComparisonKind.Greater => "greater",
+            IrComparisonKind.LessOrEqual => "lessOrEqual",
+            IrComparisonKind.GreaterOrEqual => "greaterOrEqual",
+            _ => throw new InvalidOperationException($"No contract mapping for {condition.Comparison}."),
+        },
+        Left = ToDto(condition.Left),
+        Right = ToDto(condition.Right),
+        Location = ToDtoOrNull(condition.Location),
     };
 
     private static IrStatementDto ToDto(IrStatement statement) => statement switch

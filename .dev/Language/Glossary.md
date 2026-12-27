@@ -134,7 +134,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Used in:** [G-OP-3](Grammar.md#g-op-3)
 - **Example:** `operation when initialized?`
 - **Since:** 0.1
-- **Status:** Implemented (only `when initialized` so far; conditions such as `when number % 2 = 0` come later)
+- **Status:** Implemented
 
 ### `initialized`
 
@@ -233,6 +233,17 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Since:** 0.1
 - **Status:** Implemented
 
+### `not`
+
+- **Kind:** keyword
+- **Spelling:** `not`
+- **Token:** `TokenKind.NotKeyword`
+- **Meaning:** Reverses the condition that follows it.
+- **Used in:** [G-OP-4](Grammar.md#g-op-4)
+- **Example:** `when not count = 0`
+- **Since:** 0.2
+- **Status:** Implemented
+
 ### `to`
 
 - **Kind:** keyword
@@ -266,6 +277,18 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Since:** 0.1
 - **Status:** Implemented
 - **Notes:** The sign is a separate symbol, not part of the number, so `score -1` subtracts.
+
+### Comparisons
+
+- **Kind:** symbol
+- **Spelling:** `=`, `<`, `>`, `<=`, `>=`
+- **Token:** `TokenKind.EqualsSign`, `TokenKind.LessThan`, `TokenKind.GreaterThan`, `TokenKind.LessThanOrEqual`, `TokenKind.GreaterThanOrEqual`
+- **Meaning:** Compare two values in a condition.
+- **Used in:** [G-OP-4](Grammar.md#g-op-4)
+- **Example:** `when count > 0`
+- **Since:** 0.2
+- **Status:** Implemented
+- **Notes:** `<` and `>` also enclose parameters and contexts evaluated together. `=` only compares: `is` changes a value.
 
 ### Value in text
 
@@ -388,8 +411,6 @@ Specified, and not built yet. Each becomes an entry of its own when it is. `is`,
 | Spelling | Kind | Meaning | Used in |
 |---|---|---|---|
 | `is` | keyword | Changes data, or names a value | [G-IS-1](Grammar.md#g-is-1), [G-IS-2](Grammar.md#g-is-2) |
-| `not` | keyword | Reverses a condition | [G-OP-4](Grammar.md#g-op-4) |
-| `=` `<` `>` `<=` `>=` | symbol | Compare two values | [G-OP-4](Grammar.md#g-op-4) |
 | `{ }` | symbol | Several values for several data | [G-IS-1](Grammar.md#g-is-1) |
 | `itself` | keyword | Also the value being replaced | [G-IS-1](Grammar.md#g-is-1) |
 

@@ -405,10 +405,10 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   logic                 = statement , { "," , statement } ;
   statement             = evaluate-statement ;
   ```
-- **Meaning:** Declares an **operation**: procedural logic and a prescription of *when* it occurs. Its parts are its name, an optional description (which names the types of the contexts it requires, [G-OP-2](#g-op-2)), its parameters, its qualifications ([G-OP-3](#g-op-3)), and, after `?`, its logic: statements separated by commas. The parameters and qualifications are the operation's **evaluation condition**: they say when it occurs. At least one of them is required, since an operation without a condition could never occur. An operation without logic has no `?` and ends with `.` directly; one declared in a capability is *external*, with its logic supplied per target by a binding. Whitespace and line breaks inside the declaration have no meaning; punctuation decides its structure.
+- **Meaning:** Declares an **operation**: procedural logic and a prescription of *when* it occurs. Its parts are its name, an optional description (which names the types of the contexts it requires, [G-OP-2](#g-op-2)), its parameters, its qualifications ([G-OP-3](#g-op-3)), and, after `?`, its logic: statements separated by commas. The parameters and qualifications are the operation's **evaluation condition**: they say when it occurs. Parameters or `when initialized` are required, since an operation without a condition could never occur. An operation without logic has no `?` and ends with `.` directly; one declared in a capability is *external*, with its logic supplied per target by a binding. Whitespace and line breaks inside the declaration have no meaning; punctuation decides its structure.
 - **Semantics:** [S-INIT-1](Semantics.md#s-init-1), [S-EVAL-1](Semantics.md#s-eval-1), [S-CAP-1](Semantics.md#s-cap-1), [S-ERR-1](Semantics.md#s-err-1)
 - **Constraints:**
-  - An operation must have parameters or a qualification (**RL1011**).
+  - An operation must have parameters or `when initialized` (**RL1011**).
   - A statement is expected after `?` and after each `,` in the logic (**RL1008**).
   - Anything else before the final `.` is an error (**RL1006** where a qualification was expected, **RL1001** otherwise).
 - **Valid examples** (from the book, 3.1):
@@ -466,22 +466,22 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Syntax:**
   ```ebnf
   qualifications = qualification , { "," , qualification } ;
-  qualification  = "when" , "initialized" ;
+  qualification  = "when" , ( "initialized" | condition-test ) ;
   ```
-- **Meaning:** Qualifications prescribe **when** the operation occurs. `when initialized` is a *circumstantial* qualification: it qualifies the operation when the application starts. More qualification forms (conditions on contexts, `where`, ordering with `before`/`after`, `default`, …) will be added from the book.
+- **Meaning:** Qualifications prescribe **when** the operation occurs. `when initialized` is a *circumstantial* qualification: it qualifies the operation when the application starts. A `condition-test` compares two values ([G-OP-4](#g-op-4)). More qualification forms (`where`, ordering with `before`/`after`, `default`, …) will be added from the book.
 - **Semantics:** [S-INIT-1](Semantics.md#s-init-1)
 - **Constraints:**
-  - `when` must be followed by `initialized`; conditions are not supported yet (**RL1007**).
+  - `when` must be followed by `initialized` or a condition (**RL1007**).
   - An operation with parameters can't be qualified `when initialized` (**RL2013**), because an application can't be started with contexts yet.
   - Anything other than a qualification, `?` or `.` after the parameters is an error (**RL1006**).
 - **Valid examples:** `operation when initialized?`. A qualification may be repeated, and qualifications may be on separate lines.
-- **Invalid examples:** `operation when number % 2 = 0?` (not supported yet: RL1007)
-- **Produces:** the `IrOperation`'s `qualifications` (`whenInitialized`)
-- **In 0.2:** a qualification may be a condition ([G-OP-4](#g-op-4)). An operation with parameters may be `when initialized` ([S-INIT-2](Semantics.md#s-init-2)), unless two of its parameters have the same type (**RL2013**, with a new message).
+- **Invalid examples:** `operation <count> when?` (RL1007)
+- **Produces:** the `IrOperation`'s `qualifications` (`whenInitialized` or `condition`)
+- **In 0.2:** an operation with parameters may be `when initialized` ([S-INIT-2](Semantics.md#s-init-2)), unless two of its parameters have the same type (**RL2013**, with a new message).
 - **Feature:** [L002](../Features/FeatureMap.html#L002)
 - **Since:** 0.1
-- **Status:** Implemented (`when initialized` only)
-- **Conformance:** `hello-world`, `operation-errors`, `operation-syntax-errors`
+- **Status:** Implemented
+- **Conformance:** `hello-world`, `operation-errors`, `operation-syntax-errors`, `conditions`
 
 ### G-OP-4
 
@@ -497,18 +497,20 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Semantics:** [S-WHEN-1](Semantics.md#s-when-1)
 - **Constraints:**
   - Only the operation's parameters, types and literals can be used.
-  - Numbers can be compared in every way, and text only with `=`. Both sides must be the same kind (new code). A context or record stands for its primary value (**RL2010** if it has none).
-  - A comparison is required (new code), and compares two values only (new code).
+  - Numbers can be compared in every way, and text only with `=`. Both sides must be the same kind (**RL2022**). A context or record stands for its primary value (**RL2010** if it has none).
+  - A comparison is required (**RL1014**), and compares two values only (**RL1015**).
+  - An operation needs parameters or `when initialized` as well (**RL1011**), or nothing would cause it.
+  - It needs language 0.2 (**RL9002**).
 - **Valid examples:** `operation <count> when count > 0?`, `operation <number> when number % 3 = 0, when not number % 5 = 0?`
 - **Invalid examples:**
-  - `when count`: a number isn't a condition.
-  - `when count = "0"`: a number and text.
-  - `when 0 < count < 5`: write two conditions.
-- **Produces:** assigned when implemented
+  - `when count`: a number isn't a condition (RL1014).
+  - `when count = "0"`: a number and text (RL2022).
+  - `when 0 < count < 5`: write two conditions (RL1015).
+- **Produces:** `IrCondition` (whether it is negated, the comparison, and both sides), one of the `IrOperation`'s `qualifications`
 - **Feature:** [L010](../Features/FeatureMap.html#L010)
 - **Since:** 0.2
-- **Status:** Specified
-- **Conformance:** none yet
+- **Status:** Implemented
+- **Conformance:** `conditions`, `conditions-errors`
 
 ---
 

@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L010: Conditions on contexts (in design)</title>
+<title>L010: Conditions on contexts</title>
 <link rel="stylesheet" href="features.css">
 </head>
 <body>
 <main>
 <header>
   <h1>L010 · Conditions on contexts</h1>
-  <p>Stage: <b>in design</b>, for language 0.2. The design is settled, and nothing here is built yet.</p>
+  <p>Stage: <b>implemented</b>, since language 0.2 and IR version 1.</p>
   <p class="small">Builds on <a href="FeatureMap.html#L002">L002</a>, <a href="FeatureMap.html#L013">L013</a> and <a href="FeatureMap.html#L014">L014</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
@@ -40,9 +40,10 @@ Finish :: ends a Count : operation &lt;count&gt; when count = 0?
   <h3>What is reported</h3>
   <div class="scroll"><table>
     <tr><th>Written</th><th>Why it is an error</th></tr>
-    <tr><td><code>when count</code></td><td>A number isn't a condition (new code). The message suggests a comparison.</td></tr>
-    <tr><td><code>when count = "0"</code></td><td>A number and text can't be compared (new code)</td></tr>
-    <tr><td><code>when 0 &lt; count &lt; 5</code></td><td>Only two values are compared at a time (new code). The message suggests two conditions.</td></tr>
+    <tr><td><code>when count</code></td><td>A number isn't a condition (<code>RL1014</code>). The message suggests a comparison.</td></tr>
+    <tr><td><code>when count = "0"</code></td><td>A number and text can't be compared (<code>RL2022</code>)</td></tr>
+    <tr><td><code>when 0 &lt; count &lt; 5</code></td><td>Only two values are compared at a time (<code>RL1015</code>). The message suggests two conditions.</td></tr>
+    <tr><td><code>operation when 1 = 1?</code></td><td>Without contexts or <code>when initialized</code>, it would never occur (<code>RL1011</code>)</td></tr>
   </table></div>
 </section>
 
@@ -59,11 +60,32 @@ Finish :: ends a Count : operation &lt;count&gt; when count = 0?
 
 <section id="how-it-works">
   <h2>How it works</h2>
-  <p>The parser reads a condition after <code>when</code>, and the checker binds it with only the operation's inputs in reach. The IR gains a qualification that holds the comparison. Rede.Compiler refuses any condition but <code>when initialized</code> today, and Rede.Net has to check them as each operation's turn comes.</p>
+  <p>The parser reads a condition after <code>when</code>, and the checker binds it with only the operation's inputs in reach. In the IR, a condition is one of the operation's <code>qualifications</code>. This is <code>when count &gt; 0</code>, without its places in the source:</p>
+<pre><code>{ "kind": "condition", "negated": false, "comparison": "greater",
+  "left": { "kind": "read", "name": "itself", "type": "Num",
+    "value": { "kind": "input", "name": "count", "type": "$app:Count" } },
+  "right": { "kind": "literal", "value": "0", "type": "Num" } }</code></pre>
+  <ul>
+    <li><b>The comparison is</b> <code>equal</code>, <code>less</code>, <code>greater</code>, <code>lessOrEqual</code> or <code>greaterOrEqual</code>. It says how the left side compares with the right.</li>
+    <li><b>Both sides have the same type,</b> <code>Num</code> or <code>String</code>. A context is already read.</li>
+    <li><b>The runtime checks a condition when the operation's turn comes,</b> and not when the context is evaluated (<a href="../Language/Semantics.md#s-when-1">S-WHEN-1</a>).</li>
+  </ul>
 </section>
 
 <section id="record">
   <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>Building them</td><td><code>ParseQualification</code> in <code>Syntax/Parser.cs</code></td></tr>
+    <tr><td>Checking both sides</td><td><code>BindCondition</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>What they become</td><td><code>IrCondition</code> in <code>Ir/IrNodes.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance cases:</b> <code>conditions</code> and <code>conditions-errors</code>.</li>
+    <li><b>Unit tests:</b> <code>ValueBindingTests</code>.</li>
+  </ul>
   <h3>Known limits</h3>
   <ul>
     <li><b>Counting nests.</b> Each step of <code>Count Down</code> waits for the next, and Rede.Net stops at 1000 levels unless told otherwise (<a href="../Language/Semantics.md#s-term-1">S-TERM-1</a>). The book's <code>foreach</code> will avoid this.</li>

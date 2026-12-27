@@ -41,12 +41,25 @@ public class ValueBindingTests
             Options = new AnalysisOptions { LanguageVersion = version },
         });
 
+    /// <summary>Analyzes an operation with these qualifications and no logic.</summary>
+    private static AnalysisResult AnalyzeCondition(string qualifications, string version = "0.2") =>
+        RedeAnalyzer.Analyze(new AnalysisInput
+        {
+            Documents =
+            [
+                SourceText.From(Declarations, "declarations.rede"),
+                SourceText.From($"Try :: Text, Score, Segment : operation <text, score, segment> {qualifications}.", "main.rede"),
+            ],
+            Options = new AnalysisOptions { LanguageVersion = version },
+        });
+
     private static string Body(AnalysisResult result)
     {
         var printed = IrPrinter.Print(result.Program).ReplaceLineEndings("\n");
-        var lines = printed[(printed.IndexOf("    body\n", StringComparison.Ordinal) + 9)..].TrimEnd().Split('\n');
-        return string.Join("; ", Statements(lines));
+        return Fold(printed[(printed.IndexOf("    body\n", StringComparison.Ordinal) + 9)..]);
     }
+
+    private static string Fold(string printed) => string.Join("; ", Statements(printed.TrimEnd().Split('\n')));
 
     /// <summary>Folds the printed tree: what is indented below a line goes in parentheses after it.</summary>
     private static IEnumerable<string> Statements(IReadOnlyList<string> lines)
@@ -311,6 +324,74 @@ public class ValueBindingTests
             ContractMapper.ToDto(Analyze(@"evaluate ""a\(1)"" as Text").Program), RedeJson.Compact.IrProgramDto);
 
         Assert.Contains("\"kind\":\"text\",\"parts\":[{\"kind\":\"literal\"", json);
+    }
+
+    // ---- L010: conditions ----
+
+    [Theory]
+    [InlineData("when score > 0", "when greater (read itself : Num (input score : Score), literal Num 0)")]
+    [InlineData("when score < 0", "when less (read itself : Num (input score : Score), literal Num 0)")]
+    [InlineData("when 0 <= score, when 5 >= score",
+        "when less or equal (literal Num 0, read itself : Num (input score : Score)); when greater or equal (literal Num 5, read itself : Num (input score : Score))")]
+    [InlineData("when not score % 2 = 0",
+        "when not equal (read itself : Num (operator remainder : Score (input score : Score, literal Num 2)), literal Num 0)")]
+    [InlineData("when text = \"yes\"", "when equal (read itself : String (input text : Text), literal String \"yes\")")]
+    [InlineData("when segment(start)(x) = segment(finish)(x)",
+        "when equal (read x : Num (read start : Point (input segment : Segment)), read x : Num (read finish : Point (input segment : Segment)))")]
+    public void Compares(string qualifications, string expected)
+    {
+        var result = AnalyzeCondition(qualifications);
+        Assert.Empty(result.Diagnostics);
+
+        var printed = IrPrinter.Print(result.Program).ReplaceLineEndings("\n");
+        Assert.Equal(expected, Fold(printed[printed.IndexOf("    when", StringComparison.Ordinal)..]));
+    }
+
+    [Theory]
+    [InlineData("when score", "RL1014", "Expected a comparison ('=', '<', '>', '<=' or '>=') after the value but found '.'; a value isn't a condition by itself.")]
+    [InlineData("when score is 0", "RL1014", "Expected a comparison ('=', '<', '>', '<=' or '>=') after the value but found the keyword 'is'; a value isn't a condition by itself.")]
+    [InlineData("when 0 < score < 5", "RL1015", "A condition compares only two values; write another condition for the rest, as in 'when 0 < count, when count < 5'.")]
+    [InlineData("when", "RL1007", "Expected 'initialized' or a condition (such as 'count > 0') after 'when' but found '.'.")]
+    [InlineData("when > 0", "RL1007", "Expected 'initialized' or a condition (such as 'count > 0') after 'when' but found '>'.")]
+    [InlineData("when not", "RL1009", "Expected a value (such as a string, a number or an input context) but found '.'.")]
+    [InlineData("when score >", "RL1009", "Expected a value (such as a string, a number or an input context) but found '.'.")]
+    [InlineData("when score > 0, score < 5", "RL1006", "Expected a qualification (such as 'when initialized'), '?' or '.' but found 'score'.")]
+    [InlineData("when score = \"0\"", "RL2022", "'=' can't compare the context 'Score' with a String; both must be numbers, or both text.")]
+    [InlineData("when text < \"b\"", "RL2022", "'<' can't compare the context 'Text' with a String; text can only be compared with '='.")]
+    [InlineData("when segment = 1", "RL2010", "'Segment' has no primary value, so it can't be compared.")]
+    [InlineData("when segment(start) = 1", "RL2010", "'Point' has no primary value, so it can't be compared.")]
+    [InlineData("when other = 1", "RL2014", "'other' is not an input context of 'Try'; only the names in its parameters can be used.")]
+    [InlineData("when score / 0 = 1", "RL2019", "This always divides by zero.")]
+    public void Explains_mistakes_in_conditions(string qualifications, string code, string message)
+    {
+        var diagnostic = Assert.Single(AnalyzeCondition(qualifications).Diagnostics);
+        Assert.Equal((code, message), (diagnostic.Code, diagnostic.Message));
+    }
+
+    [Theory]
+    [InlineData("when score > 0")]
+    [InlineData("when not score = 0")]
+    [InlineData("when the score is even")]
+    [InlineData("when 0 < score < 5")]
+    public void A_0_1_program_is_told_which_version_a_condition_needs(string qualifications) =>
+        Assert.Equal(["RL9002"], AnalyzeCondition(qualifications, "0.1").Diagnostics.Select(d => d.Code));
+
+    [Fact]
+    public void A_condition_needs_contexts_or_a_start()
+    {
+        string[] Codes(string qualifications) =>
+            [.. RedeAnalyzer.Analyze(new AnalysisInput { Documents = [SourceText.From($"Try :: operation {qualifications}.")] }).Diagnostics.Select(d => d.Code)];
+
+        Assert.Equal(["RL1011"], Codes("when 1 = 1"));
+        Assert.Equal([], Codes("when initialized, when 1 = 1"));
+    }
+
+    [Fact]
+    public void Serializes_conditions()
+    {
+        var json = JsonSerializer.Serialize(ContractMapper.ToDto(AnalyzeCondition("when not score >= 1").Program), RedeJson.Compact.IrProgramDto);
+
+        Assert.Contains("\"qualifications\":[{\"kind\":\"condition\",\"negated\":true,\"comparison\":\"greaterOrEqual\",\"left\":{\"kind\":\"read\"", json);
     }
 
     [Fact]

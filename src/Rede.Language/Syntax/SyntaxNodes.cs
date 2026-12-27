@@ -283,6 +283,23 @@ public sealed class WhenInitializedSyntax(Token whenKeyword, Token initializedKe
     public override IEnumerable<Token> DescendantTokens() => [WhenKeyword, InitializedKeyword];
 }
 
+/// <summary>G-OP-4: <c>when [not] value comparison value</c>. The comparison may be missing, and then so is the right value.</summary>
+public sealed class WhenConditionSyntax(
+    Token whenKeyword, Token? notKeyword, ExpressionSyntax left, Token comparison, ExpressionSyntax right) : QualificationSyntax
+{
+    public Token WhenKeyword { get; } = whenKeyword;
+    public Token? NotKeyword { get; } = notKeyword;
+    public ExpressionSyntax Left { get; } = left;
+    public Token Comparison { get; } = comparison;
+    public ExpressionSyntax Right { get; } = right;
+
+    public override IEnumerable<Token> DescendantTokens()
+    {
+        IEnumerable<Token> start = NotKeyword is null ? [WhenKeyword] : [WhenKeyword, NotKeyword];
+        return start.Concat(Left.DescendantTokens()).Append(Comparison).Concat(Right.DescendantTokens());
+    }
+}
+
 public abstract class StatementSyntax : SyntaxNode;
 
 /// <summary>G-EVAL-1: <c>evaluate value</c>, or <c>evaluate &lt;value, value&gt;</c>.</summary>
