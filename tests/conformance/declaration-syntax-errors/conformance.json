@@ -1,0 +1,4 @@
+{
+  "status": "active",
+  "description": "G-DATA-1, G-DATA-3, G-DATA-4: syntax errors in declarations, and recovery so later declarations still bind."
+}

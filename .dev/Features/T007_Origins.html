@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T007: Origins and symbol ids (implemented)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>T007 · Origins and symbol ids</h1>
+  <p>Stage: <b>implemented</b>, for language 0.1 and IR version 1.</p>
+  <p class="small">Used by <a href="FeatureMap.html#L004">L004</a> and <a href="FeatureMap.html#T002">T002</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>Every declaration has an id that says where it came from and what it is called. Tools use it to connect source, IR, bytecode, bindings and traces.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <div class="scroll"><table>
+    <tr><th>Declaration</th><th>Id</th></tr>
+    <tr><td><code>Output Hello World</code> in the program</td><td><code>$app:Output Hello World</code></td></tr>
+    <tr><td><code>Console Message</code> in the console capability</td><td><code>rede.console:Console Message</code></td></tr>
+  </table></div>
+  <ul>
+    <li><b><code>$app</code> is the application.</b> Everything before the last <code>:</code> is the origin, and the rest is the name.</li>
+    <li><b>A capability's id can be anything that doesn't begin with <code>$</code>,</b> even <code>app</code>. One that does is an error (<code>RL3003</code>).</li>
+    <li><b>A capability's id may contain <code>:</code>,</b> as package ids sometimes do. A name never does, so the last <code>:</code> always separates them.</li>
+    <li><b>Renaming a declaration changes its id.</b></li>
+  </ul>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <p>This is a tool feature, so it has no language rules of its own. What a name can be is <a href="../Language/Grammar.md#g-name-1">G-NAME-1</a>.</p>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p>Each document enters the analysis with its origin, and each declaration takes the origin of its document. The <code>$</code> is reserved for Rede's own origins as a group, so another can be added later without a clash.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>Origins and ids</td><td><code>IrOrigin</code> and <code>IrSymbolId</code> in <code>Ir/IrNodes.cs</code></td></tr>
+    <tr><td>Refusing reserved ids</td><td><code>IsReservedId</code> in <code>Capabilities/CapabilityPackage.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Unit tests:</b> <code>A_capability_called_app_is_distinct_from_the_application</code>, <code>Rejects_a_capability_id_that_begins_with_the_reserved_prefix</code> and <code>Treats_capability_identity_as_opaque</code>.</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>One reserved character, not a list of reserved words.</b> Capability authors only have to know one rule.</li>
+    <li><b><code>$</code> and not <code>@</code>,</b> because package ids often begin with <code>@</code>.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

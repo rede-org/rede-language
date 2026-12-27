@@ -1,0 +1,325 @@
+# Rede Glossary
+
+Every word and symbol with a defined meaning in Rede. Capabilities cannot add to or change this list: they are written using it.
+
+## Format
+
+One section per entry, grouped by category. Each entry uses the same fields:
+
+| Field | Meaning |
+|---|---|
+| **Kind** | `keyword`, `symbol`, `literal form`, `word form`, `built-in type`, `contextual word` (a word reserved only in certain positions), or `comment delimiter` |
+| **Spelling** | The exact characters. For literal and word forms, a description or pattern. |
+| **Token** | The token kind in `Lexing/Token.cs` (`TokenKind.…`), assigned when implemented; or the trivia kind (`SyntaxTriviaKind.…`) for text that isn't a token, such as comments |
+| **Meaning** | What the word or symbol denotes, in Contextual Programming terms |
+| **Used in** | The grammar rules that use it, by ID, linked to [Grammar.md](Grammar.md) |
+| **Example** | A short snippet |
+| **Since** | Language version that introduced it |
+| **Status** | `Draft`, `Specified` or `Implemented` |
+| **Notes** | Optional: rationale, alternatives rejected, related entries |
+
+Use the entry's spelling as its heading so it can be linked, e.g. `Glossary.md#context`. For symbols that don't make usable headings, use the symbol's name, e.g. `Glossary.md#double-colon`.
+
+---
+
+## Comments
+
+### Backtick
+
+- **Kind:** comment delimiter
+- **Spelling:** `` ` `` (backtick, U+0060). A backtick opens a comment, and the next backtick closes it.
+- **Token:** none. Comments aren't tokens; they are kept in the syntax tree as `SyntaxTriviaKind.Comment` trivia, so tools reproduce them exactly.
+- **Meaning:** Everything from a backtick through the next backtick is a **comment**: text for readers, with no effect on what the program means or does.
+- **Used in:** [G-LEX-1](Grammar.md#g-lex-1)
+- **Example:**
+  ```rede
+  `A comment.`
+
+  `A comment
+   across several lines.`
+  ```
+- **Since:** 0.1
+- **Status:** Implemented
+- **Notes:**
+  - A comment may span any number of lines.
+  - Comments don't nest, and there is no escape: a comment can't contain a backtick, because the first backtick after the opening one closes it.
+  - Comments may appear anywhere whitespace may, including inside a declaration's description.
+  - `//` and `/* */` have no meaning in Rede. A line-comment form (text after two backticks) was considered and deferred.
+
+---
+
+## Words and names
+
+### Word
+
+- **Kind:** word form
+- **Spelling:** a letter or `_`, followed by any letters, digits or `_` (Unicode letters and digits allowed).
+- **Token:** `TokenKind.Word`
+- **Meaning:** The building block of names and data names. Keywords are words reserved by the language.
+- **Used in:** [G-LEX-2](Grammar.md#g-lex-2), [G-NAME-1](Grammar.md#g-name-1), [G-DATA-3](Grammar.md#g-data-3)
+- **Example:** `Position`, `x`, `_count2`
+- **Since:** 0.1
+- **Status:** Implemented
+- **Notes:** A word can't start with a digit, so `2D` is not a word (the number `2` followed by the word `D`). In a description, `2D` is an ordinary description word.
+
+### Name
+
+- **Kind:** word form
+- **Spelling:** one or more words separated by spaces, on one line, e.g. `Some Num`, `first name`.
+- **Token:** none of its own; a sequence of `TokenKind.Word` tokens.
+- **Meaning:** Identifies something. A declaration's name (`Some Num`, `Output Hello World`) identifies a context, record or operation; a data or parameter name (`first name`, `input name`) identifies a value within one. A name is referred to by its exact words, spaces included, wherever it is used (for example after `as`).
+- **Used in:** [G-NAME-1](Grammar.md#g-name-1), [G-DATA-1](Grammar.md#g-data-1), [G-DATA-2](Grammar.md#g-data-2), [G-DATA-3](Grammar.md#g-data-3), [G-OP-2](Grammar.md#g-op-2), [G-VAL-2](Grammar.md#g-val-2), [G-VAL-4](Grammar.md#g-val-4)
+- **Example:** `Some Num`, `Position`, `Console Message`, `first name`
+- **Since:** 0.1
+- **Status:** Implemented
+- **Notes:** By convention every word of a declared name is capitalized (`Some Num`), so it stands out from lowercase prose ("some num"), and data and parameter names are lowercase (`first name`). The language doesn't enforce either convention, but name matching is case-sensitive, so it matters. Keywords can't be words of a name.
+
+---
+
+## Keywords
+
+Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
+
+### `context`
+
+- **Kind:** keyword
+- **Spelling:** `context`
+- **Token:** `TokenKind.ContextKeyword`
+- **Meaning:** Declares the construct as a **context**: a container for potentially persistent, changeable data. Only contexts can be evaluated and manipulated by operations and behaviors, and contexts can't be part of other contexts or records.
+- **Used in:** [G-DATA-1](Grammar.md#g-data-1)
+- **Example:** `Position :: Num, Num : context x, y.`, `Log Settings :: context.`
+- **Since:** 0.1
+- **Status:** Implemented
+- **Notes:** A context with no data (`Log Settings :: context.`) is called a **flag**: it exists only to enable functionality.
+
+### `record`
+
+- **Kind:** keyword
+- **Spelling:** `record`
+- **Token:** `TokenKind.RecordKeyword`
+- **Meaning:** Declares the construct as a **record**: organized data for use within contexts, or for local manipulation within an operation. A record is written exactly like a context but can't be evaluated.
+- **Used in:** [G-DATA-1](Grammar.md#g-data-1)
+- **Example:** `Point :: Num, Num : record x, y.`
+- **Since:** 0.1
+- **Status:** Implemented
+
+### `itself`
+
+- **Kind:** keyword
+- **Spelling:** `itself`
+- **Token:** `TokenKind.ItselfKeyword`
+- **Meaning:** Names a type's **primary value**: the data value the type adapts. It can be omitted when a declaration has a single type and no default; it's needed to give that value a default, or to name it alongside other data values.
+- **Used in:** [G-DATA-3](Grammar.md#g-data-3)
+- **Example:** `Some Num :: Num : context itself[-1].`
+- **Since:** 0.1
+- **Status:** Implemented
+
+### `operation`
+
+- **Kind:** keyword
+- **Spelling:** `operation`
+- **Token:** `TokenKind.OperationKeyword`
+- **Meaning:** Declares the construct as an **operation**: procedural logic that occurs when its qualifications are met. Operations are never invoked directly; they occur when contexts they qualify for are evaluated, or in circumstances such as `when initialized`.
+- **Used in:** [G-OP-1](Grammar.md#g-op-1)
+- **Example:** `Output Hello World :: operation when initialized? evaluate "Hello World!" as Console Message.`
+- **Since:** 0.1
+- **Status:** Implemented
+
+### `when`
+
+- **Kind:** keyword
+- **Spelling:** `when`
+- **Token:** `TokenKind.WhenKeyword`
+- **Meaning:** Begins a qualification: a statement of **when** an operation occurs.
+- **Used in:** [G-OP-3](Grammar.md#g-op-3)
+- **Example:** `operation when initialized?`
+- **Since:** 0.1
+- **Status:** Implemented (only `when initialized` so far; conditions such as `when number % 2 = 0` come later)
+
+### `initialized`
+
+- **Kind:** keyword
+- **Spelling:** `initialized`
+- **Token:** `TokenKind.InitializedKeyword`
+- **Meaning:** In `when initialized`, the circumstance of the application starting. An operation qualified `when initialized` occurs at startup.
+- **Used in:** [G-OP-3](Grammar.md#g-op-3)
+- **Example:** `operation when initialized?`
+- **Since:** 0.1
+- **Status:** Implemented
+
+### `evaluate`
+
+- **Kind:** keyword
+- **Spelling:** `evaluate`
+- **Token:** `TokenKind.EvaluateKeyword`
+- **Meaning:** A runtime command: tells the runtime to perform the operations qualified by the context, or contexts, that follow it, and waits for them to finish before the current operation continues. Operations are never invoked directly; evaluating a context is how procedural code causes them to occur.
+- **Used in:** [G-EVAL-1](Grammar.md#g-eval-1)
+- **Example:** `evaluate "Hello World!" as Console Message.`
+- **Since:** 0.1
+- **Status:** Implemented
+- **Notes:** The book's `\evaluate` (not waiting for the operations) is not implemented yet.
+
+### `as`
+
+- **Kind:** keyword
+- **Spelling:** `as`
+- **Token:** `TokenKind.AsKeyword`
+- **Meaning:** Treats a value as an instance of a context type: `"Hello World!" as Console Message` is a `Console Message` whose primary value is the string.
+- **Used in:** [G-VAL-2](Grammar.md#g-val-2)
+- **Example:** `evaluate "Hello World!" as Console Message.`
+- **Since:** 0.1
+- **Status:** Implemented
+
+---
+
+## Symbols
+
+### Double colon
+
+- **Kind:** symbol
+- **Spelling:** `::`
+- **Token:** `TokenKind.DoubleColon`
+- **Meaning:** Separates a declaration's name from its description.
+- **Used in:** [G-PROG-1](Grammar.md#g-prog-1), [G-DATA-1](Grammar.md#g-data-1), [G-OP-1](Grammar.md#g-op-1)
+- **Example:** `Position :: …`
+- **Since:** 0.1
+- **Status:** Implemented
+- **Notes:** A description can never contain `::`. If one appears inside a description, the description was missing its `:` and the `::` begins the next declaration.
+
+### Colon
+
+- **Kind:** symbol
+- **Spelling:** `:`
+- **Token:** `TokenKind.Colon`
+- **Meaning:** Ends a declaration's description and introduces the construct (`context`, `record` or `operation`).
+- **Used in:** [G-PROG-1](Grammar.md#g-prog-1), [G-DATA-1](Grammar.md#g-data-1), [G-DATA-2](Grammar.md#g-data-2)
+- **Example:** `… represented by Num and Num : context x, y.`
+- **Since:** 0.1
+- **Status:** Implemented
+- **Notes:** Because the first `:` ends a description, a description can't contain a colon.
+
+### Comma
+
+- **Kind:** symbol
+- **Spelling:** `,`
+- **Token:** `TokenKind.Comma`
+- **Meaning:** Separates the items of a list: data names, parameters, qualifications, statements, and contexts evaluated together.
+- **Used in:** [G-DATA-3](Grammar.md#g-data-3), [G-OP-1](Grammar.md#g-op-1), [G-OP-2](Grammar.md#g-op-2), [G-OP-3](Grammar.md#g-op-3), [G-VAL-3](Grammar.md#g-val-3)
+- **Example:** `context x, y.`
+- **Since:** 0.1
+- **Status:** Implemented
+- **Notes:** Inside a description, commas are ordinary prose and are ignored.
+
+### Period
+
+- **Kind:** symbol
+- **Spelling:** `.`
+- **Token:** `TokenKind.Period`
+- **Meaning:** Ends a declaration.
+- **Used in:** [G-DATA-1](Grammar.md#g-data-1), [G-OP-1](Grammar.md#g-op-1), [G-LEX-3](Grammar.md#g-lex-3)
+- **Example:** `Some Num :: Num : context.`
+- **Since:** 0.1
+- **Status:** Implemented
+- **Notes:** A period directly between two digits is a decimal point, part of a number (`2.5`). Inside a description, periods are ordinary prose and are ignored.
+
+### Square brackets
+
+- **Kind:** symbol (paired)
+- **Spelling:** `[` opens, `]` closes
+- **Token:** `TokenKind.OpenBracket`, `TokenKind.CloseBracket`
+- **Meaning:** Enclose a **stand-in**: a value that takes the place of another in specific circumstances. After a data name, the stand-in is the data value's default.
+- **Used in:** [G-DATA-4](Grammar.md#g-data-4)
+- **Example:** `context x[-1], y[-1].`
+- **Since:** 0.1
+- **Status:** Implemented
+
+### Minus sign
+
+- **Kind:** symbol
+- **Spelling:** `-`
+- **Token:** `TokenKind.Minus`
+- **Meaning:** Makes the number that follows it negative.
+- **Used in:** [G-DATA-4](Grammar.md#g-data-4)
+- **Example:** `itself[-1]`
+- **Since:** 0.1
+- **Status:** Implemented
+- **Notes:** The sign is a separate symbol, not part of the number, so that `-` can later serve other purposes (such as subtraction) without ambiguity.
+
+### Question mark
+
+- **Kind:** symbol
+- **Spelling:** `?`
+- **Token:** `TokenKind.Question`
+- **Meaning:** Ends an operation's qualifications and introduces its logic.
+- **Used in:** [G-OP-1](Grammar.md#g-op-1)
+- **Example:** `operation when initialized? evaluate …`
+- **Since:** 0.1
+- **Status:** Implemented
+- **Notes:** An operation without logic has no `?` and ends with `.` directly.
+
+### Angle brackets
+
+- **Kind:** symbol (paired)
+- **Spelling:** `<` opens, `>` closes
+- **Token:** `TokenKind.LessThan`, `TokenKind.GreaterThan`
+- **Meaning:** Enclose an operation's parameters: the names of the contexts it requires, in the order of the types in its description. After `evaluate`, they enclose contexts that are evaluated together.
+- **Used in:** [G-OP-2](Grammar.md#g-op-2), [G-VAL-3](Grammar.md#g-val-3)
+- **Example:** `Write Console Message :: writes a Console Message to the console : operation <message>.`
+- **Since:** 0.1
+- **Status:** Implemented
+- **Notes:** In the book, `< >` builds an operable, which can also be named, passed on and declared as a type (chapter 5.2). Only the form after `evaluate` is implemented.
+
+---
+
+## Literal forms
+
+### Number
+
+- **Kind:** literal form
+- **Spelling:** one or more digits `0`–`9`, optionally followed by `.` and one or more digits.
+- **Token:** `TokenKind.Number`
+- **Meaning:** A numeric value written directly in source.
+- **Used in:** [G-LEX-3](Grammar.md#g-lex-3), [G-DATA-4](Grammar.md#g-data-4)
+- **Example:** `1`, `42`, `2.5`
+- **Since:** 0.1
+- **Status:** Implemented
+- **Notes:** No sign (see [Minus sign](#minus-sign)), no exponent, no digit separators. `1.` is the number `1` followed by a period.
+
+### String literal
+
+- **Kind:** literal form
+- **Spelling:** text between double quotes, on one line: `"Hello World!"`. Escapes: `\"` (quote), `\\` (backslash), `\n` (new line), `\t` (tab).
+- **Token:** `TokenKind.String`
+- **Meaning:** A `String` value written directly in source.
+- **Used in:** [G-LEX-4](Grammar.md#g-lex-4), [G-VAL-1](Grammar.md#g-val-1), [G-DATA-4](Grammar.md#g-data-4)
+- **Example:** `"Hello World!"`
+- **Since:** 0.1
+- **Status:** Implemented
+- **Notes:** The book's string interpolation, `"Hello \(name)!"`, is reserved and reported as not supported yet. A backtick inside a string is part of the string, not a comment.
+
+---
+
+## Built-in types
+
+### `Num`
+
+- **Kind:** built-in type
+- **Spelling:** `Num`
+- **Token:** none; a name, matched where types are expected (e.g. in a description).
+- **Meaning:** A number. In 0.1 it is a whole number: decimals are planned for 0.2. Default value: `0`.
+- **Used in:** [G-DATA-2](Grammar.md#g-data-2), [G-DATA-4](Grammar.md#g-data-4)
+- **Example:** `Some Num :: Num : context.`
+- **Since:** 0.1
+- **Status:** Implemented
+- **Notes:** Every type has a default value; Rede has no null. `Num` has no largest or smallest value. The book calls this type `Int`; Rede keeps that name for a later type with a fixed size.
+
+### `String`
+
+- **Kind:** built-in type
+- **Spelling:** `String`
+- **Token:** none; a name, matched where types are expected.
+- **Meaning:** A sequence of characters. Default value: `""` (empty).
+- **Used in:** [G-DATA-2](Grammar.md#g-data-2), [G-DATA-4](Grammar.md#g-data-4), [G-VAL-1](Grammar.md#g-val-1)
+- **Example:** `Console Message :: a String of text to show in the console : context.`
+- **Since:** 0.1
+- **Status:** Implemented

@@ -1,0 +1,2 @@
+# Source and docs use LF everywhere, so builds and expected output are identical on every OS.
+* text=auto eol=lf

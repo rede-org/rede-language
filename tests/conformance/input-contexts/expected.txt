@@ -1,0 +1,29 @@
+program (language 0.1, complete)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Hello
+    depends on rede.console:Console Message
+    when initialized
+    body
+      evaluate
+        together
+          as rede.console:Console Message
+            literal String "Hello World, from Rede!"
+          as rede.console:Console Message
+            literal String "Success!"
+  operation $app:Say Together "Console Message with Console Message"
+    depends on rede.console:Console Message
+    parameter a : rede.console:Console Message
+    parameter b : rede.console:Console Message
+    body
+      evaluate
+        input a : rede.console:Console Message
+      evaluate
+        input b : rede.console:Console Message
+0 error(s), 0 warning(s)

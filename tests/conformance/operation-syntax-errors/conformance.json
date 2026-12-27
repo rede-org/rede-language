@@ -1,0 +1,4 @@
+{
+  "status": "active",
+  "description": "G-OP-1, G-OP-3, G-EVAL-1, G-VAL-1, G-VAL-2: syntax errors in operations, and recovery so later declarations still bind."
+}

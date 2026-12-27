@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "languageVersion": "0.1",
+  "sources": ["main.rede"],
+  "capabilities": [
+    { "id": "rede.console", "version": "0.1.0", "path": "../_capabilities/console" }
+  ]
+}

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T005: Project and capability inputs (implemented)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>T005 · Project and capability inputs</h1>
+  <p>Stage: <b>implemented</b>, for language 0.1 and IR version 1.</p>
+  <p class="small">Used by <a href="FeatureMap.html#T003">T003</a>. What a capability is belongs to <a href="FeatureMap.html#L004">L004</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>Reder knows which documents and capabilities a project has, and sends them to the server. The command line has no Reder, so it reads two small files instead: one for the project, and one for each capability.</p>
+  <p>They exist for scripts, builds and tests. They aren't how capabilities will be packaged or shared.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <p><b><code>rede.project.json</code></b> describes a project:</p>
+<pre><code>{
+  "schemaVersion": 1,
+  "languageVersion": "0.1",
+  "toolVersion": "0.1.*",
+  "sources": ["main.rede"],
+  "capabilities": [
+    { "id": "rede.console", "version": "0.1.0", "path": "../capabilities/console" }
+  ]
+}</code></pre>
+  <p><b><code>rede.capability.json</code></b> describes a capability, in the folder with its source:</p>
+<pre><code>{
+  "schemaVersion": 1,
+  "id": "rede.console",
+  "version": "0.1.0",
+  "languageVersion": "0.1",
+  "sources": ["console.rede"]
+}</code></pre>
+  <ul>
+    <li><b>Paths are relative to the file they are in.</b> A folder in <code>sources</code> means every <code>.rede</code> file under it.</li>
+    <li><b>A capability needs a <code>path</code> here.</b> Without one, the tool says that finding it is the host's work.</li>
+    <li><b>The version must match exactly</b> between the project and the capability.</li>
+    <li><b><code>toolVersion</code></b> accepts an exact version, a wildcard such as <code>0.1.*</code>, or <code>*</code>. The tool warns when it isn't a match, and continues.</li>
+    <li><b>Comments are allowed</b> in both files.</li>
+  </ul>
+  <p>A file that is missing, malformed or from a newer schema is an input error, with exit code 2.</p>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <p>This is a tool feature, so it has no language rules of its own.</p>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p>One class reads the files and builds the same input that the server builds from a request. The analysis can't tell which of them it came from.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code</th></tr>
+    <tr><td>Reading files</td><td><code>src/Rede.Language.Cli/InputLoader.cs</code></td></tr>
+    <tr><td>The two formats</td><td><code>ProjectManifestDto</code> and <code>CapabilityPackageManifestDto</code> in <code>src/Rede.Language.Contracts/</code></td></tr>
+    <tr><td>Matching tool versions</td><td><code>ToolVersionPattern</code> in <code>src/Rede.Language.Contracts/Tooling/ToolingDtos.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Unit tests:</b> <code>CliTests</code>, including <code>Designations_must_match_the_package</code> and <code>Tool_version_patterns</code>.</li>
+    <li><b>Every conformance case</b> is a project of this kind.</li>
+  </ul>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>A capability's <code>languageVersion</code> is read and ignored</b> (<a href="FeatureMap.html#L012">L012</a>).</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

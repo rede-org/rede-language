@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L004: Capabilities and external operations (implemented)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L004 · Capabilities and external operations</h1>
+  <p>Stage: <b>implemented</b>, for language 0.1 and IR version 1.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L001">L001</a> and <a href="FeatureMap.html#L002">L002</a>. How the tool is given capabilities is <a href="FeatureMap.html#T005">T005</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>Rede has nothing built in for the outside world: no console, no files, no screen. All of that comes from <b>capabilities</b>. A capability is a package of ordinary Rede declarations that says which contexts exist and which operations respond to them.</p>
+  <p>The operations have no logic in Rede. Each target supplies it through a <b>binding</b>. So a program says what it wants shown, and the target decides what showing it means.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <p>The console capability used in the tests is two declarations:</p>
+<pre><code>Console Message :: a String of text to show in the console : context.
+Write Console Message :: writes a Console Message to the console : operation &lt;message&gt;.</code></pre>
+  <ul>
+    <li><b><code>Write Console Message</code> is external,</b> because it is declared in a capability and has no logic. When a <code>Console Message</code> is evaluated, the target's binding performs it.</li>
+    <li><b>A program uses a capability's names directly,</b> as if they were its own.</li>
+    <li><b>An operation without logic in the program itself isn't external.</b> It occurs and does nothing.</li>
+    <li><b>A capability can't change the language.</b> It is parsed by the same rules as any program, and can only add declarations.</li>
+  </ul>
+  <p>A name that the program or another capability already uses is an error (<code>RL2001</code>). <a href="FeatureMap.html#L011">L011</a> plans a way to use both.</p>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it settles</th></tr>
+    <tr><td class="id"><a href="../Language/Semantics.md#s-cap-1">S-CAP-1</a></td><td>What performs an external operation, and that it is waited for</td></tr>
+    <tr><td class="id"><a href="../Language/Semantics.md#s-err-1">S-ERR-1</a></td><td>What happens when a binding is missing or fails</td></tr>
+  </table></div>
+  <p>The declarations themselves follow the rules of <a href="FeatureMap.html#L001">L001</a> and <a href="FeatureMap.html#L002">L002</a>.</p>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <ul>
+    <li><b>A capability arrives already found.</b> The analyzer is given its id, its version and its Rede source. It never looks for packages, and it treats the id and version as plain labels.</li>
+    <li><b>Its documents join the program.</b> They go through the same stages, and each declaration remembers which capability it came from (<a href="FeatureMap.html#T007">T007</a>).</li>
+    <li><b>External is worked out, not written.</b> The IR marks an operation <code>isExternal</code> when a capability declares it without logic.</li>
+    <li><b>The IR lists the capabilities</b> with their versions, so the runtime can find a binding for each and warn when one is missing.</li>
+  </ul>
+  <p>How a binding is written and called is <a href="https://github.com/rede-org/rede.net">Rede.Net</a>'s to define.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>What a capability is</td><td><code>Capabilities/CapabilityPackage.cs</code></td></tr>
+    <tr><td>Adding it to the program</td><td><code>Analysis/RedeAnalyzer.cs</code></td></tr>
+    <tr><td>Marking external operations</td><td><code>BindOperation</code> in <code>Semantics/Binder.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance case:</b> <code>hello-world</code>, with the stand-in console capability.</li>
+    <li><b>Unit tests:</b> <code>AnalyzerTests</code> for including capabilities, and <code>OperationBindingTests</code> for external operations.</li>
+  </ul>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>The console capability is a stand-in.</b> The real one, including its names, is designed outside this project.</li>
+    <li><b>A binding can't affect the program's state yet.</b> Console input will decide how.</li>
+    <li><b>A capability's language version is ignored</b> (<a href="FeatureMap.html#L012">L012</a>).</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>No standard library.</b> No capability can be assumed to exist on every target, so none is special.</li>
+    <li><b>Packages belong to the host.</b> Where capabilities come from, and how they are versioned and stored, is up to Reder.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

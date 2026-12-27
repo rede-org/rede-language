@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The rede-lang executable: the versioned, out-of-process entry point that Reder installs and runs. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>rede-lang</AssemblyName>
+    <RootNamespace>Rede.Language.Cli</RootNamespace>
+    <!--
+      Native AOT: a single native binary with fast startup and no .NET runtime prerequisite.
+      Enabled only for `dotnet publish`, so ordinary builds and tests don't restore the ILCompiler package.
+      IsAotCompatible keeps the trim/AOT analyzers active on every build regardless.
+    -->
+    <PublishAot Condition="'$(_IsPublishing)' == 'true'">true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Rede.Language/Rede.Language.csproj" />
+    <ProjectReference Include="../Rede.Language.Contracts/Rede.Language.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Rede.Language.Cli.Tests" />
+  </ItemGroup>
+
+</Project>

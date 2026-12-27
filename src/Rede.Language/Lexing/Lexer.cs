@@ -1,0 +1,394 @@
+using System.Collections.Immutable;
+using System.Globalization;
+using Rede.Language.Diagnostics;
+using Rede.Language.Text;
+
+namespace Rede.Language.Lexing;
+
+/// <summary>
+/// Turns source text into tokens, following .dev/Language/Glossary.md and the G-LEX rules in Grammar.md.
+/// Whitespace, line breaks and comments (G-LEX-1) become trivia on the tokens, so concatenating every
+/// token's full text reproduces the source exactly.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The lexer has one mode switch. After a <c>::</c> it is inside a declaration's description (G-DATA-2):
+/// free prose up to the next <c>:</c>. There, letters/digits/'_' runs become
+/// <see cref="TokenKind.DescriptionWord"/> and every other character becomes a
+/// <see cref="TokenKind.DescriptionSymbol"/>, so prose may contain any punctuation (periods, commas, quotes)
+/// without errors. Comments still work inside a description.
+/// </para>
+/// <para>
+/// Never throws on bad input: unexpected characters become <see cref="TokenKind.Bad"/> tokens plus a
+/// diagnostic. The token stream always ends with exactly one <see cref="TokenKind.EndOfFile"/> token.
+/// </para>
+/// </remarks>
+internal sealed class Lexer
+{
+    /// <summary>The comment delimiter (glossary: backtick; grammar: G-LEX-1).</summary>
+    internal const char CommentDelimiter = '`';
+
+    /// <summary>Some editors begin a file with this. It is ignored there (G-LEX-1) and an error anywhere else.</summary>
+    private const char ByteOrderMark = '\uFEFF';
+
+    private readonly SourceText _source;
+    private readonly DiagnosticBag _diagnostics;
+    private int _position;
+    private bool _inDescription;
+    private bool _atDescriptionStart;
+
+    private Lexer(SourceText source, DiagnosticBag diagnostics)
+    {
+        _source = source;
+        _diagnostics = diagnostics;
+    }
+
+    public static ImmutableArray<Token> Lex(SourceText source, DiagnosticBag diagnostics)
+    {
+        var lexer = new Lexer(source, diagnostics);
+        var tokens = ImmutableArray.CreateBuilder<Token>();
+        Token token;
+        do
+        {
+            token = lexer.NextToken();
+            tokens.Add(token);
+        }
+        while (token.Kind != TokenKind.EndOfFile);
+
+        return tokens.ToImmutable();
+    }
+
+    private char Current => Peek(0);
+
+    private char Peek(int offset)
+    {
+        var index = _position + offset;
+        return index < _source.Length ? _source[index] : '\0';
+    }
+
+    private bool AtEnd => _position >= _source.Length;
+
+    private static bool IsWordStart(char c) => char.IsLetter(c) || c == '_';
+
+    private static bool IsWordPart(char c) => char.IsLetterOrDigit(c) || c == '_';
+
+    private Token NextToken()
+    {
+        var leading = ReadTrivia(trailing: false);
+        var token = _inDescription ? LexDescriptionToken() : LexToken();
+        if (token.Kind == TokenKind.EndOfFile)
+        {
+            return token with { LeadingTrivia = leading };
+        }
+
+        if (token.Kind == TokenKind.DoubleColon)
+        {
+            _inDescription = true;
+            _atDescriptionStart = true;
+        }
+
+        var trailing = ReadTrivia(trailing: true);
+        return token with { LeadingTrivia = leading, TrailingTrivia = trailing };
+    }
+
+    private Token LexToken()
+    {
+        var start = _position;
+        if (AtEnd)
+        {
+            return new Token(TokenKind.EndOfFile, new TextSpan(start, 0), string.Empty);
+        }
+
+        switch (Current)
+        {
+            case ':' when Peek(1) == ':': return Fixed(TokenKind.DoubleColon, 2);
+            case ':': return Fixed(TokenKind.Colon, 1);
+            case ',': return Fixed(TokenKind.Comma, 1);
+            case '.': return Fixed(TokenKind.Period, 1); // a period between digits was consumed by LexNumber
+            case '[': return Fixed(TokenKind.OpenBracket, 1);
+            case ']': return Fixed(TokenKind.CloseBracket, 1);
+            case '-': return Fixed(TokenKind.Minus, 1);
+            case '?': return Fixed(TokenKind.Question, 1);
+            case '<': return Fixed(TokenKind.LessThan, 1);
+            case '>': return Fixed(TokenKind.GreaterThan, 1);
+            case '"': return LexString();
+        }
+
+        if (char.IsAsciiDigit(Current))
+        {
+            return LexNumber();
+        }
+
+        if (IsWordStart(Current))
+        {
+            return LexWordOrKeyword();
+        }
+
+        // Unexpected character (consume a whole surrogate pair so the diagnostic shows the real character).
+        _position += CharacterLength();
+        var span = TextSpan.FromBounds(start, _position);
+        var text = _source.ToString(span);
+        _diagnostics.Report(DiagnosticDescriptors.UnexpectedCharacter, new SourceLocation(_source, span), text);
+        return new Token(TokenKind.Bad, span, text);
+    }
+
+    /// <summary>
+    /// G-DATA-2: inside a description, the first ':' ends it (always a single colon). Everything else is
+    /// prose: word runs, or single other characters. Trivia (whitespace, comments) is read as usual.
+    /// </summary>
+    private Token LexDescriptionToken()
+    {
+        var start = _position;
+        if (AtEnd)
+        {
+            return new Token(TokenKind.EndOfFile, new TextSpan(start, 0), string.Empty);
+        }
+
+        // G-DATA-1, G-OP-1: a declaration whose first word after '::' is 'context', 'record' or 'operation'
+        // has no description (e.g. "Output Hello World :: operation when initialized? …").
+        if (_atDescriptionStart)
+        {
+            _atDescriptionStart = false;
+            if (IsWordStart(Current))
+            {
+                var end = _position;
+                while (end < _source.Length && IsWordPart(_source[end]))
+                {
+                    end++;
+                }
+
+                if (TokenFacts.GetKeywordKind(_source.ToString(TextSpan.FromBounds(_position, end))) is { } keyword
+                    && TokenFacts.IsDeclarationKindKeyword(keyword))
+                {
+                    _inDescription = false;
+                    return LexToken();
+                }
+            }
+        }
+
+        if (Current == ':' && Peek(1) == ':')
+        {
+            // A description never contains '::'. This one belongs to the next declaration: the current
+            // description is missing its ':'. Stay in description mode for the new declaration; the parser
+            // gives the words before '::' back to the new declaration's name.
+            return Fixed(TokenKind.DoubleColon, 2);
+        }
+
+        if (Current == ':')
+        {
+            _inDescription = false;
+            return Fixed(TokenKind.Colon, 1);
+        }
+
+        if (IsWordPart(Current))
+        {
+            while (!AtEnd && IsWordPart(Current))
+            {
+                _position++;
+            }
+        }
+        else
+        {
+            _position += CharacterLength();
+        }
+
+        var span = TextSpan.FromBounds(start, _position);
+        var kind = IsWordPart(_source[start]) ? TokenKind.DescriptionWord : TokenKind.DescriptionSymbol;
+        return new Token(kind, span, _source.ToString(span));
+    }
+
+    private int CharacterLength() => char.IsHighSurrogate(Current) && char.IsLowSurrogate(Peek(1)) ? 2 : 1;
+
+    /// <summary>
+    /// Reads whitespace, line breaks and comments. Trailing trivia stops after the first line break,
+    /// so a comment at the end of a line stays with the token on that line.
+    /// </summary>
+    private ImmutableArray<SyntaxTrivia> ReadTrivia(bool trailing)
+    {
+        var trivia = ImmutableArray.CreateBuilder<SyntaxTrivia>();
+        while (!AtEnd)
+        {
+            var start = _position;
+            if (Current is '\r' or '\n')
+            {
+                _position += Current == '\r' && Peek(1) == '\n' ? 2 : 1;
+                trivia.Add(Trivia(SyntaxTriviaKind.EndOfLine, start));
+                if (trailing)
+                {
+                    break;
+                }
+            }
+            else if (start == 0 && Current == ByteOrderMark)
+            {
+                _position++;
+                trivia.Add(Trivia(SyntaxTriviaKind.Whitespace, start));
+            }
+            else if (char.IsWhiteSpace(Current))
+            {
+                while (!AtEnd && char.IsWhiteSpace(Current) && Current is not '\r' and not '\n')
+                {
+                    _position++;
+                }
+
+                trivia.Add(Trivia(SyntaxTriviaKind.Whitespace, start));
+            }
+            else if (Current == CommentDelimiter)
+            {
+                trivia.Add(ReadComment());
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        return trivia.ToImmutable();
+    }
+
+    /// <summary>
+    /// G-LEX-1: a comment is a backtick, any text (including line breaks), and the next backtick.
+    /// Comments do not nest and have no escapes. An unterminated comment runs to the end of the
+    /// document and is reported (RL0005); its text is still kept as comment trivia.
+    /// </summary>
+    private SyntaxTrivia ReadComment()
+    {
+        var start = _position;
+        _position++; // opening delimiter
+        while (!AtEnd && Current != CommentDelimiter)
+        {
+            _position++;
+        }
+
+        if (AtEnd)
+        {
+            _diagnostics.Report(DiagnosticDescriptors.UnterminatedComment, new SourceLocation(_source, new TextSpan(start, 1)));
+        }
+        else
+        {
+            _position++; // closing delimiter
+        }
+
+        return Trivia(SyntaxTriviaKind.Comment, start);
+    }
+
+    private SyntaxTrivia Trivia(SyntaxTriviaKind kind, int start)
+    {
+        var span = TextSpan.FromBounds(start, _position);
+        return new SyntaxTrivia(kind, span, _source.ToString(span));
+    }
+
+    private Token Fixed(TokenKind kind, int length)
+    {
+        var span = new TextSpan(_position, length);
+        _position += length;
+        return new Token(kind, span, _source.ToString(span));
+    }
+
+    /// <summary>
+    /// G-LEX-3: digits, optionally a '.' and more digits. A period is part of a number only when a digit
+    /// follows it; otherwise it is left as a <see cref="TokenKind.Period"/> (a terminator).
+    /// The sign is never part of the number: '-' is its own token.
+    /// </summary>
+    private Token LexNumber()
+    {
+        var start = _position;
+        while (char.IsAsciiDigit(Current))
+        {
+            _position++;
+        }
+
+        if (Current == '.' && char.IsAsciiDigit(Peek(1)))
+        {
+            _position++;
+            while (char.IsAsciiDigit(Current))
+            {
+                _position++;
+            }
+        }
+
+        var span = TextSpan.FromBounds(start, _position);
+        var text = _source.ToString(span);
+        if (!decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value))
+        {
+            _diagnostics.Report(DiagnosticDescriptors.InvalidNumber, new SourceLocation(_source, span), text);
+        }
+
+        return new Token(TokenKind.Number, span, text, value);
+    }
+
+    /// <summary>
+    /// G-LEX-4: a string is text between double quotes, on one line. Escapes: <c>\"</c>, <c>\\</c>, <c>\n</c>,
+    /// <c>\t</c>. <c>\(</c> (interpolation, in the book) is reserved and reported as not supported yet (RL0006).
+    /// An unterminated string ends at the line break (RL0002).
+    /// </summary>
+    private Token LexString()
+    {
+        var start = _position;
+        _position++; // opening quote
+        var value = new System.Text.StringBuilder();
+
+        while (true)
+        {
+            if (AtEnd || Current is '\n' or '\r')
+            {
+                _diagnostics.Report(DiagnosticDescriptors.UnterminatedString, new SourceLocation(_source, TextSpan.FromBounds(start, _position)));
+                break;
+            }
+
+            if (Current == '"')
+            {
+                _position++;
+                break;
+            }
+
+            if (Current != '\\')
+            {
+                value.Append(Current);
+                _position++;
+                continue;
+            }
+
+            var escapeStart = _position;
+            var escaped = Peek(1);
+            if (escapeStart + 1 >= _source.Length || escaped is '\n' or '\r')
+            {
+                _position++; // the backslash; the loop then reports the unterminated string
+                continue;
+            }
+
+            _position += 2;
+            switch (escaped)
+            {
+                case '"': value.Append('"'); break;
+                case '\\': value.Append('\\'); break;
+                case 'n': value.Append('\n'); break;
+                case 't': value.Append('\t'); break;
+                case '(':
+                    _diagnostics.Report(DiagnosticDescriptors.InterpolationNotSupported, new SourceLocation(_source, new TextSpan(escapeStart, 2)));
+                    value.Append("\\(");
+                    break;
+                default:
+                    _diagnostics.Report(DiagnosticDescriptors.InvalidEscapeSequence, new SourceLocation(_source, new TextSpan(escapeStart, 2)), escaped);
+                    value.Append(escaped);
+                    break;
+            }
+        }
+
+        var span = TextSpan.FromBounds(start, _position);
+        return new Token(TokenKind.String, span, _source.ToString(span), value.ToString());
+    }
+
+    /// <summary>G-LEX-2: a word is a letter or '_' followed by letters, digits or '_'. Keywords are reserved words.</summary>
+    private Token LexWordOrKeyword()
+    {
+        var start = _position;
+        while (IsWordPart(Current))
+        {
+            _position++;
+        }
+
+        var span = TextSpan.FromBounds(start, _position);
+        var text = _source.ToString(span);
+        return new Token(TokenFacts.GetKeywordKind(text) ?? TokenKind.Word, span, text);
+    }
+}

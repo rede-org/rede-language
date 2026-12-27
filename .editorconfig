@@ -1,0 +1,36 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+
+[*.{json,props,csproj,slnx,yml}]
+indent_size = 2
+
+[*.{md,html}]
+trim_trailing_whitespace = false
+
+[*.cs]
+# Unused private members: dead code doesn't return.
+dotnet_diagnostic.IDE0051.severity = error
+dotnet_diagnostic.IDE0052.severity = error
+# Unused usings.
+dotnet_diagnostic.IDE0005.severity = warning
+# Switch over a closed set of kinds must handle every case.
+dotnet_diagnostic.IDE0010.severity = none
+dotnet_diagnostic.IDE0072.severity = none
+# Culture: the tool's text output must not depend on the machine's culture.
+dotnet_diagnostic.CA1305.severity = error
+dotnet_diagnostic.CA1309.severity = error
+dotnet_diagnostic.CA1310.severity = error
+# Type names such as Num and String, and version names such as V0_1, are the clearest names here.
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1720.severity = none
+# Parse methods return the general node type, since more kinds arrive with the grammar.
+dotnet_diagnostic.CA1859.severity = none
+
+[tests/**.cs]
+dotnet_diagnostic.CA1515.severity = none

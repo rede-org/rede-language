@@ -1,0 +1,42 @@
+`Contexts used below.`
+Point :: Num, Num : record x, y.
+Started :: a signal with no data : context.
+Count :: Num : context.
+
+`RL2012: only contexts can be evaluated.`
+Evaluate A String :: operation when initialized?
+    evaluate "Hello".
+
+`RL2008: 'as' must name a declared context (names match exactly, case-sensitively).`
+Misspelled Context :: operation when initialized?
+    evaluate "Hello" as Console message.
+
+`RL2009: 'as' must name a context, not a record or an operation.`
+Record Target :: operation when initialized?
+    evaluate "Hello" as Point,
+    evaluate "Hello" as Write Console Message.
+
+`RL2010 and RL2011: the value must suit the context's primary value.`
+No Primary Value :: operation when initialized?
+    evaluate "Hello" as Started.
+Wrong Primary Value :: operation when initialized?
+    evaluate "Hello" as Count.
+
+`RL2002 and RL2009: parameters correspond to the description's types, and must be contexts.`
+Missing Parameter :: shows a Console Message : operation when initialized.
+Record Parameter :: places a Point : operation <point>.
+
+`RL2013: the application can't be started with contexts yet.`
+Startup With Parameters :: shows a Console Message : operation <message> when initialized?
+    evaluate "Hello" as Console Message.
+
+`RL2014: logic can use only its own operation's input contexts.`
+Misspelled Input :: passes on a Console Message : operation <message>?
+    evaluate massage.
+`RL2011: a context can't be another context's value.`
+Input As Count :: turns a Started into a Count : operation <started, count>?
+    evaluate started as Count.
+
+`RL2012: each value evaluated together must be a context.`
+Evaluate A String With A Context :: operation when initialized?
+    evaluate <"Hello" as Console Message, "Hello">.

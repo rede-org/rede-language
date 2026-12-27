@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T001: Analysis and diagnostics (implemented)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>T001 · Analysis and diagnostics</h1>
+  <p>Stage: <b>implemented</b>, for language 0.1 and IR version 1.</p>
+  <p class="small">Every L feature adds something to the stages here. Produces <a href="FeatureMap.html#T002">T002</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>Analysis turns Rede source into two things: a description of what the program means, and a list of what is wrong with it. It always produces both, even for source that is badly broken, so an editor has something to show while someone is typing.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <ul>
+    <li><b>The whole program is analyzed at once,</b> with its capabilities, since declarations can refer to each other from any document.</li>
+    <li><b>Bad source never crashes it.</b> It gives diagnostics and a <i>partial</i> program, marked <code>isComplete: false</code>. Editors can use that, and compilers must refuse it.</li>
+    <li><b>The result is always the same</b> for the same input.</li>
+    <li><b>Diagnostics come in reading order,</b> with those about options and capabilities first.</li>
+  </ul>
+  <p>Each diagnostic has a code, a severity, a message and usually a place. As text, it has the form that editors and build tools recognize:</p>
+<pre><code>main.rede(3,14): error RL2008: No context or record named 'Console message' is declared.</code></pre>
+  <div class="scroll"><table>
+    <tr><th>Codes</th><th>About</th></tr>
+    <tr><td><code>RL0xxx</code></td><td>Characters, text, numbers and comments</td></tr>
+    <tr><td><code>RL1xxx</code></td><td>Structure</td></tr>
+    <tr><td><code>RL2xxx</code></td><td>Meaning</td></tr>
+    <tr><td><code>RL3xxx</code></td><td>Capabilities: included twice (<code>RL3001</code>), without an id or version (<code>RL3002</code>), or with a reserved id (<code>RL3003</code>)</td></tr>
+    <tr><td><code>RL9xxx</code></td><td>Options: an unsupported language version (<code>RL9001</code>), or a feature newer than the version chosen (<code>RL9002</code>)</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <p>This is a tool feature, so it has no language rules of its own. The <a href="../Language/Grammar.md">Grammar</a> says which code each mistake gets.</p>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <ol>
+    <li><b>Options.</b> The language version is chosen. An unknown one is reported, and the latest is used.</li>
+    <li><b>Capabilities.</b> Each is checked for an id and version, and for repeats. Its documents join the program.</li>
+    <li><b>Lexing and parsing.</b> Each document becomes a tree that keeps every character. Missing parts become empty placeholders.</li>
+    <li><b>Binding.</b> The whole program is given its meaning: names, then types, then operations.</li>
+    <li><b>Result.</b> The program, the trees and the diagnostics are returned together.</li>
+  </ol>
+  <p>There are two trees on purpose. The syntax tree records exactly what was written, and the IR records what it means.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>The one way in</td><td><code>RedeAnalyzer.Analyze</code> in <code>Analysis/RedeAnalyzer.cs</code></td></tr>
+    <tr><td>Every code and message</td><td><code>Diagnostics/DiagnosticDescriptors.cs</code></td></tr>
+    <tr><td>Stages</td><td><code>Lexing/</code>, <code>Syntax/</code> and <code>Semantics/</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance cases</b> compare the full output for whole projects.</li>
+    <li><b>Unit tests:</b> <code>AnalyzerTests</code> for the stages together. <code>Always_terminates_on_garbage</code> checks that random input always ends.</li>
+    <li><b><code>Every_diagnostic_is_documented_and_tested</code></b> fails for a code without a test.</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>Codes are a promise.</b> Once a version is released, a code is never reused or renumbered.</li>
+    <li><b>An exception means a bug</b> in the tool, never a mistake in the source.</li>
+    <li><b>The library touches no files or console,</b> and uses no clocks or random values. The build enforces both.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

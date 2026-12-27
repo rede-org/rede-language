@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L001: Contexts and records (implemented)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L001 · Contexts and records</h1>
+  <p>Stage: <b>implemented</b>, for language 0.1 and IR version 1.</p>
+  <p class="small">Used by every other language feature. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>A Rede program describes its data in two kinds of type. A <b>context</b> is state that a program can evaluate, so that operations respond to it. A <b>record</b> is plain data that contexts are built from.</p>
+  <p>Both are declared the same way: a name, a description in ordinary prose, and names for the values inside. The types are read from the description, so the description is the declaration, not a comment beside it.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+<pre><code>Point :: Num, Num : record x, y.
+Segment :: from one Point to another Point : context start, finish.
+Position :: a 2D location represented by Num and Num : context x[-1], y[-1].
+Console Message :: a String of text to show in the console : context.</code></pre>
+  <ul>
+    <li><b>Types come from the description.</b> Every type name in it counts, in order. <code>Segment</code> mentions <code>Point</code> twice, so it holds two. All other text is ignored.</li>
+    <li><b>Names follow in the same order.</b> <code>start</code> is the first <code>Point</code>, and <code>finish</code> is the second.</li>
+    <li><b>The primary value</b> is the one the type adapts. It is named <code>itself</code>, or left unnamed when it is the only value, as in <code>Console Message</code>. This is the value that <code>as</code> sets (<a href="FeatureMap.html#L003">L003</a>).</li>
+    <li><b>Every value has a default.</b> <code>Num</code> starts at <code>0</code>, <code>String</code> is empty, and a record starts with its own defaults. Square brackets give another one, as in <code>x[-1]</code>.</li>
+    <li><b>A type can have no data.</b> <code>Started :: context.</code> is a signal and nothing more.</li>
+  </ul>
+  <h3>What is reported</h3>
+  <div class="scroll"><table>
+    <tr><th>Mistake</th><th>Code</th></tr>
+    <tr><td>The number of names doesn't match the number of types</td><td><code>RL2002</code></td></tr>
+    <tr><td>A context is used as data inside another type</td><td><code>RL2003</code></td></tr>
+    <tr><td><code>itself</code> appears twice, or a name does</td><td><code>RL2004</code>, <code>RL2005</code></td></tr>
+    <tr><td>A default doesn't suit its type, such as <code>[1.5]</code> for a <code>Num</code></td><td><code>RL2006</code></td></tr>
+    <tr><td>A record contains itself, directly or through others</td><td><code>RL2007</code></td></tr>
+    <tr><td>A name is missing, or a default isn't a number or string</td><td><code>RL1004</code>, <code>RL1005</code></td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it settles</th></tr>
+    <tr><td class="id"><a href="../Language/Grammar.md#g-data-1">G-DATA-1</a></td><td>How contexts and records are declared</td></tr>
+    <tr><td class="id"><a href="../Language/Grammar.md#g-data-2">G-DATA-2</a></td><td>How types are found in a description</td></tr>
+    <tr><td class="id"><a href="../Language/Grammar.md#g-data-3">G-DATA-3</a></td><td>How values are named</td></tr>
+    <tr><td class="id"><a href="../Language/Grammar.md#g-data-4">G-DATA-4</a></td><td>How defaults are written</td></tr>
+    <tr><td class="id"><a href="../Language/Semantics.md#s-model-1">S-MODEL-1</a></td><td>What separates a context from a record</td></tr>
+    <tr><td class="id"><a href="../Language/Semantics.md#s-state-1">S-STATE-1</a></td><td>What a new instance holds</td></tr>
+  </table></div>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <ol>
+    <li><b>The lexer treats a description as prose.</b> After <code>::</code>, everything up to the next <code>:</code> is description text, where punctuation and numbers have no meaning.</li>
+    <li><b>All names are collected first,</b> from every document and capability. Declarations can therefore refer to each other in any order.</li>
+    <li><b>Type names are matched</b> against the description's words, from left to right. The longest name wins, so <code>Some Num</code> is found before <code>Num</code>.</li>
+    <li><b>Names are paired with types,</b> and defaults are checked. A value without a written default gets its type's.</li>
+    <li><b>Records are checked for loops</b> once all of them are known. The error shows the whole chain.</li>
+  </ol>
+  <p>In the IR, each type lists its values with their type, default and place in the source. The IR also says whether a default was written or implied. A value whose type is a record has no default of its own, and takes the record's.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>Description text</td><td><code>LexDescriptionToken</code> in <code>Lexing/Lexer.cs</code></td></tr>
+    <tr><td>Structure</td><td><code>ParseDataTypeRest</code> and <code>ParseStandIn</code> in <code>Syntax/Parser.cs</code></td></tr>
+    <tr><td>Finding types</td><td><code>TypeNameMatcher</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>Values and defaults</td><td><code>BindDataType</code> and <code>Field</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>What they become</td><td><code>IrDataType</code> and <code>IrField</code> in <code>Ir/IrNodes.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance cases:</b> <code>context-declarations</code>, <code>declaration-errors</code> and <code>declaration-syntax-errors</code>.</li>
+    <li><b>Unit tests:</b> <code>DeclarationBindingTests</code> and <code>ParserTests</code>.</li>
+  </ul>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b><code>Num</code> and <code>String</code> are the only built-in types,</b> and a <code>Num</code> can't have a decimal point yet.</li>
+    <li><b>Every type name in a description counts,</b> even one meant as prose. Capitalized names make that unlikely.</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>A context can't hold another context.</b> The reasons are in <a href="../Language/Semantics.md#s-model-1">S-MODEL-1</a>.</li>
+    <li><b>The description carries the types,</b> as in the book, so that a declaration reads as a sentence.</li>
+    <li><b>The number type is <code>Num</code>,</b> where the book and the spec draft have <code>Int</code>. It fits a number of any size. <code>Int</code> is left for a later type with a fixed size.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

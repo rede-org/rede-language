@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T003: Command line (implemented)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>T003 · Command line</h1>
+  <p>Stage: <b>implemented</b>, for language 0.1 and IR version 1.</p>
+  <p class="small">Uses <a href="FeatureMap.html#T001">T001</a>, and reads its input through <a href="FeatureMap.html#T005">T005</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p><code>rede-lang</code> is the whole tool as one program. People, scripts and build systems use its commands. Reder uses its server (<a href="FeatureMap.html#T004">T004</a>).</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <div class="scroll"><table>
+    <tr><th>Command</th><th>What it does</th></tr>
+    <tr><td><code>rede-lang check</code></td><td>Reports what is wrong</td></tr>
+    <tr><td><code>rede-lang analyze</code></td><td>Does the same, and prints the analyzed program</td></tr>
+    <tr><td><code>rede-lang version</code></td><td>Says which tool, language, IR and other versions it has</td></tr>
+    <tr><td><code>rede-lang server --stdio</code></td><td>Stays open for an editor</td></tr>
+    <tr><td><code>rede-lang help</code></td><td>Lists the commands and options</td></tr>
+  </table></div>
+  <h3>Options for <code>check</code> and <code>analyze</code></h3>
+  <div class="scroll"><table>
+    <tr><th>Option</th><th>Meaning</th></tr>
+    <tr><td>files or folders</td><td>What to analyze. Without any, the project in the current folder is used.</td></tr>
+    <tr><td><code>--project &lt;path&gt;</code></td><td>A project file, or the folder it is in</td></tr>
+    <tr><td><code>--capability &lt;folder&gt;</code></td><td>A capability to include. Can be repeated.</td></tr>
+    <tr><td><code>--lang-version &lt;x.y&gt;</code></td><td>The language version, or <code>latest</code></td></tr>
+    <tr><td><code>--format json</code></td><td>JSON in place of text</td></tr>
+    <tr><td><code>--emit-ir &lt;file&gt;</code></td><td><code>analyze</code> only. Also writes the IR to a file, and creates its folder if needed.</td></tr>
+  </table></div>
+  <h3>Exit codes</h3>
+  <div class="scroll"><table>
+    <tr><th>Code</th><th>Meaning</th></tr>
+    <tr><td><code>0</code></td><td>No errors</td></tr>
+    <tr><td><code>1</code></td><td>The program has errors</td></tr>
+    <tr><td><code>2</code></td><td>The command was wrong, or a file is missing, malformed or can't be written</td></tr>
+    <tr><td><code>3</code></td><td>A bug in the tool</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <p>This is a tool feature, so it has no language rules of its own.</p>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p>The command line holds no language logic. It reads the input, runs the analysis and prints the result.</p>
+  <p>The IR file is written before anything is printed, so a path that can't be written is never reported after a line that says all is well. Paths in the output are relative to the current folder and always use <code>/</code>, so output is the same on every system.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language.Cli/</code></th></tr>
+    <tr><td>Commands and output</td><td><code>CliApplication.cs</code></td></tr>
+    <tr><td>Reading input</td><td><code>InputLoader.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Unit tests:</b> <code>CliTests</code>, for commands, options and exit codes.</li>
+    <li><b>Conformance cases</b> run <code>analyze</code> on whole projects.</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>Commands, options, output and exit codes are a promise,</b> since scripts depend on them.</li>
+    <li><b>Exit code 3 always means a bug here,</b> so that callers can tell a broken tool from a broken program.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

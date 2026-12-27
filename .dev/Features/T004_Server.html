@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T004: Server (implemented)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>T004 · Server</h1>
+  <p>Stage: <b>implemented</b>, for language 0.1 and IR version 1.</p>
+  <p class="small">Uses <a href="FeatureMap.html#T001">T001</a>. Reder is its main user. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>An editor checks a program many times a minute, on text that isn't saved yet. Starting a program each time would be slow, so <code>rede-lang server --stdio</code> stays open, one for each project, and answers requests.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <div class="scroll"><table>
+    <tr><th>Message</th><th>What it does</th></tr>
+    <tr><td><code>initialize</code></td><td>Must come first. The client lists the protocol versions it speaks, and the server picks the highest they share and describes itself.</td></tr>
+    <tr><td><code>rede/analyze</code></td><td>Takes the documents and capabilities as text, and returns diagnostics and the IR. <code>includeIr: false</code> leaves the IR out.</td></tr>
+    <tr><td><code>shutdown</code></td><td>Stops accepting work</td></tr>
+    <tr><td><code>exit</code></td><td>Ends the program. The exit code is <code>0</code> after a <code>shutdown</code>, and otherwise <code>1</code>.</td></tr>
+  </table></div>
+  <ul>
+    <li><b>All text comes with the request.</b> The server reads no files, so it works on unsaved edits, and finding capabilities stays with Reder.</li>
+    <li><b>Requests are answered one at a time,</b> in order.</li>
+    <li><b>A bad request gets an error, not a crash.</b> Problems in the Rede source aren't errors here. They are part of a normal answer.</li>
+  </ul>
+  <div class="scroll"><table>
+    <tr><th>Error</th><th>Meaning</th></tr>
+    <tr><td><code>-32001</code></td><td>No protocol version in common</td></tr>
+    <tr><td><code>-32002</code></td><td><code>initialize</code> hasn't been sent</td></tr>
+    <tr><td><code>-32700</code>, <code>-32600</code>, <code>-32601</code>, <code>-32602</code>, <code>-32603</code></td><td>The standard JSON-RPC errors: unreadable, invalid, unknown method, wrong parameters, internal error</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <p>This is a tool feature, so it has no language rules of its own.</p>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p>Messages are JSON-RPC 2.0. Each has a <code>Content-Length</code> header, as in the Language Server Protocol that editors use. Only messages go to standard output. Logs go to the error output, because a stray line would break the client.</p>
+  <p>Every analysis is complete and starts fresh. Nothing is remembered between requests except that <code>initialize</code> happened.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code</th></tr>
+    <tr><td>Requests and answers</td><td><code>src/Rede.Language.Cli/Server/LanguageServer.cs</code></td></tr>
+    <tr><td>The messages</td><td><code>src/Rede.Language.Contracts/</code></td></tr>
+    <tr><td>A whole session, as an example</td><td><code>eng/server-smoke.ps1</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Unit tests:</b> <code>LanguageServerTests</code>.</li>
+  </ul>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>The whole program is sent and analyzed each time,</b> which will become slow for large programs.</li>
+    <li><b>Nothing can be cancelled.</b></li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>Its own request, not the full Language Server Protocol.</b> Reder needs the whole IR, which that protocol has no message for.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

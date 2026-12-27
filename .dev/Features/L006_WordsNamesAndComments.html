@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L006: Words, names and comments (implemented)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L006 · Words, names and comments</h1>
+  <p>Stage: <b>implemented</b>, for language 0.1 and IR version 1.</p>
+  <p class="small">The basis of every other language feature. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>This is the text of a Rede document before it means anything: words, numbers, symbols and comments, and how one declaration ends and the next begins.</p>
+  <p>Names can be several words, such as <code>Console Message</code>, because Rede is meant to be read as sentences.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+  <ul>
+    <li><b>A document is a list of declarations,</b> in any order. Each starts with a name and <code>::</code>, and ends with a period.</li>
+    <li><b>A name is one or more words on one line.</b> The amount of space between them doesn't matter, but capital letters do.</li>
+    <li><b>All documents share one set of names,</b> including those of capabilities. A repeated name is an error (<code>RL2001</code>).</li>
+    <li><b>A comment is anything between backticks.</b> It can span lines and stand anywhere a space can. It can't contain a backtick.</li>
+    <li><b>Keywords are lowercase,</b> so <code>Context</code> can be part of a name and <code>context</code> can't.</li>
+    <li><b>A period between two digits is part of the number.</b> Any other period ends the declaration, except in a description, where it is prose.</li>
+    <li><b>Layout has no meaning</b> beyond ending a name at the end of its line.</li>
+  </ul>
+  <h3>What is reported</h3>
+  <div class="scroll"><table>
+    <tr><th>Mistake</th><th>Code</th></tr>
+    <tr><td>A character that Rede doesn't use</td><td><code>RL0001</code></td></tr>
+    <tr><td>A number too large to hold</td><td><code>RL0004</code></td></tr>
+    <tr><td>A comment that isn't closed</td><td><code>RL0005</code></td></tr>
+    <tr><td>A missing <code>::</code>, <code>:</code> or <code>.</code></td><td><code>RL1001</code></td></tr>
+    <tr><td>Text that doesn't start a declaration</td><td><code>RL1002</code></td></tr>
+    <tr><td>A word other than <code>context</code>, <code>record</code> or <code>operation</code> where the kind belongs</td><td><code>RL1003</code></td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it settles</th></tr>
+    <tr><td class="id"><a href="../Language/Grammar.md#g-lex-1">G-LEX-1</a></td><td>Comments and whitespace</td></tr>
+    <tr><td class="id"><a href="../Language/Grammar.md#g-lex-2">G-LEX-2</a></td><td>Words and keywords</td></tr>
+    <tr><td class="id"><a href="../Language/Grammar.md#g-lex-3">G-LEX-3</a></td><td>Numbers and periods</td></tr>
+    <tr><td class="id"><a href="../Language/Grammar.md#g-prog-1">G-PROG-1</a></td><td>What a document contains</td></tr>
+    <tr><td class="id"><a href="../Language/Grammar.md#g-name-1">G-NAME-1</a></td><td>What a name is, and that it is unique</td></tr>
+  </table></div>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <ul>
+    <li><b>Nothing is thrown away.</b> Spaces, line breaks, comments and text that couldn't be used are attached to the word beside them. Putting the pieces back together gives the exact source, so Reder can edit a program without disturbing its layout.</li>
+    <li><b>The lexer knows when it is in a description.</b> Between <code>::</code> and <code>:</code>, text is prose, unless the first word is <code>context</code>, <code>record</code> or <code>operation</code>.</li>
+    <li><b>A mistake stays in its declaration.</b> The parser recognizes the start of the next one, a name followed by <code>::</code>, and continues from there. A missing period doesn't swallow what follows.</li>
+    <li><b>At most one syntax error is reported for one place.</b></li>
+  </ul>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>Words, numbers and comments</td><td><code>Lexing/Lexer.cs</code> and <code>Lexing/Token.cs</code></td></tr>
+    <tr><td>Names and declarations</td><td><code>ParseDeclaration</code>, <code>ParseName</code> and <code>AtDeclarationStart</code> in <code>Syntax/Parser.cs</code></td></tr>
+    <tr><td>One set of names</td><td><code>Declare</code> in <code>Semantics/Binder.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance cases:</b> <code>comments</code>, <code>unterminated-comment</code>, <code>empty-program</code> and <code>declaration-syntax-errors</code>.</li>
+    <li><b>Unit tests:</b> <code>LexerTests</code> and <code>ParserTests</code>. <code>LosslessSyntaxTests</code> checks that source survives unchanged, including random input.</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>A byte-order mark at the start is ignored,</b> because some Windows editors add one. Anywhere else it is an error.</li>
+    <li><b>Capitalizing names is a convention,</b> not a rule.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

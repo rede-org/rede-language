@@ -1,0 +1,4 @@
+{
+  "status": "active",
+  "description": "G-LEX-1: an unclosed comment is reported (RL0005) at its opening backtick and runs to the end of the document."
+}

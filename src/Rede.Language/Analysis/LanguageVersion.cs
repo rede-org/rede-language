@@ -1,0 +1,80 @@
+using System.Collections.Immutable;
+using System.Globalization;
+
+namespace Rede.Language.Analysis;
+
+/// <summary>
+/// A version of the Rede language (syntax and semantics), independent of the tool version.
+/// One tool release supports several language versions; features are gated with <see cref="LanguageFeatures"/>.
+/// </summary>
+public readonly record struct LanguageVersion(int Major, int Minor) : IComparable<LanguageVersion>
+{
+    public static LanguageVersion V0_1 { get; } = new(0, 1);
+
+    /// <summary>Every language version this build can analyze, oldest first. Add new versions here.</summary>
+    public static ImmutableArray<LanguageVersion> Supported { get; } = [V0_1];
+
+    public static LanguageVersion Latest => Supported[^1];
+
+    public bool IsSupported => Supported.Contains(this);
+
+    /// <summary>Parses <c>major.minor</c>, or <c>latest</c>.</summary>
+    public static bool TryParse(string? text, out LanguageVersion version)
+    {
+        version = default;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        text = text.Trim();
+        if (string.Equals(text, "latest", StringComparison.OrdinalIgnoreCase))
+        {
+            version = Latest;
+            return true;
+        }
+
+        var parts = text.Split('.');
+        if (parts.Length == 2
+            && int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var major)
+            && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var minor))
+        {
+            version = new LanguageVersion(major, minor);
+            return true;
+        }
+
+        return false;
+    }
+
+    public int CompareTo(LanguageVersion other) =>
+        Major != other.Major ? Major.CompareTo(other.Major) : Minor.CompareTo(other.Minor);
+
+    public static bool operator <(LanguageVersion left, LanguageVersion right) => left.CompareTo(right) < 0;
+    public static bool operator >(LanguageVersion left, LanguageVersion right) => left.CompareTo(right) > 0;
+    public static bool operator <=(LanguageVersion left, LanguageVersion right) => left.CompareTo(right) <= 0;
+    public static bool operator >=(LanguageVersion left, LanguageVersion right) => left.CompareTo(right) >= 0;
+
+    public override string ToString() => $"{Major}.{Minor}";
+}
+
+/// <summary>Language features that are gated by language version.</summary>
+/// <remarks>Add a member for each feature introduced after the first language version.</remarks>
+public enum LanguageFeature
+{
+}
+
+public static class LanguageFeatures
+{
+    /// <summary>The first language version in which a feature is available. Register new features here.</summary>
+    public static LanguageVersion RequiredVersion(LanguageFeature feature) => feature switch
+    {
+        _ => throw new ArgumentOutOfRangeException(nameof(feature), feature, null),
+    };
+
+    public static string DisplayName(LanguageFeature feature) => feature switch
+    {
+        _ => feature.ToString(),
+    };
+
+    public static bool IsAvailable(LanguageFeature feature, LanguageVersion version) => version >= RequiredVersion(feature);
+}
