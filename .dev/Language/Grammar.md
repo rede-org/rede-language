@@ -92,17 +92,16 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   word-start   = ? a letter ? | "_" ;
   word-part    = ? a letter or digit ? | "_" ;
   ```
-- **Meaning:** Words are the building blocks of names and data names. A word that spells a [keyword](Glossary.md#keywords) is that keyword instead. Keywords are lowercase and case-sensitive, so `Context` is an ordinary word.
+- **Meaning:** Words are the building blocks of names and data names. A word that spells a [keyword](Glossary.md#keywords) is that keyword instead. Keywords are lowercase and case-sensitive, so `Context` is an ordinary word. `is`, `to` and `not` are keywords since 0.2. A program or capability written for 0.1 can still use them in names.
 - **Semantics:** none
-- **Constraints:** none beyond the syntax. Any other character outside a description or comment is an error (**RL0001**).
+- **Constraints:** none beyond the syntax. A declared name that contains a keyword is an error at that keyword (**RL1001**). Any other character outside a description or comment is an error (**RL0001**).
 - **Valid examples:** `Position`, `x`, `_count2`, `Größe`
 - **Invalid examples:** `#tag` (`#` is not a Rede character: RL0001)
 - **Produces:** `TokenKind.Word`, or a keyword token
-- **In 0.2:** `is`, `to` and `not` become keywords. A program or capability written for 0.1 can still use them in names.
 - **Feature:** [L006](../Features/FeatureMap.html#L006)
 - **Since:** 0.1
 - **Status:** Implemented
-- **Conformance:** `context-declarations`
+- **Conformance:** `context-declarations`, `capability-language-version`
 
 ### G-LEX-3
 
@@ -114,15 +113,15 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   digit  = ? "0" to "9" ? ;
   ```
 - **Meaning:** A number written directly in source. A period is part of a number only when it stands directly between two digits; every other period is the declaration terminator (outside descriptions, where periods are prose). The minus sign is not part of a number (see [G-DATA-4](#g-data-4)).
-- **Semantics:** none
-- **Constraints:** A number too large to represent is an error (**RL0004**).
+- **Semantics:** [S-NUM-1](Semantics.md#s-num-1)
+- **Constraints:** none beyond the syntax. A number can have any number of digits. In language 0.1, one with a decimal point is an error (**RL9002**).
 - **Valid examples:** `1`, `42`, `2.5`. In `x[1].` the period after `]` ends the declaration.
 - **Invalid examples:** none at the lexical level; `1.` is the number `1` followed by a period.
 - **Produces:** `TokenKind.Number`
 - **Feature:** [L006](../Features/FeatureMap.html#L006)
 - **Since:** 0.1
 - **Status:** Implemented
-- **Conformance:** `context-declarations`, `declaration-errors`
+- **Conformance:** `context-declarations`, `declaration-errors`, `num-values`
 
 ### G-LEX-4
 
@@ -246,17 +245,17 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Meaning:** These names are kept for number types that may come later, so that adding one never breaks a program. They mean nothing yet.
 - **Semantics:** none
 - **Constraints:**
-  - None of them can be the whole name of a declaration (new code). A longer name may contain one.
-  - As a word on its own in a description, one that isn't part of a declared name is an error (new code), whose message suggests `Num`.
+  - None of them can be the whole name of a declaration (**RL2015**). A longer name may contain one.
+  - As a word on its own in a description, one that isn't part of a declared name is an error (**RL2016**), whose message suggests `Num`.
 - **Valid examples:** `Long Message :: a String : context.`
 - **Invalid examples:**
   - `Long :: a String : context.`
   - `Count :: an Int : context.`
-- **Produces:** assigned when implemented
+- **Produces:** nothing in the IR
 - **Feature:** [L008](../Features/FeatureMap.html#L008)
 - **Since:** 0.2
-- **Status:** Specified
-- **Conformance:** none yet
+- **Status:** Implemented
+- **Conformance:** `num-value-errors`
 
 ---
 
@@ -376,18 +375,18 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Meaning:** Square brackets enclose a **stand-in**: a value that takes the place of another in specific circumstances. After a data name, the stand-in is that data value's **default**. Without a stand-in, a data value's default is its type's default (`Num`: `0`; a record: its own defaults). `-` makes the number negative.
 - **Semantics:** [S-STATE-1](Semantics.md#s-state-1)
 - **Constraints:**
-  - The stand-in must suit the data value's type (**RL2006**): a `Num` needs a number without a decimal point (decimals are planned for 0.2), a `String` needs a string, and a literal can't stand in for a record.
+  - The stand-in must suit the data value's type (**RL2006**): a `Num` needs a number, a `String` needs a string, and a literal can't stand in for a record.
   - Only numbers and strings may appear in a stand-in for now (**RL1005**).
-- **Valid examples:** `context itself[-1].`, `context x[-1], y[-1].`, `record count[3].`, `context text["Hello"].`
+- **Valid examples:** `context itself[-1].`, `context x[-1], y[-1].`, `record count[3].`, `context text["Hello"].`, `context price[2.50].`
 - **Invalid examples:**
-  - `Ratio :: Num : context value[1.5].`: a `Num` can't have a decimal point in 0.1 (RL2006), so `1.0` is refused too.
+  - `Ratio :: Num : context value["1.5"].`: text isn't a `Num` (RL2006).
+  - `Half :: Num : context value[0.5].` in language 0.1: decimals came in 0.2 (RL9002), so `1.0` is refused there too.
   - `context x[y].`: a stand-in needs a number (RL1005).
 - **Produces:** each `IrField`'s `default` and `isDefaultExplicit`
-- **In 0.2:** the number may have a decimal point, since a `Num` may ([S-NUM-1](Semantics.md#s-num-1)). A stand-in is still only a number or a string without values in it.
 - **Feature:** [L001](../Features/FeatureMap.html#L001)
 - **Since:** 0.1
 - **Status:** Implemented
-- **Conformance:** `context-declarations`, `declaration-errors`, `declaration-syntax-errors`
+- **Conformance:** `context-declarations`, `declaration-errors`, `declaration-syntax-errors`, `num-values`
 
 ---
 
@@ -606,42 +605,44 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Syntax:**
   ```ebnf
   value   = ( literal | input ) , [ "as" , name ] ;
-  literal = STRING ;
+  literal = STRING | [ "-" ] , NUMBER ;
   ```
-- **Meaning:** A value written directly in source. So far, string literals ([G-LEX-4](#g-lex-4)), of the built-in type `String`. The other form of value, `input`, is [G-VAL-4](#g-val-4).
-- **Semantics:** none
-- **Constraints:** A value is required where one is expected (**RL1009**).
-- **Valid examples:** `"Hello World!"`
+- **Meaning:** A value written directly in source. It is a string ([G-LEX-4](#g-lex-4)), of the built-in type `String`, or since 0.2 a number ([G-LEX-3](#g-lex-3)), of the built-in type `Num`. `-` makes the number negative. The other form of value, `input`, is [G-VAL-4](#g-val-4).
+- **Semantics:** [S-NUM-1](Semantics.md#s-num-1)
+- **Constraints:**
+  - A value is required where one is expected (**RL1009**).
+  - A number needs language 0.2 (**RL9002**).
+- **Valid examples:** `"Hello World!"`, `7`, `-2.5`
 - **Invalid examples:** `evaluate as Console Message.` (no value: RL1009)
-- **Produces:** `IrLiteral` of type `String`
-- **In 0.2:** a value is the `value` of [G-VAL-7](#g-val-7), and a literal is a string or a number.
+- **Produces:** `IrLiteral` of type `String` or `Num`
+- **In 0.2:** a value is the `value` of [G-VAL-7](#g-val-7).
 - **Feature:** [L003](../Features/FeatureMap.html#L003)
 - **Since:** 0.1
-- **Status:** Implemented (strings only)
-- **Conformance:** `hello-world`, `operation-syntax-errors`
+- **Status:** Implemented
+- **Conformance:** `hello-world`, `operation-syntax-errors`, `num-values`
 
 ### G-VAL-2
 
-**Treating a value as a context (`as`)**
+**Treating a value as a context or record (`as`)**
 
 - **Syntax:** `value as name` (see [G-VAL-1](#g-val-1))
-- **Meaning:** Treats the value as an instance of the named **context**: the instance's primary value (`itself`) is the value, and its other data take their defaults. This happens before the instance is used, e.g. by `evaluate`.
+- **Meaning:** Treats the value as an instance of the named **context**, or since 0.2 a **record**: the instance's primary value (`itself`) is the value, and its other data take their defaults. This happens before the instance is used, e.g. by `evaluate`.
 - **Semantics:** [S-AS-1](Semantics.md#s-as-1)
 - **Constraints:**
-  - The name must match a declared context exactly (**RL2008**), and must be a context, not a record or operation (**RL2009**).
-  - The context must have a primary value (**RL2010**) whose type the value suits (**RL2011**): `"…" as Console Message` requires `Console Message` to adapt `String`, e.g. `Console Message :: a String … : context.`
+  - The name must match a declared context or record exactly (**RL2008**), and can't be that of an operation (**RL2009**). A record needs language 0.2 (**RL9002**), and still can't be evaluated (**RL2012**).
+  - The type must have a primary value (**RL2010**) whose type the value suits (**RL2011**): `"…" as Console Message` requires `Console Message` to adapt `String`, e.g. `Console Message :: a String … : context.`
   - A name is required after `as` (**RL1010**).
-- **Valid examples:** `"Hello World!" as Console Message`, given a context `Console Message :: a String of text to show in the console : context.`
+- **Valid examples:** `"Hello World!" as Console Message`, given a context `Console Message :: a String of text to show in the console : context.`, and `7 as Points`, given `Points :: Num : record.`
 - **Invalid examples:**
   - `"Hello" as Console message`: names match exactly (RL2008).
   - `"Hello" as Count` where `Count :: Num : context.` (RL2011).
   - `visitor as Console Message`, where `visitor` is an input context: a context is never another context's value (RL2011).
-- **Produces:** `IrAs` (the value, and the context's symbol id)
-- **In 0.2:** the name may be a record as well as a context. A record still can't be evaluated. `as` can follow any value in the order that [G-VAL-7](#g-val-7) gives.
+- **Produces:** `IrAs` (the value, and the type's symbol id)
+- **In 0.2:** `as` can follow any value in the order that [G-VAL-7](#g-val-7) gives.
 - **Feature:** [L003](../Features/FeatureMap.html#L003)
 - **Since:** 0.1
 - **Status:** Implemented
-- **Conformance:** `hello-world`, `operation-errors`
+- **Conformance:** `hello-world`, `operation-errors`, `num-values`, `num-value-errors`
 
 ### G-VAL-3
 

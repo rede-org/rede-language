@@ -10,7 +10,7 @@
 <main>
 <header>
   <h1>L001 · Contexts and records</h1>
-  <p>Stage: <b>implemented</b>, for language 0.1 and IR version 1.</p>
+  <p>Stage: <b>implemented</b>, since language 0.1 and IR version 1.</p>
   <p class="small">Used by every other language feature. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
@@ -39,7 +39,7 @@ Console Message :: a String of text to show in the console : context.</code></pr
     <tr><td>The number of names doesn't match the number of types</td><td><code>RL2002</code></td></tr>
     <tr><td>A context is used as data inside another type</td><td><code>RL2003</code></td></tr>
     <tr><td><code>itself</code> appears twice, or a name does</td><td><code>RL2004</code>, <code>RL2005</code></td></tr>
-    <tr><td>A default doesn't suit its type, such as <code>[1.5]</code> for a <code>Num</code></td><td><code>RL2006</code></td></tr>
+    <tr><td>A default doesn't suit its type, such as <code>["1.5"]</code> for a <code>Num</code></td><td><code>RL2006</code></td></tr>
     <tr><td>A record contains itself, directly or through others</td><td><code>RL2007</code></td></tr>
     <tr><td>A name is missing, or a default isn't a number or string</td><td><code>RL1004</code>, <code>RL1005</code></td></tr>
   </table></div>
@@ -88,7 +88,7 @@ Console Message :: a String of text to show in the console : context.</code></pr
   </ul>
   <h3>Known limits</h3>
   <ul>
-    <li><b><code>Num</code> and <code>String</code> are the only built-in types,</b> and a <code>Num</code> can't have a decimal point yet.</li>
+    <li><b><code>Num</code> and <code>String</code> are the only built-in types.</b></li>
     <li><b>Every type name in a description counts,</b> even one meant as prose. Capitalized names make that unlikely.</li>
   </ul>
   <h3>Decisions</h3>

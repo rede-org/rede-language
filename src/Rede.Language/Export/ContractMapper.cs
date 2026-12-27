@@ -7,6 +7,7 @@ using Rede.Language.Contracts.Ir;
 using Rede.Language.Contracts.Protocol;
 using Rede.Language.Diagnostics;
 using Rede.Language.Ir;
+using Rede.Language.Semantics;
 using Rede.Language.Text;
 
 namespace Rede.Language.Export;
@@ -22,7 +23,10 @@ public static class ContractMapper
         Documents = [.. parameters.Documents.Select(ToSourceText)],
         Capabilities =
         [
-            .. parameters.Capabilities.Select(c => new CapabilityPackage(c.Id, c.Version, [.. c.Documents.Select(ToSourceText)])),
+            .. parameters.Capabilities.Select(c => new CapabilityPackage(c.Id, c.Version, [.. c.Documents.Select(ToSourceText)])
+            {
+                LanguageVersion = c.LanguageVersion,
+            }),
         ],
         Options = new AnalysisOptions { LanguageVersion = parameters.LanguageVersion },
     };
@@ -157,7 +161,7 @@ public static class ContractMapper
             {
                 string text => text,
                 bool boolean => boolean ? "true" : "false",
-                decimal number => number.ToString(CultureInfo.InvariantCulture),
+                RedeNumber number => number.Text,
                 var other => Convert.ToString(other, CultureInfo.InvariantCulture) ?? string.Empty,
             },
             Location = ToDtoOrNull(literal.Location),

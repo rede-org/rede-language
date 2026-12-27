@@ -1,4 +1,5 @@
 using System.Text;
+using Rede.Language.Analysis;
 using Rede.Language.Lexing;
 using Rede.Language.Syntax;
 using Rede.Language.Text;
@@ -14,7 +15,15 @@ public class LosslessSyntaxTests
 {
     private static void AssertLossless(string text)
     {
-        var tree = SyntaxTree.Parse(SourceText.From(text));
+        foreach (var version in LanguageVersion.Supported)
+        {
+            AssertLossless(text, version);
+        }
+    }
+
+    private static void AssertLossless(string text, LanguageVersion version)
+    {
+        var tree = SyntaxTree.Parse(SourceText.From(text), version);
 
         Assert.Equal(text, tree.Root.ToFullString());
 
@@ -79,7 +88,7 @@ public class LosslessSyntaxTests
         string[] pieces =
         [
             "A", "Some", "Num", "x", "_y", "1", "2.5", "context", "record", "itself", "::", ":", ",", ".", "[", "]", "-",
-            "\"", "\"text\"", "'", "!", "operation", "when", "initialized", "evaluate", "as", "?", "<", ">", " ", "\t", "\n", "\r\n", "\r", "`", "`c`", "`multi\nline`", "/", "#", "😀", " ",
+            "\"", "\"text\"", "'", "!", "operation", "when", "initialized", "evaluate", "as", "is", "to", "not", "?", "<", ">", " ", "\t", "\n", "\r\n", "\r", "`", "`c`", "`multi\nline`", "/", "#", "😀", " ",
         ];
         var random = new Random(20261213);
 

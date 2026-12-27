@@ -1,0 +1,8 @@
+`The capability's names can't be written in logic here, but a description can mention them.`
+Log Reply :: notes that a Reply to Visitor was given : operation <reply>.
+
+Start :: operation when initialized?
+    evaluate "Ada" as Visitor.
+
+`'to' is a keyword in this version, so this isn't a name.`
+Path to Exit :: a String : context.

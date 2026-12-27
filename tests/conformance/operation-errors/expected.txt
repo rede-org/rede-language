@@ -1,7 +1,7 @@
 main.rede(8,14): error RL2012: Only contexts can be evaluated, but this is a String; use 'as' to treat a value as a context.
 main.rede(12,25): error RL2008: No context or record named 'Console message' is declared.
-main.rede(16,25): error RL2009: 'Point' is a record, but a context is required here.
-main.rede(17,25): error RL2009: 'Write Console Message' is an operation, but a context is required here.
+main.rede(16,25): error RL9002: Treating a value as a record requires language version 0.2 or later.
+main.rede(17,25): error RL2009: 'Write Console Message' is an operation, but a context or record is required here.
 main.rede(21,25): error RL2010: 'Started' has no primary value, so a String can't be used as it.
 main.rede(23,14): error RL2011: A String can't be used as 'Count', whose primary value is a Num.
 main.rede(26,1): error RL2002: 'Missing Parameter' describes 1 type(s) (Console Message) but names no parameters; types and names must correspond in order.

@@ -10,7 +10,7 @@
 <main>
 <header>
   <h1>T004 · Server</h1>
-  <p>Stage: <b>implemented</b>, for language 0.1 and IR version 1.</p>
+  <p>Stage: <b>implemented</b>, since language 0.1 and IR version 1.</p>
   <p class="small">Uses <a href="FeatureMap.html#T001">T001</a>. Used by editors and other long-running tools. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
@@ -24,7 +24,7 @@
   <div class="scroll"><table>
     <tr><th>Message</th><th>What it does</th></tr>
     <tr><td><code>initialize</code></td><td>Must come first. The client lists the protocol versions it speaks, and the server picks the highest they share and describes itself.</td></tr>
-    <tr><td><code>rede/analyze</code></td><td>Takes the documents and capabilities as text, and returns diagnostics and the IR. <code>includeIr: false</code> leaves the IR out.</td></tr>
+    <tr><td><code>rede/analyze</code></td><td>Takes the documents and capabilities as text, and returns diagnostics and the IR. <code>includeIr: false</code> leaves the IR out. Each capability can say which <code>languageVersion</code> it is written in (<a href="FeatureMap.html#L012">L012</a>).</td></tr>
     <tr><td><code>shutdown</code></td><td>Stops accepting work</td></tr>
     <tr><td><code>exit</code></td><td>Ends the program. The exit code is <code>0</code> after a <code>shutdown</code>, and otherwise <code>1</code>.</td></tr>
   </table></div>

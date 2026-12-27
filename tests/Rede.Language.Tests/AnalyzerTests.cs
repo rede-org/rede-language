@@ -8,6 +8,7 @@ using Rede.Language.Export;
 using Rede.Language.Ir;
 using Rede.Language.Semantics;
 using Rede.Language.Text;
+using static Rede.Language.Tests.Numbers;
 
 namespace Rede.Language.Tests;
 
@@ -99,16 +100,41 @@ public class AnalyzerTests
     }
 
     [Theory]
-    [InlineData("1.0")]
-    [InlineData("-3.0")]
-    [InlineData("1.5")]
-    public void An_int_default_has_no_decimal_point(string standIn)
+    [InlineData("1.0", "1")]
+    [InlineData("-3.0", "-3")]
+    [InlineData("1.50", "1.5")]
+    public void A_default_may_have_a_decimal_point_since_0_2(string standIn, string value)
     {
-        var result = RedeAnalyzer.Analyze(new AnalysisInput { Documents = [SourceText.From($"Some Num :: Num : context itself[{standIn}].")] });
+        AnalysisResult Analyze(string version) => RedeAnalyzer.Analyze(new AnalysisInput
+        {
+            Documents = [SourceText.From($"Some Num :: Num : context itself[{standIn}].")],
+            Options = new AnalysisOptions { LanguageVersion = version },
+        });
+
+        var result = Analyze("0.2");
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal(Num(value), Assert.Single(result.Program.Contexts[0].Fields).Default!.Value);
+
+        var diagnostic = Assert.Single(Analyze("0.1").Diagnostics);
+        Assert.Equal("RL9002", diagnostic.Code);
+        Assert.Contains("0.2", diagnostic.Message);
+    }
+
+    [Theory]
+    [InlineData("Start :: operation when initialized? evaluate 7 as Score.")]
+    [InlineData("Start :: operation when initialized? evaluate -2.5 as Score.")]
+    [InlineData("Start :: operation when initialized? evaluate \"x\" as P.\nP :: String : record.")]
+    public void A_0_1_program_is_told_which_version_a_newer_feature_needs(string source)
+    {
+        var result = RedeAnalyzer.Analyze(new AnalysisInput
+        {
+            Documents = [SourceText.From(source), SourceText.From("Score :: Num : context.")],
+            Options = new AnalysisOptions { LanguageVersion = "0.1" },
+        });
 
         var diagnostic = Assert.Single(result.Diagnostics);
-        Assert.Equal("RL2006", diagnostic.Code);
-        Assert.Contains($"'{standIn}'", diagnostic.Message);
+        Assert.Equal("RL9002", diagnostic.Code);
+        Assert.EndsWith("requires language version 0.2 or later.", diagnostic.Message);
     }
 
     [Fact]
@@ -120,6 +146,56 @@ public class AnalyzerTests
         });
 
         Assert.Equal(["RL9001"], Codes(result));
+    }
+
+    private const string OldNames = """
+        Reply to Visitor :: a String : context.
+        Say Reply :: says a Reply to Visitor : operation <is it>? evaluate is it.
+        Welcome :: operation when initialized? evaluate "Welcome!" as Reply to Visitor.
+        """;
+
+    private static AnalysisResult AnalyzeWithCapability(string? programVersion, string? capabilityVersion, string capability = OldNames) =>
+        RedeAnalyzer.Analyze(new AnalysisInput
+        {
+            Documents = [SourceText.From("Log Reply :: logs a Reply to Visitor : operation <reply>.", "main.rede")],
+            Capabilities = [Package("acme.desk", ("desk.rede", capability)) with { LanguageVersion = capabilityVersion }],
+            Options = new AnalysisOptions { LanguageVersion = programVersion },
+        });
+
+    [Theory]
+    [InlineData("0.2", "0.1", true)]
+    [InlineData("0.1", null, true)]
+    [InlineData("0.1", "0.2", false)]
+    [InlineData("0.2", null, false)]
+    [InlineData(null, null, false)]
+    public void A_capability_is_read_as_the_version_it_was_written_for(string? program, string? capability, bool valid)
+    {
+        var result = AnalyzeWithCapability(program, capability);
+
+        Assert.Equal(valid, result.Program.IsComplete);
+        Assert.Equal(program ?? LanguageVersion.Latest.ToString(), result.Program.LanguageVersion.ToString());
+    }
+
+    [Theory]
+    [InlineData("9.9")]
+    [InlineData("soon")]
+    public void A_capability_that_needs_a_version_the_tool_lacks_is_named(string version)
+    {
+        var diagnostic = Assert.Single(AnalyzeWithCapability("0.1", version, "Reply :: a String : context.").Diagnostics, d => d.Code == "RL3004");
+
+        Assert.Contains("'acme.desk'", diagnostic.Message);
+        Assert.Contains($"'{version}'", diagnostic.Message);
+        Assert.Contains("0.1, 0.2", diagnostic.Message);
+    }
+
+    [Fact]
+    public void A_new_keyword_in_a_name_is_called_a_keyword()
+    {
+        var result = RedeAnalyzer.Analyze(new AnalysisInput { Documents = [SourceText.From("Reply to Visitor :: a String : context.")] });
+
+        var diagnostic = Assert.Single(result.Diagnostics);
+        Assert.Equal("RL1001", diagnostic.Code);
+        Assert.EndsWith("found the keyword 'to'.", diagnostic.Message);
     }
 }
 
@@ -148,9 +224,9 @@ public class DeclarationBindingTests
             """);
 
         Assert.Empty(result.Diagnostics);
-        Assert.Equal([("itself", "Num", true, -1m, true)], Fields(Type(result, "Some Num")));
-        Assert.Equal([("x", "Num", false, -1m, true), ("y", "Num", false, -1m, true)], Fields(Type(result, "Position")));
-        Assert.Equal([("x", "Num", false, 0m, false), ("y", "Num", false, 0m, false)], Fields(Type(result, "Plain Position")));
+        Assert.Equal([("itself", "Num", true, Num("-1"), true)], Fields(Type(result, "Some Num")));
+        Assert.Equal([("x", "Num", false, Num("-1"), true), ("y", "Num", false, Num("-1"), true)], Fields(Type(result, "Position")));
+        Assert.Equal([("x", "Num", false, Num("0"), false), ("y", "Num", false, Num("0"), false)], Fields(Type(result, "Plain Position")));
         Assert.Equal("a 2D location represented by Num and Num", Type(result, "Position").Description);
         Assert.All(result.Program.Contexts, c => Assert.Equal(IrDataTypeKind.Context, c.Kind));
     }
@@ -160,7 +236,7 @@ public class DeclarationBindingTests
     {
         var result = Analyze("Some Num :: Num : context.");
 
-        Assert.Equal([("itself", "Num", true, 0m, false)], Fields(Type(result, "Some Num")));
+        Assert.Equal([("itself", "Num", true, Num("0"), false)], Fields(Type(result, "Some Num")));
     }
 
     [Fact]
@@ -223,7 +299,7 @@ public class DeclarationBindingTests
 
         result = Analyze("Reading :: one Num; units none — e.g. \"3.5\" (approx.), see notes! : context value.");
         Assert.Empty(result.Diagnostics);
-        Assert.Equal([("value", "Num", false, 0m, false)], Fields(Type(result, "Reading")));
+        Assert.Equal([("value", "Num", false, Num("0"), false)], Fields(Type(result, "Reading")));
     }
 
     [Fact]
@@ -249,7 +325,7 @@ public class DeclarationBindingTests
     [InlineData("A :: Num : context.\nB :: holds an A : record a.", "RL2003")]                  // context inside a record
     [InlineData("A :: Num and Num : context itself, itself.", "RL2004")]                        // itself twice
     [InlineData("A :: Num and Num : context x, x.", "RL2005")]                                  // duplicate data name
-    [InlineData("A :: Num : context x[1.5].", "RL2006")]                                        // not a Num
+    [InlineData("A :: String : context x[1.5].", "RL2006")]                                     // not a String
     [InlineData("P :: Num : record.\nA :: a P : context p[1].", "RL2006")]                       // a number can't stand in for a record
     [InlineData("A :: a B : record b.\nB :: an A : record a.", "RL2007")]                       // records containing each other
     [InlineData("A :: an A : record a.", "RL2007")]                                             // record containing itself
@@ -284,6 +360,24 @@ public class DeclarationBindingTests
         var result = Analyze("A :: Num : context.\nB :: holds an A : record a.");
 
         Assert.Equal(["$app:A"], Type(result, "B").DependsOn.Select(id => id.ToString()));
+    }
+
+    [Theory]
+    [InlineData("Long :: a String : context.", "RL2015")]
+    [InlineData("Count :: an Int : context.", "RL2016")]
+    [InlineData("Count :: an Int and a Num : context a, b.", "RL2016")]
+    [InlineData("Long Message :: a String : context.")]
+    [InlineData("Note :: a Long Message : context.\nLong Message :: a String : record.")]
+    public void Names_of_later_number_types_are_reserved(string source, params string[] codes)
+    {
+        Assert.Equal(codes, Codes(Analyze(source)));
+
+        var old = RedeAnalyzer.Analyze(new AnalysisInput
+        {
+            Documents = [SourceText.From(source)],
+            Options = new AnalysisOptions { LanguageVersion = "0.1" },
+        });
+        Assert.DoesNotContain(old.Diagnostics, d => d.Code is "RL2015" or "RL2016");
     }
 
     [Fact]
@@ -327,11 +421,11 @@ public class IrContractTests
             [new IrCapability("rede.console", "1.0.0")],
             [new IrDocument("console/console.rede", Console), new IrDocument("main.rede", IrOrigin.Application)],
             [
-                new IrDataType(output, IrDataTypeKind.Context, "a Num", [new IrField("itself", RedeType.Num, true, new IrLiteral(RedeType.Num, 0m, null), false, null, null)], [], null),
+                new IrDataType(output, IrDataTypeKind.Context, "a Num", [new IrField("itself", RedeType.Num, true, new IrLiteral(RedeType.Num, Num("0"), null), false, null, null)], [], null),
                 new IrDataType(greeting, IrDataTypeKind.Context, "a Point", [new IrField("at", RedeType.Named("$app:Point"), false, null, false, null, null)], [point], null),
             ],
             [
-                new IrDataType(point, IrDataTypeKind.Record, "Num, Num", [new IrField("x", RedeType.Num, false, new IrLiteral(RedeType.Num, -1m, null), true, null, null)], [], null),
+                new IrDataType(point, IrDataTypeKind.Record, "Num, Num", [new IrField("x", RedeType.Num, false, new IrLiteral(RedeType.Num, Num("-1"), null), true, null, null)], [], null),
             ],
             [
                 new IrOperation(
@@ -342,7 +436,7 @@ public class IrContractTests
                     [new IrWhenInitialized(null)],
                     [new IrOrdering(IrOrderingRelation.Before, write)],
                     ImmutableArray.Create<IrStatement>(
-                        new IrEvaluate(new IrAs(new IrLiteral(RedeType.Num, 42m, null), output, null), null)),
+                        new IrEvaluate(new IrAs(new IrLiteral(RedeType.Num, Num("42"), null), output, null), null)),
                     IsExternal: false, [output], null),
             ],
             isComplete: true);
@@ -355,7 +449,7 @@ public class IrContractTests
 
         Assert.Equal(
             """
-            program (language 0.1, complete)
+            program (language 0.2, complete)
               capability rede.console@1.0.0
               document console/console.rede (rede.console)
               document main.rede ($app)
@@ -477,6 +571,25 @@ public class OperationBindingTests
         Assert.Equal(RedeType.String, asValue.Value.Type);
     }
 
+    [Theory]
+    [InlineData("7", "7")]
+    [InlineData("-1", "-1")]
+    [InlineData("- 2.50", "-2.5")]
+    [InlineData("99999999999999999999999999999999999999999", "99999999999999999999999999999999999999999")]
+    public void A_number_becomes_a_context(string written, string value)
+    {
+        var result = Analyze($"Score :: a Num of points : context.\nStart :: operation when initialized? evaluate {written} as Score.");
+
+        Assert.Empty(result.Diagnostics);
+        var score = Assert.IsType<IrAs>(Assert.IsType<IrEvaluate>(Assert.Single(Operation(result, "Start").Body)).Target);
+        Assert.Equal("$app:Score", score.Context.ToString());
+        var literal = Assert.IsType<IrLiteral>(score.Value);
+        Assert.Equal((RedeType.Num, Num(value)), (literal.Type, literal.Value));
+
+        var json = JsonSerializer.Serialize(ContractMapper.ToDto(result.Program), RedeJson.Compact.IrProgramDto);
+        Assert.Contains($"\"value\":\"{value}\"", json);
+    }
+
     [Fact]
     public void A_capability_operation_without_logic_is_external()
     {
@@ -514,7 +627,9 @@ public class OperationBindingTests
     [Theory]
     [InlineData("A :: operation when initialized? evaluate \"x\".", "RL2012")]                                   // a String isn't a context
     [InlineData("A :: operation when initialized? evaluate \"x\" as Consol Message.", "RL2008")]                  // unknown name
-    [InlineData("P :: String : record.\nA :: operation when initialized? evaluate \"x\" as P.", "RL2009")]        // a record isn't a context
+    [InlineData("P :: String : record.\nA :: operation when initialized? evaluate \"x\" as P.", "RL2012")]        // a record can't be evaluated
+    [InlineData("A :: operation when initialized? evaluate 7.", "RL2012")]                                         // neither can a number
+    [InlineData("A :: operation when initialized? evaluate 7 as Console Message.", "RL2011")]                      // a Num isn't a String
     [InlineData("A :: operation when initialized? evaluate \"x\" as Write Console Message.", "RL2009")]           // an operation isn't a context
     [InlineData("Flag :: context.\nA :: operation when initialized? evaluate \"x\" as Flag.", "RL2010")]          // no primary value
     [InlineData("Count :: Num : context.\nA :: operation when initialized? evaluate \"x\" as Count.", "RL2011")]  // String isn't a Num

@@ -10,7 +10,7 @@
 <main>
 <header>
   <h1>T001 · Analysis and diagnostics</h1>
-  <p>Stage: <b>implemented</b>, for language 0.1 and IR version 1.</p>
+  <p>Stage: <b>implemented</b>, since language 0.1 and IR version 1.</p>
   <p class="small">Every L feature adds something to the stages here. Produces <a href="FeatureMap.html#T002">T002</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
@@ -47,7 +47,7 @@
 <section id="how-it-works">
   <h2>How it works</h2>
   <ol>
-    <li><b>Options.</b> The language version is chosen. An unknown one is reported, and the latest is used.</li>
+    <li><b>Options.</b> The language version is chosen. An unknown one is reported, and the latest is used. Each capability is read as its own version (<a href="FeatureMap.html#L012">L012</a>).</li>
     <li><b>Capabilities.</b> Each is checked for an id and version, and for repeats. Its documents join the program.</li>
     <li><b>Lexing and parsing.</b> Each document becomes a tree that keeps every character. Missing parts become empty placeholders.</li>
     <li><b>Binding.</b> The whole program is given its meaning: names, then types, then operations.</li>

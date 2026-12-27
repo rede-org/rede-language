@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Rede.Language.Analysis;
 using Rede.Language.Diagnostics;
 using Rede.Language.Lexing;
 using Rede.Language.Text;
@@ -20,7 +21,7 @@ internal sealed class Parser
     private int _lastErrorPosition = -1;
     private int _noDeclarationBefore; // tokens before this index are known not to start a declaration
 
-    public Parser(SourceText source, DiagnosticBag diagnostics)
+    public Parser(SourceText source, LanguageVersion languageVersion, DiagnosticBag diagnostics)
     {
         _source = source;
         _diagnostics = diagnostics;
@@ -29,7 +30,7 @@ internal sealed class Parser
         // lossless, each becomes skipped-text trivia on the following token (there always is one: EOF).
         var tokens = new List<Token>();
         var pending = ImmutableArray.CreateBuilder<SyntaxTrivia>();
-        foreach (var token in Lexer.Lex(source, diagnostics))
+        foreach (var token in Lexer.Lex(source, languageVersion, diagnostics))
         {
             if (token.Kind == TokenKind.Bad)
             {
@@ -184,6 +185,7 @@ internal sealed class Parser
         }
         while (Current.Kind == TokenKind.Word && !LineBreakBetween(nameWords[^1], Current));
 
+        TakeKeywordsInName(nameWords);
         var doubleColon = Match(TokenKind.DoubleColon);
 
         // G-DATA-2: the lexer delivers the description as prose tokens up to the next ':'.
@@ -229,6 +231,27 @@ internal sealed class Parser
             default:
                 var missingKind = Missing(TokenKind.ContextKeyword, DiagnosticDescriptors.ExpectedDeclarationKind);
                 return ParseDataTypeRest(nameWords.ToImmutable(), doubleColon, description, colon, missingKind);
+        }
+    }
+
+    /// <summary>
+    /// G-LEX-2: a name from language 0.1 may contain a word that is a keyword now. That is one mistake, so it is reported
+    /// once, and the words up to '::' still become the name.
+    /// </summary>
+    private void TakeKeywordsInName(ImmutableArray<Token>.Builder nameWords)
+    {
+        var length = 0;
+        while (Peek(length).Kind is TokenKind.Word or TokenKind.IsKeyword or TokenKind.ToKeyword or TokenKind.NotKeyword
+            && !LineBreakBetween(length == 0 ? nameWords[^1] : Peek(length - 1), Peek(length)))
+        {
+            length++;
+        }
+
+        if (length > 0 && Peek(length).Kind == TokenKind.DoubleColon)
+        {
+            Report(DiagnosticDescriptors.ExpectedToken, Current.Span, TokenFacts.GetDisplayName(TokenKind.DoubleColon), TokenFacts.Describe(Current));
+            nameWords.AddRange(_tokens.AsSpan(_position, length));
+            _position += length;
         }
     }
 
@@ -422,13 +445,15 @@ internal sealed class Parser
     }
 
     /// <summary>
-    /// G-VAL-1, G-VAL-2, G-VAL-4: a literal or the name of an input context, optionally followed by <c>as Context Name</c>.
+    /// G-VAL-1, G-VAL-2, G-VAL-4: a literal, with <c>-</c> before a negative number, or the name of an input context, optionally followed by <c>as Context Name</c>.
     /// </summary>
     private ExpressionSyntax ParseExpression()
     {
         ExpressionSyntax value = Current.Kind switch
         {
             TokenKind.String => new StringLiteralSyntax(NextToken()),
+            TokenKind.Number => new NumberLiteralSyntax(NextToken()),
+            TokenKind.Minus => new NegativeExpressionSyntax(NextToken(), Current.Kind == TokenKind.Number ? new NumberLiteralSyntax(NextToken()) : MissingValue()),
             // The next declaration's name isn't a value: the value and the period before it are missing.
             TokenKind.Word when !AtDeclarationStart() => new InputExpressionSyntax(ParseName(DiagnosticDescriptors.ExpectedName)),
             _ => MissingValue(),

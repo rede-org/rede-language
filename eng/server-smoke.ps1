@@ -68,7 +68,7 @@ if ($manifest.PSObject.Properties.Name -contains 'capabilities') {
     foreach ($designation in @($manifest.capabilities)) {
         $packageDir = Join-Path $caseDir $designation.path
         $package = Read-JsonFile (Join-Path $packageDir 'rede.capability.json')
-        $capabilities += [ordered]@{ id = $designation.id; version = $designation.version; documents = @(Read-Sources $packageDir $package.sources) }
+        $capabilities += [ordered]@{ id = $designation.id; version = $designation.version; languageVersion = $package.languageVersion; documents = @(Read-Sources $packageDir $package.sources) }
     }
 }
 

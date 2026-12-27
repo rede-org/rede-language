@@ -22,6 +22,12 @@ namespace Rede.Language.Capabilities;
 public sealed record CapabilityPackage(string Id, string Version, IReadOnlyList<SourceText> Documents)
 {
     /// <summary>
+    /// The language version its declarations are written in (<c>major.minor</c>), whatever version the program uses.
+    /// Null means the program's.
+    /// </summary>
+    public string? LanguageVersion { get; init; }
+
+    /// <summary>
     /// Identity values are opaque: they only need to be present. Their format is the host's business,
     /// except that an id can't begin with <see cref="IrOrigin.ReservedPrefix"/> (<see cref="IsReservedId"/>).
     /// </summary>

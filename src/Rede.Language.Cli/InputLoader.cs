@@ -165,7 +165,7 @@ internal static class InputLoader
             documents.AddRange(ReadSources(Path.GetFullPath(source, directory), environment));
         }
 
-        return new CapabilityPackage(metadata.Id, metadata.Version, documents);
+        return new CapabilityPackage(metadata.Id, metadata.Version, documents) { LanguageVersion = metadata.LanguageVersion };
     }
 
     private static IEnumerable<SourceText> ReadSources(string fullPath, CliEnvironment environment)

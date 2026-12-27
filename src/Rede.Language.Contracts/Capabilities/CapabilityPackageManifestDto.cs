@@ -24,7 +24,7 @@ public sealed record CapabilityPackageManifestDto
     /// <summary>The capability's version, as defined by its package ecosystem (opaque to the language).</summary>
     public required string Version { get; init; }
 
-    /// <summary>The Rede language version the declarations are written in; null means the analysis default.</summary>
+    /// <summary>The Rede language version the declarations are written in; null means the program's.</summary>
     public string? LanguageVersion { get; init; }
 
     public string? Description { get; init; }

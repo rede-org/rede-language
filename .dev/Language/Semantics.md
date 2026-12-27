@@ -10,7 +10,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 |---|---|
 | [S-MODEL-1](#s-model-1) | Contexts are state and can be evaluated. Records are plain data and can't. |
 | [S-STATE-1](#s-state-1) | Every data value has a default. There is no null. |
-| [S-NUM-1](#s-num-1) | A `Num` is an exact number of any size. *(0.2)* |
+| [S-NUM-1](#s-num-1) | A `Num` is an exact number of any size. |
 | [S-DATA-1](#s-data-1) | Reading a context or record gives its current data. *(0.2)* |
 | [S-DATA-2](#s-data-2) | `is` changes the context itself, and everyone who has it sees that. *(0.2)* |
 | [S-DATA-3](#s-data-3) | Records, numbers and text are copied. Contexts are shared. *(0.2)* |
@@ -62,12 +62,12 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 **Every data value has a default**
 
-- **Rule:** A new instance starts with every data value at its default: the stand-in if one is written, and otherwise the default of its type. `Num` defaults to `0` and `String` to `""`. A record defaults to an instance with all of its own values at their defaults. There is no null.
+- **Rule:** A new instance starts with every data value at its default: the stand-in if one is written, and otherwise the default of its type. `Num` ([S-NUM-1](#s-num-1)) defaults to `0` and `String` to `""`. A record defaults to an instance with all of its own values at their defaults. There is no null.
 - **Example:** With `Position :: Num, Num : context x[-1], y.`, a new `Position` has `x` at `-1` and `y` at `0`.
 - **Details:** Records can't contain themselves, so working out a default always ends.
 - **Analyzer:** Records each field's default in the IR. A field without one there takes its record type's default. Rejects a stand-in that doesn't suit the type (`RL2006`).
 - **Not decided:** Whether a type for "possibly no value" will exist.
-- **In 0.2:** what a `Num` can hold is [S-NUM-1](#s-num-1), and an instance can be made with other values than its defaults ([S-NEW-1](#s-new-1)).
+- **In 0.2:** an instance can be made with other values than its defaults ([S-NEW-1](#s-new-1)).
 - **Feature:** [L001](../Features/FeatureMap.html#L001) · **Grammar:** [G-DATA-3](Grammar.md#g-data-3), [G-DATA-4](Grammar.md#g-data-4) · **Since:** 0.1
 
 ### S-NUM-1
@@ -79,7 +79,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Details:** A runtime may store numbers however it likes, as long as a program can't tell. Running out of memory is a failure of the runtime, not a result.
 - **Why:** An approximate number would make exact results inexact without saying so. A type for those can be added separately.
 - **Analyzer:** Records each number in the shortest form that keeps its value: `2.50` becomes `2.5`, and `1.0` becomes `1`.
-- **Feature:** [L008](../Features/FeatureMap.html#L008) · **Grammar:** [G-LEX-3](Grammar.md#g-lex-3), [G-VAL-1](Grammar.md#g-val-1) · **Since:** 0.2, specified and not built yet
+- **Feature:** [L008](../Features/FeatureMap.html#L008) · **Grammar:** [G-LEX-3](Grammar.md#g-lex-3), [G-VAL-1](Grammar.md#g-val-1) · **Since:** 0.2
 
 ### S-DATA-1
 
@@ -233,14 +233,13 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 ### S-AS-1
 
-**`as`: a value as a context**
+**`as`: a value as a context or record**
 
-- **Rule:** `value as Context` creates a new instance of the context. Its primary value is the value, and its other data are at their defaults ([S-STATE-1](#s-state-1)). The instance exists before the statement that uses it acts on it.
+- **Rule:** `value as Context` creates a new instance of the context. Since 0.2 it can be a record as well. Its primary value is the value, and its other data are at their defaults ([S-STATE-1](#s-state-1)). The instance exists before the statement that uses it acts on it.
 - **Example:** `"Hello World!" as Console Message` is a `Console Message` whose primary value is `Hello World!`.
 - **Details:** Each time it runs, `as` creates another instance, even for the same value.
-- **Analyzer:** Rejects an unknown name (`RL2008`), something other than a context (`RL2009`), a context without a primary value (`RL2010`), and a value that doesn't suit it (`RL2011`).
+- **Analyzer:** Rejects an unknown name (`RL2008`), an operation (`RL2009`), a type without a primary value (`RL2010`), and a value that doesn't suit it (`RL2011`).
 - **Not decided:** How long the instance lives after the statement and everything it caused.
-- **In 0.2:** `as` can also make a record.
 - **Feature:** [L003](../Features/FeatureMap.html#L003) · **Grammar:** [G-VAL-2](Grammar.md#g-val-2) · **Since:** 0.1
 
 ### S-INPUT-1

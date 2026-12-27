@@ -8,7 +8,7 @@ One section per entry, grouped by category. Each entry uses the same fields:
 
 | Field | Meaning |
 |---|---|
-| **Kind** | `keyword`, `symbol`, `literal form`, `word form`, `built-in type`, `contextual word` (a word reserved only in certain positions), or `comment delimiter` |
+| **Kind** | `keyword`, `symbol`, `literal form`, `word form`, `built-in type`, `reserved name`, `contextual word` (a word reserved only in certain positions), or `comment delimiter` |
 | **Spelling** | The exact characters. For literal and word forms, a description or pattern. |
 | **Token** | The token kind in `Lexing/Token.cs` (`TokenKind.…`), assigned when implemented; or the trivia kind (`SyntaxTriviaKind.…`) for text that isn't a token, such as comments |
 | **Meaning** | What the word or symbol denotes, in Contextual Programming terms |
@@ -164,7 +164,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Kind:** keyword
 - **Spelling:** `as`
 - **Token:** `TokenKind.AsKeyword`
-- **Meaning:** Treats a value as an instance of a context type: `"Hello World!" as Console Message` is a `Console Message` whose primary value is the string.
+- **Meaning:** Treats a value as an instance of a context, or since 0.2 a record: `"Hello World!" as Console Message` is a `Console Message` whose primary value is the string.
 - **Used in:** [G-VAL-2](Grammar.md#g-val-2)
 - **Example:** `evaluate "Hello World!" as Console Message.`
 - **Since:** 0.1
@@ -279,7 +279,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Spelling:** one or more digits `0`–`9`, optionally followed by `.` and one or more digits.
 - **Token:** `TokenKind.Number`
 - **Meaning:** A numeric value written directly in source.
-- **Used in:** [G-LEX-3](Grammar.md#g-lex-3), [G-DATA-4](Grammar.md#g-data-4)
+- **Used in:** [G-LEX-3](Grammar.md#g-lex-3), [G-DATA-4](Grammar.md#g-data-4), [G-VAL-1](Grammar.md#g-val-1)
 - **Example:** `1`, `42`, `2.5`
 - **Since:** 0.1
 - **Status:** Implemented
@@ -306,8 +306,8 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Kind:** built-in type
 - **Spelling:** `Num`
 - **Token:** none; a name, matched where types are expected (e.g. in a description).
-- **Meaning:** A number. In 0.1 it is a whole number: decimals are planned for 0.2. Default value: `0`.
-- **Used in:** [G-DATA-2](Grammar.md#g-data-2), [G-DATA-4](Grammar.md#g-data-4)
+- **Meaning:** An exact number of any size, with or without a decimal point. In 0.1 it can only be a whole number. Default value: `0`.
+- **Used in:** [G-DATA-2](Grammar.md#g-data-2), [G-DATA-4](Grammar.md#g-data-4), [G-VAL-1](Grammar.md#g-val-1)
 - **Example:** `Some Num :: Num : context.`
 - **Since:** 0.1
 - **Status:** Implemented
@@ -324,11 +324,22 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Since:** 0.1
 - **Status:** Implemented
 
+### Reserved type names
+
+- **Kind:** reserved name
+- **Spelling:** `Byte`, `Short`, `Int`, `Long`, `Float`
+- **Token:** none; names, matched where types are expected.
+- **Meaning:** Kept for number types that may come later. They mean nothing yet.
+- **Used in:** [G-NAME-2](Grammar.md#g-name-2)
+- **Example:** `Long Message :: a String : context.` A longer name may contain one.
+- **Since:** 0.2
+- **Status:** Implemented
+
 ---
 
 ## Added in 0.2
 
-Specified, and not built yet. Each becomes an entry of its own when it is.
+Specified, and not built yet. Each becomes an entry of its own when it is. `is`, `to` and `not` are already keywords in 0.2, so that no name can use them.
 
 | Spelling | Kind | Meaning | Used in |
 |---|---|---|---|
@@ -341,4 +352,4 @@ Specified, and not built yet. Each becomes an entry of its own when it is.
 | `{ }` | symbol | Several values for several data | [G-IS-1](Grammar.md#g-is-1) |
 | `\( )` | symbol | A value inside text | [G-LEX-5](Grammar.md#g-lex-5) |
 | `itself` | keyword | Also the value being replaced | [G-IS-1](Grammar.md#g-is-1) |
-| `Byte` `Short` `Int` `Long` `Float` | reserved name | Kept for later number types | [G-NAME-2](Grammar.md#g-name-2) |
+

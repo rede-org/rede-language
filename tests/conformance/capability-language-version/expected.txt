@@ -1,0 +1,32 @@
+main.rede(8,6): error RL1001: Expected '::' but found the keyword 'to'.
+program (language 0.2, partial)
+  capability acme.front-desk@0.1.0
+  document ../_capabilities/front-desk/front-desk.rede (acme.front-desk)
+  document main.rede ($app)
+  context acme.front-desk:Visitor "a String with a visitor's name"
+    field itself : String (primary), default ""
+  context acme.front-desk:Reply to Visitor "a String"
+    field itself : String (primary), default ""
+  context $app:Path to Exit "a String"
+    field itself : String (primary), default ""
+  operation acme.front-desk:Welcome "replies to a Visitor"
+    depends on acme.front-desk:Visitor, acme.front-desk:Reply to Visitor
+    parameter visitor : acme.front-desk:Visitor
+    body
+      evaluate
+        as acme.front-desk:Reply to Visitor
+          literal String "Welcome!"
+  operation acme.front-desk:Say Reply "says a Reply to Visitor out loud" (external)
+    depends on acme.front-desk:Reply to Visitor
+    parameter reply : acme.front-desk:Reply to Visitor
+  operation $app:Log Reply "notes that a Reply to Visitor was given"
+    depends on acme.front-desk:Reply to Visitor
+    parameter reply : acme.front-desk:Reply to Visitor
+  operation $app:Start
+    depends on acme.front-desk:Visitor
+    when initialized
+    body
+      evaluate
+        as acme.front-desk:Visitor
+          literal String "Ada"
+1 error(s), 0 warning(s)
