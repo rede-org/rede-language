@@ -22,7 +22,7 @@ public sealed record AnalysisInput
 
     /// <summary>
     /// Capability packages that are part of the program, already resolved by the host
-    /// (Reder, or the standalone CLI from local directories).
+    /// (a development environment or build system, or the standalone CLI from local directories).
     /// </summary>
     public IReadOnlyList<CapabilityPackage> Capabilities { get; init; } = [];
 

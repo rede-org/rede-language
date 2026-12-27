@@ -56,7 +56,7 @@ dotnet run --project src/Rede.Language.Cli -- analyze --project tests/conformanc
 ## Adding a case
 
 1. Create `tests/conformance/<name>/` with `conformance.json` (`"status": "pending"`), `rede.project.json` and the `.rede` sources.
-2. If it needs a capability, add a local stand-in package under `_capabilities/` (in the standalone `rede.capability.json` layout) and reference it from the manifest with `"path"`. Real capabilities are imported in Reder; these stand-ins only give the tests the same declarations.
+2. If it needs a capability, add a local stand-in package under `_capabilities/` (in the standalone `rede.capability.json` layout) and reference it from the manifest with `"path"`. Real capabilities are provided by the host; these stand-ins only give the tests the same declarations.
 3. Once the implementation supports it, set `"status": "active"`, generate `expected.txt`, and review it.
 
 Write cases for invalid programs too. A case whose `expected.txt` contains the right diagnostics specifies the error behaviour just as precisely.

@@ -58,7 +58,7 @@
 <section id="how-it-works">
   <h2>How it works</h2>
   <ul>
-    <li><b>Nothing is thrown away.</b> Spaces, line breaks, comments and text that couldn't be used are attached to the word beside them. Putting the pieces back together gives the exact source, so Reder can edit a program without disturbing its layout.</li>
+    <li><b>Nothing is thrown away.</b> Spaces, line breaks, comments and text that couldn't be used are attached to the word beside them. Putting the pieces back together gives the exact source, so a tool can edit a program without disturbing its layout.</li>
     <li><b>The lexer knows when it is in a description.</b> Between <code>::</code> and <code>:</code>, text is prose, unless the first word is <code>context</code>, <code>record</code> or <code>operation</code>.</li>
     <li><b>A mistake stays in its declaration.</b> The parser recognizes the start of the next one, a name followed by <code>::</code>, and continues from there. A missing period doesn't swallow what follows.</li>
     <li><b>At most one syntax error is reported for one place.</b></li>

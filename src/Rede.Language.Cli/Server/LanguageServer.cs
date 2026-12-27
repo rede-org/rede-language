@@ -7,7 +7,7 @@ using Rede.Language.Export;
 namespace Rede.Language.Cli.Server;
 
 /// <summary>
-/// The long-running JSON-RPC 2.0 server (<c>rede-lang server --stdio</c>) that Reder keeps open per project.
+/// The long-running JSON-RPC 2.0 server (<c>rede-lang server --stdio</c>) that a client keeps open per project.
 /// Lifecycle: <c>initialize</c> (version handshake) → any number of <c>rede/analyze</c> → <c>shutdown</c> → <c>exit</c>.
 /// Requests are handled one at a time. stdout carries only protocol messages; logs go to stderr.
 /// </summary>

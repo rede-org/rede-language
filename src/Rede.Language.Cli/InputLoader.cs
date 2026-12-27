@@ -22,7 +22,7 @@ internal sealed record InputRequest(
 /// analysis lives here; the library itself never touches the disk.
 /// </summary>
 /// <remarks>
-/// Capabilities are provided by the host: they exist for a project once imported in Reder, which resolves
+/// Capabilities are provided by the host: they exist for a project once the host has imported them. It resolves
 /// them through its own package ecosystem and sends their declarations to the server inline. The standalone
 /// CLI is a stand-in host with a deliberately minimal resolver: it only reads local package directories in
 /// the convenience <c>rede.capability.json</c> layout, from a manifest entry's <c>path</c> or <c>--capability</c>.
@@ -78,7 +78,7 @@ internal static class InputLoader
                 if (designation.Path is null)
                 {
                     throw new CliUsageException(
-                        $"Capability {designation.Id}@{designation.Version} has no local path. Designations are resolved by the host (e.g. Reder); " +
+                        $"Capability {designation.Id}@{designation.Version} has no local path. Designations are resolved by the host, such as an editor; " +
                         "for the standalone CLI, add \"path\" to the manifest entry or pass --capability <package directory>.");
                 }
 

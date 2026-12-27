@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Drives `rede-lang server --stdio` through a full session the way Reder does, and reports each step.
+    Drives `rede-lang server --stdio` through a full session the way a client does, and reports each step.
 
 .DESCRIPTION
     Starts the server, then sends (JSON-RPC 2.0, LSP-style Content-Length framing):
@@ -9,7 +9,7 @@
       3. shutdown
       4. exit
     and checks every response plus the process exit code (0 when shutdown preceded exit).
-    Use it to verify an installed rede-lang independently of Reder, and as a reference for Reder's client.
+    Use it to verify an installed rede-lang independently of any client, and as a reference for writing one.
 
 .EXAMPLE
     ./eng/server-smoke.ps1                                       # newest locally installed version, hello-world
@@ -41,7 +41,7 @@ if (-not $Exe) {
     $Exe = Join-Path $newest.FullName $(if ($onWindows) { 'rede-lang.exe' } else { 'rede-lang' })
 }
 
-# ---- Build the rede/analyze request from the case's manifest (as Reder would from its own project) ----
+# ---- Build the rede/analyze request from the case's manifest (a client would use its own project) ----
 
 # Rede's JSON files may contain // comments; Windows PowerShell's ConvertFrom-Json doesn't accept them.
 function Read-JsonFile([string] $path) {
@@ -130,7 +130,7 @@ $startInfo.RedirectStandardInput = $true
 $startInfo.RedirectStandardOutput = $true
 $startInfo.RedirectStandardError = $true
 # .NET Framework writes the console input encoding's byte-order mark to a redirected stdin; use UTF-8 without one.
-# (The server tolerates a leading BOM, but a clean stream is what Reder should send.)
+# (The server tolerates a leading BOM, but a clean stream is what a client should send.)
 $previousInputEncoding = $null
 try { $previousInputEncoding = [Console]::InputEncoding; [Console]::InputEncoding = $utf8 } catch { }
 try {

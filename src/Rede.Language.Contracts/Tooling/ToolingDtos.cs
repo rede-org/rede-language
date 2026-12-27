@@ -18,7 +18,7 @@ public sealed record ToolInfoDto
 
 /// <summary>
 /// The release index: a static JSON document listing every published tool version and its downloads.
-/// Reder reads it to resolve a project's <c>toolVersion</c> and install the matching binary.
+/// Installers read it to resolve a project's <c>toolVersion</c> and install the matching binary.
 /// </summary>
 public sealed record ReleaseIndexDto
 {

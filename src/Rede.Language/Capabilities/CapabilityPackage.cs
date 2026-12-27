@@ -8,10 +8,10 @@ namespace Rede.Language.Capabilities;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Capabilities are provided entirely by the host. They exist for a project only once imported (in Reder),
-/// and their packaging, distribution, identity scheme and bindings all belong to the host and its package
-/// ecosystem. The analyzer receives an already-resolved package and treats <see cref="Id"/> and
-/// <see cref="Version"/> as opaque values; it never locates, downloads or interprets packages itself.
+/// Capabilities are provided entirely by the host. They exist for a project only once the host has
+/// imported them, and their packaging, distribution, identity scheme and bindings all belong to the host
+/// and its package ecosystem. The analyzer receives an already-resolved package and treats <see cref="Id"/>
+/// and <see cref="Version"/> as opaque values; it never locates, downloads or interprets packages itself.
 /// </para>
 /// <para>
 /// The declarations are ordinary Rede, parsed by the same parser as application code, so a capability

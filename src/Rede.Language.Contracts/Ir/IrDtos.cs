@@ -3,7 +3,7 @@ using Rede.Language.Contracts.Diagnostics;
 
 namespace Rede.Language.Contracts.Ir;
 
-// The serialized analyzed-program representation, consumed by Reder and Rede.Compiler.
+// The serialized analyzed-program representation, consumed by compilers, editors and other tools.
 //
 // A Rede program is a set of declarations, not a sequence of statements: contexts (pure data types whose
 // instances are application state), records, and operations (procedural units with a "when" condition and

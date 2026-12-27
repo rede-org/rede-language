@@ -36,7 +36,7 @@ Output Hello World ::
  declarations                                                       with capability bindings
 ```
 
-- **[Reder](https://github.com/lstertz/Reder)**, the Semantic Development Environment, installs the tools a project needs, finds its capabilities, and keeps `rede-lang server` running while you edit.
+- **A development environment**, such as [Reder](https://github.com/lstertz/Reder), installs the tools a project needs, finds its capabilities, and keeps `rede-lang server` running while you edit. Any editor or build system can do the same.
 - **[Rede.Compiler](https://github.com/rede-org/rede-compiler)** compiles complete IR to bytecode that doesn't depend on a target.
 - **A target runtime**, such as [Rede.Net](https://github.com/rede-org/rede.net) for .NET, runs the bytecode as the Execution Semantics say.
 
@@ -45,7 +45,7 @@ The projects share only documented formats. Each tool runs as a program of its o
 ## Using it
 
 ```powershell
-./eng/install-local.ps1 -NoAot      # installs it where Reder looks; omit -NoAot if you have the C++ tools
+./eng/install-local.ps1 -NoAot      # installs it in the shared toolchain folder; omit -NoAot if you have the C++ tools
 rede-lang check main.rede           # what is wrong
 rede-lang analyze --project .       # the analyzed program
 ```

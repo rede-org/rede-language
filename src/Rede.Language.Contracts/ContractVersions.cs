@@ -22,6 +22,6 @@ public static class ContractVersions
     /// <summary>Project manifest files (<c>rede.project.json</c>).</summary>
     public const int ProjectManifest = 1;
 
-    /// <summary>The release index consumed by Reder to find and install tool versions.</summary>
+    /// <summary>The release index that installers use to find tool versions.</summary>
     public const int ReleaseIndex = 1;
 }

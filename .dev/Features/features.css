@@ -1,4 +1,4 @@
-/* Shared by every page in .dev/Features. Colours and type follow Reder's feature pages. */
+/* Shared by every page in .dev/Features. */
 :root {
   --bg: #f7f8fa; --panel: #ffffff; --ink: #1d2330; --muted: #5b6577; --line: #e2e6ee; --code: #f1f3f7;
   --accent: #3a5bd9; --accent-soft: #e8edff;

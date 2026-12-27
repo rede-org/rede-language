@@ -308,7 +308,7 @@ public class DeclarationBindingTests
 
 /// <summary>
 /// These tests build IR by hand, including the ordering no source can state yet, to pin down the
-/// IR's printed and serialized forms (the contract Reder and Rede.Compiler consume).
+/// IR's printed and serialized forms (the contract that other tools consume).
 /// </summary>
 public class IrContractTests
 {

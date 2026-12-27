@@ -87,7 +87,7 @@ public enum IrDataTypeKind
 /// A declared context or record type (G-DATA-1). <see cref="Description"/> is the declaration's prose,
 /// normalized to single spaces, from which the field types were taken.
 /// <see cref="DependsOn"/> lists the declarations this one refers to (each once, in order of first mention);
-/// built-in types aren't listed. Reder and the compiler use it to rebuild only what a change affects.
+/// built-in types aren't listed. Consumers can use it to rebuild only what a change affects.
 /// </summary>
 public sealed record IrDataType(
     IrSymbolId Id,

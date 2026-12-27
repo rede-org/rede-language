@@ -62,7 +62,7 @@ public sealed class CliTests : IDisposable
         Assert.Equal(ContractVersions.SupportedProtocols, info.ProtocolVersions);
         Assert.Equal(ContractVersions.CapabilityPackage, info.CapabilityPackageVersion);
         Assert.Contains("0.1", info.LanguageVersions);
-        Assert.DoesNotContain('+', info.ToolVersion); // Reder compares it with the folder the tool is installed in
+        Assert.DoesNotContain('+', info.ToolVersion); // installers compare it with the folder the tool is installed in
     }
 
     [Fact]

@@ -7,7 +7,7 @@ namespace Rede.Language.Tests;
 
 /// <summary>
 /// The syntax tree must be lossless: it reproduces the source exactly, and its tokens and trivia cover
-/// every character exactly once, in order. Reder depends on this to turn model edits back into source.
+/// every character exactly once, in order. Editing tools depend on this to turn model edits back into source.
 /// These tests are grammar-independent in spirit and must keep passing as the grammar grows.
 /// </summary>
 public class LosslessSyntaxTests

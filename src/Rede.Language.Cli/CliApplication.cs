@@ -184,7 +184,7 @@ public static class CliApplication
         Inputs:
           With no files and no --project, rede.project.json in the current directory is used.
           --project accepts a manifest file or a directory containing rede.project.json.
-          Capabilities are normally imported and resolved by the host (Reder). Standalone, this tool reads
+          Capabilities are normally imported and resolved by the host, such as an editor. Standalone, this tool reads
           local package directories only: a directory with rede.capability.json and Rede declaration files,
           given by a manifest entry's "path" or by --capability.
 
