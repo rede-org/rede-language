@@ -179,6 +179,28 @@ public static class ContractMapper
             Name = read.Name,
             Location = ToDtoOrNull(read.Location),
         },
+        IrOperator operation => new IrOperatorDto
+        {
+            Type = operation.Type.Name,
+            Operator = operation.Operator switch
+            {
+                IrOperatorKind.Add => "add",
+                IrOperatorKind.Subtract => "subtract",
+                IrOperatorKind.Multiply => "multiply",
+                IrOperatorKind.Divide => "divide",
+                IrOperatorKind.Remainder => "remainder",
+                _ => throw new InvalidOperationException($"Unmapped operator '{operation.Operator}'."),
+            },
+            Left = ToDto(operation.Left),
+            Right = ToDto(operation.Right),
+            Location = ToDtoOrNull(operation.Location),
+        },
+        IrNegative negative => new IrNegativeDto
+        {
+            Type = negative.Type.Name,
+            Value = ToDto(negative.Value),
+            Location = ToDtoOrNull(negative.Location),
+        },
         IrAs asExpression => new IrAsDto
         {
             Type = asExpression.Type.Name,

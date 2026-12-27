@@ -426,8 +426,11 @@ internal sealed class ProgramBinder(
         var value = BindExpression(expression, scope);
         if (!value.Type.IsError && !IsContext(value.Type))
         {
-            diagnostics.Report(DiagnosticDescriptors.EvaluateRequiresContext, new SourceLocation(scope.Source, expression.Span), Describe(value.Type),
-                value.Type.IsBuiltIn ? "; use 'as' to treat a value as a context" : "");
+            var hint = !value.Type.IsBuiltIn ? ""
+                : expression is BinaryExpressionSyntax { Right: AsExpressionSyntax } ? "; 'as' applies first, so put what comes before it in parentheses"
+                : "; use 'as' to treat a value as a context";
+            diagnostics.Report(
+                DiagnosticDescriptors.EvaluateRequiresContext, new SourceLocation(scope.Source, expression.Span), Describe(value.Type), hint);
         }
 
         return value;
@@ -452,6 +455,17 @@ internal sealed class ProgramBinder(
             case NegativeExpressionSyntax { Value: NumberLiteralSyntax number }:
                 return BindNumber(number, isNegative: true, location, scope);
 
+            case NegativeExpressionSyntax negative:
+                return BindNegative(negative, location, scope);
+
+            case BinaryExpressionSyntax binary:
+                return BindBinary(binary, location, scope);
+
+            case ParenthesizedExpressionSyntax group:
+                return RequireFeature(LanguageFeature.Grouping, scope.LanguageVersion, location)
+                    ? BindExpression(group.Value, scope)
+                    : new IrErrorExpression(location);
+
             case InputExpressionSyntax input:
                 return BindInput(input, scope);
 
@@ -470,6 +484,91 @@ internal sealed class ProgramBinder(
         RequireFeature(LanguageFeature.NumberValues, scope.LanguageVersion, location)
             ? new IrLiteral(RedeType.Num, Number(number.Literal, isNegative), location)
             : new IrErrorExpression(location);
+
+    /// <summary>G-VAL-7: <c>-value</c> has the type of the value (S-NUM-3).</summary>
+    private IrExpression BindNegative(NegativeExpressionSyntax negative, SourceLocation location, LogicScope scope)
+    {
+        if (!RequireFeature(LanguageFeature.Arithmetic, scope.LanguageVersion, location))
+        {
+            return new IrErrorExpression(location);
+        }
+
+        var value = BindExpression(negative.Value, scope);
+        return IsNumeric(value, negative.Value, "-", "the value after it", scope)
+            ? new IrNegative(value, location)
+            : new IrErrorExpression(location);
+    }
+
+    /// <summary>
+    /// G-VAL-7: both sides must be numbers, or contexts or records whose primary value is one. The result has the type of
+    /// the left side (S-NUM-3), so only the right side is read.
+    /// </summary>
+    private IrExpression BindBinary(BinaryExpressionSyntax binary, SourceLocation location, LogicScope scope)
+    {
+        if (!RequireFeature(LanguageFeature.Arithmetic, scope.LanguageVersion, location))
+        {
+            return new IrErrorExpression(location);
+        }
+
+        var left = BindExpression(binary.Left, scope);
+        var right = BindExpression(binary.Right, scope);
+        var written = binary.Operator.Text;
+        var isValid = IsNumeric(left, binary.Left, written, "its left side", scope);
+        isValid &= IsNumeric(right, binary.Right, written, "its right side", scope);
+        if (!isValid)
+        {
+            return new IrErrorExpression(location);
+        }
+
+        var kind = binary.Operator.Kind switch
+        {
+            TokenKind.Plus => IrOperatorKind.Add,
+            TokenKind.Minus => IrOperatorKind.Subtract,
+            TokenKind.Asterisk => IrOperatorKind.Multiply,
+            TokenKind.Slash => IrOperatorKind.Divide,
+            _ => IrOperatorKind.Remainder,
+        };
+        if (kind is IrOperatorKind.Divide or IrOperatorKind.Remainder && right is IrLiteral { Value: RedeNumber { IsZero: true } })
+        {
+            diagnostics.Report(DiagnosticDescriptors.DivisionByZero, location);
+        }
+
+        return new IrOperator(kind, left, ReadPrimary(right, RedeType.Num), location);
+    }
+
+    /// <summary>Whether <paramref name="value"/> is a number or stands for one (S-DATA-1), reporting it if not.</summary>
+    private bool IsNumeric(IrExpression value, ExpressionSyntax syntax, string written, string side, LogicScope scope)
+    {
+        if (value.Type.IsError)
+        {
+            return false;
+        }
+
+        var primary = PrimaryOf(value.Type);
+        if (value.Type == RedeType.Num || primary?.Type == RedeType.Num)
+        {
+            return true;
+        }
+
+        var location = new SourceLocation(scope.Source, syntax.Span);
+        if (primary?.Type.IsError == true)
+        {
+            return false;
+        }
+
+        if (!value.Type.IsBuiltIn && primary is null)
+        {
+            var example = FieldsOf(value.Type).FirstOrDefault(f => f.Type == RedeType.Num) is { } field && syntax is InputExpressionSyntax input
+                ? $"; name one of its data instead, such as '{input.Name.Text}({field.Name})'"
+                : "";
+            diagnostics.Report(DiagnosticDescriptors.NoPrimaryValue, location, _typesById[value.Type.Name].Name, $"'{written}' can't be used with it{example}");
+            return false;
+        }
+
+        diagnostics.Report(DiagnosticDescriptors.OperandMismatch, location, written, side, Describe(value.Type)
+            + (primary is null ? "" : $", whose primary value is {Describe(primary.Type)}"));
+        return false;
+    }
 
     /// <summary>G-VAL-4: only the operation's own parameters can be named, not a declaration or another operation's.</summary>
     private IrExpression BindInput(InputExpressionSyntax input, LogicScope scope)
@@ -574,7 +673,7 @@ internal sealed class ProgramBinder(
             var primary = PrimaryOf(target.Type);
             if (primary is null)
             {
-                diagnostics.Report(DiagnosticDescriptors.NoPrimaryValue, targetLocation, targetName, Describe(value.Type));
+                diagnostics.Report(DiagnosticDescriptors.NoPrimaryValue, targetLocation, targetName, $"{Describe(value.Type)} can't be used as it");
             }
             else if (ReadPrimary(value, primary.Type) is IrRead read && !ReferenceEquals(read, value))
             {

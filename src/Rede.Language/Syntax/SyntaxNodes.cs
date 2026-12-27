@@ -331,7 +331,7 @@ public sealed class NumberLiteralSyntax(Token literal) : ExpressionSyntax
     public override IEnumerable<Token> DescendantTokens() => [Literal];
 }
 
-/// <summary><c>-</c> before a number, which makes it negative.</summary>
+/// <summary>G-VAL-7: <c>-value</c>.</summary>
 public sealed class NegativeExpressionSyntax(Token minus, ExpressionSyntax value) : ExpressionSyntax(value)
 {
     public Token Minus { get; } = minus;
@@ -344,6 +344,24 @@ public sealed class InputExpressionSyntax(NameSyntax name) : ExpressionSyntax
 {
     public NameSyntax Name { get; } = name;
     public override IEnumerable<Token> DescendantTokens() => Name.DescendantTokens();
+}
+
+/// <summary>G-VAL-7: <c>left operator right</c>, where the operator is <c>+</c>, <c>-</c>, <c>*</c>, <c>/</c> or <c>%</c>.</summary>
+public sealed class BinaryExpressionSyntax(ExpressionSyntax left, Token operatorToken, ExpressionSyntax right) : ExpressionSyntax(left, right)
+{
+    public ExpressionSyntax Left { get; } = left;
+    public Token Operator { get; } = operatorToken;
+    public ExpressionSyntax Right { get; } = right;
+    public override IEnumerable<Token> DescendantTokens() => Left.DescendantTokens().Append(Operator).Concat(Right.DescendantTokens());
+}
+
+/// <summary>G-VAL-7: <c>(value)</c>, a value that is worked out before what is around it.</summary>
+public sealed class ParenthesizedExpressionSyntax(Token openParenthesis, ExpressionSyntax value, Token closeParenthesis) : ExpressionSyntax(value)
+{
+    public Token OpenParenthesis { get; } = openParenthesis;
+    public ExpressionSyntax Value { get; } = value;
+    public Token CloseParenthesis { get; } = closeParenthesis;
+    public override IEnumerable<Token> DescendantTokens() => Value.DescendantTokens().Prepend(OpenParenthesis).Append(CloseParenthesis);
 }
 
 /// <summary>G-VAL-6: <c>value(name)</c>, one of the data inside a context or record.</summary>

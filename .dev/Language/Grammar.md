@@ -604,7 +604,6 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 
 - **Syntax:**
   ```ebnf
-  value   = ( literal | input ) , [ "as" , name ] ;
   literal = STRING | [ "-" ] , NUMBER ;
   ```
 - **Meaning:** A value written directly in source. It is a string ([G-LEX-4](#g-lex-4)), of the built-in type `String`, or since 0.2 a number ([G-LEX-3](#g-lex-3)), of the built-in type `Num`. `-` makes the number negative. The other form of value, `input`, is [G-VAL-4](#g-val-4).
@@ -615,7 +614,6 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Valid examples:** `"Hello World!"`, `7`, `-2.5`
 - **Invalid examples:** `evaluate as Console Message.` (no value: RL1009)
 - **Produces:** `IrLiteral` of type `String` or `Num`
-- **In 0.2:** a value is the `value` of [G-VAL-7](#g-val-7).
 - **Feature:** [L003](../Features/FeatureMap.html#L003)
 - **Since:** 0.1
 - **Status:** Implemented
@@ -625,7 +623,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 
 **Treating a value as a context or record (`as`)**
 
-- **Syntax:** `value as name` (see [G-VAL-1](#g-val-1))
+- **Syntax:** `value as name` (see [G-VAL-7](#g-val-7) for what comes first)
 - **Meaning:** Treats the value as an instance of the named **context**, or since 0.2 a **record**: the instance's primary value (`itself`) is the value, and its other data take their defaults. This happens before the instance is used, e.g. by `evaluate`.
 - **Semantics:** [S-AS-1](Semantics.md#s-as-1)
 - **Constraints:**
@@ -638,7 +636,6 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `"Hello" as Count` where `Count :: Num : context.` (RL2011).
   - `started as Count`, where `started` is an input context without data (RL2011).
 - **Produces:** `IrAs` (the value, and the type's symbol id)
-- **In 0.2:** `as` can follow any value in the order that [G-VAL-7](#g-val-7) gives.
 - **Feature:** [L003](../Features/FeatureMap.html#L003)
 - **Since:** 0.1
 - **Status:** Implemented
@@ -767,19 +764,20 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Meaning:** The operators, in the order they apply: `( )` and details, then `-`, then `as` and `to`, then `*`, `/` and `%`, then `+` and `-`. Equal ones apply from left to right. `+` also joins text.
 - **Semantics:** [S-NUM-2](Semantics.md#s-num-2), [S-NUM-3](Semantics.md#s-num-3), [S-TEXT-1](Semantics.md#s-text-1)
 - **Constraints:**
-  - Both sides must be numbers, or for `+` both text (new code). A context or record stands for its primary value (**RL2010** if it has none).
-  - `/` or `%` by a written `0` is an error (new code). By any other value it is allowed.
+  - Both sides must be numbers, or for `+` both text (**RL2018**). A context or record stands for its primary value (**RL2010** if it has none).
+  - `/` or `%` by a written `0` is an error (**RL2019**). By any other value it is allowed.
+  - At most 100 values can be inside each other (**RL1012**).
   - `itself` is allowed only where [G-IS-1](#g-is-1) says.
 - **Valid examples:** `score + bonus * 2`, `(1 + 2) as Score`, `-count`, `"Log: " + message`
 - **Invalid examples:**
   - `evaluate 1 + 2 as Score`: `as` comes first, so the sum is a `Num` (RL2012).
-  - `"Total: " + 5`: use `5 to String`.
-  - `count / 0`
-- **Produces:** assigned when implemented
+  - `"Total: " + 5`: use `5 to String` (RL2018).
+  - `count / 0` (RL2019)
+- **Produces:** `IrOperator` and `IrNegative`, with the type of the left side. Parentheses only decide the structure. `-` directly before a number is part of its `IrLiteral`.
 - **Feature:** [L013](../Features/FeatureMap.html#L013)
 - **Since:** 0.2
-- **Status:** Specified
-- **Conformance:** none yet
+- **Status:** Implemented, except for `to`, joining text, instances and `itself`
+- **Conformance:** `arithmetic`, `arithmetic-errors`
 
 ### G-VAL-8
 

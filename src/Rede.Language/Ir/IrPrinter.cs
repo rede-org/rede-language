@@ -144,6 +144,15 @@ public static class IrPrinter
                 builder.Append("read ").Append(read.Name).Append(" : ").AppendLine(read.Type.ToString());
                 PrintExpression(builder, read.Value, depth + 1);
                 break;
+            case IrOperator operation:
+                builder.Append("operator ").Append(operation.Operator.ToString().ToLowerInvariant()).Append(" : ").AppendLine(operation.Type.ToString());
+                PrintExpression(builder, operation.Left, depth + 1);
+                PrintExpression(builder, operation.Right, depth + 1);
+                break;
+            case IrNegative negative:
+                builder.Append("negative : ").AppendLine(negative.Type.ToString());
+                PrintExpression(builder, negative.Value, depth + 1);
+                break;
             case IrAs asExpression:
                 builder.Append("as ").AppendLine(asExpression.Context.ToString());
                 PrintExpression(builder, asExpression.Value, depth + 1);

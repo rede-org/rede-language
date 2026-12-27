@@ -74,6 +74,12 @@ public enum LanguageFeature
 
     /// <summary>L014: a detail, or a context's primary value where a number or text is needed.</summary>
     ReadingData,
+
+    /// <summary>L013: an operator between values, or <c>-</c> before one that isn't a written number.</summary>
+    Arithmetic,
+
+    /// <summary>L013: parentheses around a value.</summary>
+    Grouping,
 }
 
 public static class LanguageFeatures
@@ -92,6 +98,8 @@ public static class LanguageFeatures
         LanguageFeature.Decimals => "A number with a decimal point",
         LanguageFeature.AsRecord => "Treating a value as a record",
         LanguageFeature.ReadingData => "Reading the data in a context",
+        LanguageFeature.Arithmetic => "Arithmetic",
+        LanguageFeature.Grouping => "Putting a value in parentheses",
         _ => feature.ToString(),
     };
 
