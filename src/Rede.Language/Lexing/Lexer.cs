@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
-using System.Globalization;
 using Rede.Language.Analysis;
 using Rede.Language.Diagnostics;
+using Rede.Language.Semantics;
 using Rede.Language.Text;
 
 namespace Rede.Language.Lexing;
@@ -312,12 +312,7 @@ internal sealed class Lexer
 
         var span = TextSpan.FromBounds(start, _position);
         var text = _source.ToString(span);
-        if (!decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value))
-        {
-            _diagnostics.Report(DiagnosticDescriptors.InvalidNumber, new SourceLocation(_source, span), text);
-        }
-
-        return new Token(TokenKind.Number, span, text, value);
+        return new Token(TokenKind.Number, span, text, RedeNumber.FromSource(text));
     }
 
     /// <summary>

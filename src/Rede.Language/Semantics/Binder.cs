@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Text;
+using Rede.Language.Analysis;
 using Rede.Language.Diagnostics;
 using Rede.Language.Ir;
 using Rede.Language.Lexing;
@@ -85,8 +86,8 @@ internal sealed class ProgramBinder(
 
                 DeclaredSymbol symbol = declaration switch
                 {
-                    DataTypeDeclarationSyntax data => new DataTypeSymbol(declaration.Name, document.Origin, data, document.Tree.Source),
-                    OperationDeclarationSyntax operation => new OperationSymbol(declaration.Name, document.Origin, operation, document.Tree.Source),
+                    DataTypeDeclarationSyntax data => new DataTypeSymbol(declaration.Name, document.Origin, data, document.Tree),
+                    OperationDeclarationSyntax operation => new OperationSymbol(declaration.Name, document.Origin, operation, document.Tree),
                     _ => throw new InvalidOperationException($"Unexpected declaration {declaration.GetType().Name}."),
                 };
 
@@ -94,6 +95,11 @@ internal sealed class ProgramBinder(
                 {
                     diagnostics.Report(DiagnosticDescriptors.DuplicateName, symbol.NameLocation, symbol.Name, "a built-in type");
                     continue;
+                }
+
+                if (symbol.LanguageVersion >= LanguageVersion.V0_2 && RedeType.ReservedNames.Contains(symbol.Name))
+                {
+                    diagnostics.Report(DiagnosticDescriptors.ReservedTypeName, symbol.NameLocation, symbol.Name);
                 }
 
                 if (_byName.TryGetValue(symbol.Name, out var existing))
@@ -128,13 +134,13 @@ internal sealed class ProgramBinder(
     /// (parameters must be contexts) and false for data types (whose data can't be contexts).
     /// </summary>
     private List<FoundType> FindTypes(
-        ImmutableArray<Token> description, SourceText source, TypeNameMatcher matcher, bool contextsOnly,
+        DeclaredSymbol symbol, TypeNameMatcher matcher, bool contextsOnly,
         List<IrSymbolId> dependsOn, List<DataTypeSymbol>? recordsUsed)
     {
         var types = new List<FoundType>();
-        foreach (var match in matcher.FindTypeNames(description))
+        foreach (var match in matcher.FindTypeNames(symbol.DeclarationSyntax.Description))
         {
-            var location = new SourceLocation(source, match.Span);
+            var location = new SourceLocation(symbol.Source, match.Span);
 
             // Every declared type named here is a dependency, even one named in error: if it changes
             // (e.g. a context into a record), this declaration's result changes too.
@@ -153,7 +159,7 @@ internal sealed class ProgramBinder(
                     types.Add(new FoundType(RedeType.Error, location));
                     break;
                 case DataTypeSymbol record when contextsOnly:
-                    diagnostics.Report(DiagnosticDescriptors.ContextRequired, location, record.Name, "a record");
+                    diagnostics.Report(DiagnosticDescriptors.ContextRequired, location, record.Name, "a record", "a context");
                     types.Add(new FoundType(RedeType.Error, location));
                     break;
                 case DataTypeSymbol record:
@@ -161,11 +167,15 @@ internal sealed class ProgramBinder(
                     types.Add(new FoundType(record.Type, location));
                     break;
                 case RedeType builtIn when contextsOnly:
-                    diagnostics.Report(DiagnosticDescriptors.ContextRequired, location, builtIn.Name, Describe(builtIn));
+                    diagnostics.Report(DiagnosticDescriptors.ContextRequired, location, builtIn.Name, Describe(builtIn), "a context");
                     types.Add(new FoundType(RedeType.Error, location));
                     break;
                 case RedeType builtIn:
                     types.Add(new FoundType(builtIn, location));
+                    break;
+                case string reserved when symbol.LanguageVersion >= LanguageVersion.V0_2: // G-NAME-2
+                    diagnostics.Report(DiagnosticDescriptors.ReservedTypeUsed, location, reserved);
+                    types.Add(new FoundType(RedeType.Error, location));
                     break;
             }
         }
@@ -180,7 +190,7 @@ internal sealed class ProgramBinder(
         var syntax = symbol.Syntax;
         var source = symbol.Source;
         var dependsOn = new List<IrSymbolId>();
-        var types = FindTypes(syntax.Description, source, matcher, contextsOnly: false, dependsOn, recordsUsed);
+        var types = FindTypes(symbol, matcher, contextsOnly: false, dependsOn, recordsUsed);
 
         var fields = ImmutableArray.CreateBuilder<IrField>();
         var names = syntax.DataNames;
@@ -189,7 +199,7 @@ internal sealed class ProgramBinder(
             // An unnamed single type is the declaration's primary value (an adaptation of that type).
             if (types.Count == 1)
             {
-                fields.Add(Field("itself", types[0].Type, isPrimary: true, standIn: null, types[0].Location, types[0].Location, source));
+                fields.Add(Field("itself", types[0].Type, isPrimary: true, standIn: null, types[0].Location, types[0].Location, symbol));
             }
             else if (types.Count > 1)
             {
@@ -230,7 +240,7 @@ internal sealed class ProgramBinder(
 
                 var type = i < types.Count ? types[i].Type : RedeType.Error;
                 SourceLocation? typeLocation = i < types.Count ? types[i].Location : null;
-                fields.Add(Field(dataName.Name.Text, type, dataName.IsItself, dataName.StandIn, nameLocation, typeLocation, source));
+                fields.Add(Field(dataName.Name.Text, type, dataName.IsItself, dataName.StandIn, nameLocation, typeLocation, symbol));
             }
         }
 
@@ -257,38 +267,60 @@ internal sealed class ProgramBinder(
         StandInSyntax? standIn,
         SourceLocation nameLocation,
         SourceLocation? typeLocation,
-        SourceText source)
+        DataTypeSymbol symbol)
     {
         IrLiteral? defaultValue = type.BuiltInDefault is { } builtIn ? new IrLiteral(type, builtIn, null) : null;
         var isExplicit = false;
 
         if (standIn is not null && !standIn.Value.IsMissing && !type.IsError)
         {
-            var location = new SourceLocation(source, standIn.Span);
+            var location = new SourceLocation(symbol.Source, standIn.Span);
             object? value = standIn.Value.Kind switch
             {
                 TokenKind.String when type == RedeType.String => (string)standIn.Value.Value!,
-                TokenKind.Number when type == RedeType.Num && standIn.Value.Value is decimal number && !standIn.Value.Text.Contains('.')
-                    => standIn.Minus is null ? number : -number,
+                TokenKind.Number when type == RedeType.Num => Number(standIn.Value, standIn.Minus is not null),
                 _ => null,
             };
 
-            if (value is not null)
+            if (value is RedeNumber && !RequireDecimals(standIn.Value, symbol.LanguageVersion, location))
+            {
+                // Reported. The type's own default takes its place.
+            }
+            else if (value is not null)
             {
                 defaultValue = new IrLiteral(type, value, location);
                 isExplicit = true;
             }
             else
             {
-                // A number is refused as a Num only for its decimal point, so say that.
-                var expected = type == RedeType.Num && standIn.Value.Kind == TokenKind.Number
-                    ? "a Num, and a Num can't have a decimal point yet"
-                    : Describe(type);
-                diagnostics.Report(DiagnosticDescriptors.InvalidStandIn, location, standIn.ValueText, name, expected);
+                diagnostics.Report(DiagnosticDescriptors.InvalidStandIn, location, standIn.ValueText, name, Describe(type));
             }
         }
 
         return new IrField(name, type, isPrimary, defaultValue, isExplicit, nameLocation, typeLocation);
+    }
+
+    private static RedeNumber Number(Token literal, bool isNegative)
+    {
+        var number = (RedeNumber)literal.Value!;
+        return isNegative ? number.Negate() : number;
+    }
+
+    /// <summary>G-LEX-3: a number can have a decimal point since 0.2.</summary>
+    private bool RequireDecimals(Token literal, LanguageVersion version, SourceLocation location) =>
+        !literal.Text.Contains('.') || RequireFeature(LanguageFeature.Decimals, version, location);
+
+    /// <summary>Whether <paramref name="version"/> has <paramref name="feature"/>. Reports RL9002 if it doesn't.</summary>
+    private bool RequireFeature(LanguageFeature feature, LanguageVersion version, SourceLocation location)
+    {
+        if (LanguageFeatures.IsAvailable(feature, version))
+        {
+            return true;
+        }
+
+        diagnostics.Report(
+            DiagnosticDescriptors.FeatureNotAvailable, location, LanguageFeatures.DisplayName(feature), LanguageFeatures.RequiredVersion(feature));
+        return false;
     }
 
     // ---- Pass 4: bind each operation ----
@@ -300,7 +332,7 @@ internal sealed class ProgramBinder(
         var dependsOn = new List<IrSymbolId>();
 
         // G-OP-2: the description's types are the parameters' types, in order; they must be contexts.
-        var types = FindTypes(syntax.Description, source, matcher, contextsOnly: true, dependsOn, recordsUsed: null);
+        var types = FindTypes(symbol, matcher, contextsOnly: true, dependsOn, recordsUsed: null);
         var names = syntax.Parameters?.Names ?? [];
         var hasCondition = syntax.Parameters is not null || !syntax.Qualifications.IsEmpty;
         if (names.Length != types.Count && hasCondition) // without a condition, the parser already reported it (RL1011)
@@ -347,7 +379,7 @@ internal sealed class ProgramBinder(
         }
 
         // The logic.
-        var scope = new LogicScope(source, symbol.Name, parameters.ToImmutable(), dependsOn);
+        var scope = new LogicScope(source, symbol.LanguageVersion, symbol.Name, parameters.ToImmutable(), dependsOn);
         var body = ImmutableArray.CreateBuilder<IrStatement>();
         foreach (var statement in syntax.Statements)
         {
@@ -369,9 +401,9 @@ internal sealed class ProgramBinder(
             new SourceLocation(source, syntax.Span));
     }
 
-    /// <summary>What an operation's logic is bound with: its source, its name, its input contexts, and what it depends on so far.</summary>
+    /// <summary>What an operation's logic is bound with: its source and language version, its name, its input contexts, and what it depends on so far.</summary>
     private sealed record LogicScope(
-        SourceText Source, string Operation, IReadOnlyList<IrParameter> Parameters, List<IrSymbolId> DependsOn);
+        SourceText Source, LanguageVersion LanguageVersion, string Operation, IReadOnlyList<IrParameter> Parameters, List<IrSymbolId> DependsOn);
 
     /// <summary>G-EVAL-1: only contexts can be evaluated, one or several together (G-VAL-3).</summary>
     private IrEvaluate BindEvaluate(EvaluateStatementSyntax evaluate, LogicScope scope)
@@ -394,7 +426,8 @@ internal sealed class ProgramBinder(
         var value = BindExpression(expression, scope);
         if (!value.Type.IsError && !IsContext(value.Type))
         {
-            diagnostics.Report(DiagnosticDescriptors.EvaluateRequiresContext, new SourceLocation(scope.Source, expression.Span), Describe(value.Type));
+            diagnostics.Report(DiagnosticDescriptors.EvaluateRequiresContext, new SourceLocation(scope.Source, expression.Span), Describe(value.Type),
+                value.Type.IsBuiltIn ? "; use 'as' to treat a value as a context" : "");
         }
 
         return value;
@@ -413,6 +446,12 @@ internal sealed class ProgramBinder(
             case StringLiteralSyntax literal:
                 return new IrLiteral(RedeType.String, literal.Value, location);
 
+            case NumberLiteralSyntax number:
+                return BindNumber(number, isNegative: false, location, scope);
+
+            case NegativeExpressionSyntax { Value: NumberLiteralSyntax number }:
+                return BindNumber(number, isNegative: true, location, scope);
+
             case InputExpressionSyntax input:
                 return BindInput(input, scope);
 
@@ -423,6 +462,11 @@ internal sealed class ProgramBinder(
                 return new IrErrorExpression(location);
         }
     }
+
+    private IrExpression BindNumber(NumberLiteralSyntax number, bool isNegative, SourceLocation location, LogicScope scope) =>
+        RequireFeature(LanguageFeature.NumberValues, scope.LanguageVersion, location)
+            ? new IrLiteral(RedeType.Num, Number(number.Literal, isNegative), location)
+            : new IrErrorExpression(location);
 
     /// <summary>G-VAL-4: only the operation's own parameters can be named, not a declaration or another operation's.</summary>
     private IrExpression BindInput(InputExpressionSyntax input, LogicScope scope)
@@ -438,7 +482,7 @@ internal sealed class ProgramBinder(
     }
 
     /// <summary>
-    /// G-VAL-2: <c>value as Context</c> needs a declared context with a primary value that the value suits.
+    /// G-VAL-2: <c>value as Type</c> needs a declared context or record with a primary value that the value suits.
     /// </summary>
     private IrExpression BindAs(AsExpressionSyntax expression, LogicScope scope)
     {
@@ -457,20 +501,25 @@ internal sealed class ProgramBinder(
             return new IrErrorExpression(location);
         }
 
-        if (symbol is not DataTypeSymbol { IsRecord: false } context)
+        if (symbol is not DataTypeSymbol target)
         {
-            diagnostics.Report(DiagnosticDescriptors.ContextRequired, targetLocation, targetName, symbol is DataTypeSymbol ? "a record" : "an operation");
+            diagnostics.Report(DiagnosticDescriptors.ContextRequired, targetLocation, targetName, "an operation", "a context or record");
             return new IrErrorExpression(location);
         }
 
-        if (!scope.DependsOn.Contains(context.Id))
+        if (target.IsRecord && !RequireFeature(LanguageFeature.AsRecord, scope.LanguageVersion, targetLocation))
         {
-            scope.DependsOn.Add(context.Id);
+            return new IrErrorExpression(location);
+        }
+
+        if (!scope.DependsOn.Contains(target.Id))
+        {
+            scope.DependsOn.Add(target.Id);
         }
 
         if (!value.Type.IsError)
         {
-            var primary = _boundTypes[context].Fields.FirstOrDefault(f => f.IsPrimary);
+            var primary = _boundTypes[target].Fields.FirstOrDefault(f => f.IsPrimary);
             if (primary is null)
             {
                 diagnostics.Report(DiagnosticDescriptors.NoPrimaryValue, targetLocation, targetName, Describe(value.Type));
@@ -481,7 +530,7 @@ internal sealed class ProgramBinder(
             }
         }
 
-        return new IrAs(value, context.Id, location);
+        return new IrAs(value, target.Id, location);
     }
 
     private static string Capitalize(string phrase) => char.ToUpperInvariant(phrase[0]) + phrase[1..];
@@ -635,6 +684,16 @@ internal sealed class TypeNameMatcher
         foreach (var symbol in symbols)
         {
             Add(symbol.Name, symbol);
+        }
+
+        // G-NAME-2: these aren't types, but a description that names one should say so. A declared name comes first: a
+        // capability written for 0.1 can still have one of these.
+        foreach (var reserved in RedeType.ReservedNames)
+        {
+            if (!_byFirstWord.TryGetValue(reserved, out var list) || !list.Exists(c => c.Words.Length == 1))
+            {
+                Add(reserved, reserved);
+            }
         }
 
         foreach (var candidates in _byFirstWord.Values)

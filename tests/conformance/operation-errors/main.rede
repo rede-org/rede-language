@@ -11,7 +11,7 @@ Evaluate A String :: operation when initialized?
 Misspelled Context :: operation when initialized?
     evaluate "Hello" as Console message.
 
-`RL2009: 'as' must name a context, not a record or an operation.`
+`RL9002 and RL2009: 'as' accepts a record since language 0.2, and never an operation.`
 Record Target :: operation when initialized?
     evaluate "Hello" as Point,
     evaluate "Hello" as Write Console Message.

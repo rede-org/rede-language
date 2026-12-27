@@ -4,8 +4,9 @@ main.rede(8,1): error RL2002: 'Pair' describes 2 type(s) (Num, Num) but names 1 
 main.rede(11,19): error RL2003: 'Some Num' is a context, and contexts can't be part of other contexts or records.
 main.rede(14,40): error RL2004: 'itself' can name only one data value.
 main.rede(15,34): error RL2005: 'x' is named more than once in 'Same'.
-main.rede(18,29): error RL2006: '1.5' can't stand in for 'value', which is a Num, and a Num can't have a decimal point yet.
-main.rede(21,1): error RL2007: Record 'Node' contains itself (Node → Node).
+main.rede(18,29): error RL2006: '"1.5"' can't stand in for 'value', which is a Num.
+main.rede(21,28): error RL9002: A number with a decimal point requires language version 0.2 or later.
+main.rede(24,1): error RL2007: Record 'Node' contains itself (Node → Node).
 program (language 0.1, partial)
   document main.rede ($app)
   context $app:Some Num "Num"
@@ -20,10 +21,12 @@ program (language 0.1, partial)
     field x : Num, default 0
   context $app:Ratio "Num"
     field value : Num, default 0
+  context $app:Half "Num"
+    field value : Num, default 0
   record $app:Holder "holds a Some Num"
     depends on $app:Some Num
     field value : ?error
   record $app:Node "a Node"
     depends on $app:Node
     field next : $app:Node, default from $app:Node
-8 error(s), 0 warning(s)
+9 error(s), 0 warning(s)

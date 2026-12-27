@@ -91,7 +91,7 @@ public enum TokenKind
 }
 
 /// <summary>
-/// A lexical token. <see cref="Value"/> holds a number's decoded value (decimal) or a string's decoded text.
+/// A lexical token. <see cref="Value"/> holds a number's value (<see cref="Semantics.RedeNumber"/>) or a string's decoded text.
 /// <see cref="IsMissing"/> marks a zero-width token the parser inserted during error recovery.
 /// </summary>
 /// <remarks>
