@@ -1,3 +1,4 @@
+using Rede.Language.Analysis;
 using Rede.Language.Diagnostics;
 using Rede.Language.Lexing;
 using Rede.Language.Text;
@@ -31,10 +32,10 @@ public class SourceTextTests
 
 public class LexerTests
 {
-    private static (List<Token> Tokens, DiagnosticBag Diagnostics) Lex(string text)
+    private static (List<Token> Tokens, DiagnosticBag Diagnostics) Lex(string text, LanguageVersion? version = null)
     {
         var diagnostics = new DiagnosticBag();
-        return ([.. Lexer.Lex(SourceText.From(text), diagnostics)], diagnostics);
+        return ([.. Lexer.Lex(SourceText.From(text), version ?? LanguageVersion.Latest, diagnostics)], diagnostics);
     }
 
     private static List<SyntaxTrivia> AllTrivia(IEnumerable<Token> tokens) =>
@@ -77,6 +78,16 @@ public class LexerTests
     [InlineData("_private2", TokenKind.Word)]
     public void Keywords_are_lowercase_and_case_sensitive(string text, TokenKind expected) =>
         Assert.Equal(expected, Lex(text).Tokens[0].Kind);
+
+    [Theory]
+    [InlineData("is", TokenKind.IsKeyword)]
+    [InlineData("to", TokenKind.ToKeyword)]
+    [InlineData("not", TokenKind.NotKeyword)]
+    public void Words_that_became_keywords_in_0_2_are_ordinary_in_0_1(string text, TokenKind expected)
+    {
+        Assert.Equal(TokenKind.Word, Lex(text, LanguageVersion.V0_1).Tokens[0].Kind);
+        Assert.Equal(expected, Lex(text, LanguageVersion.V0_2).Tokens[0].Kind);
+    }
 
     [Theory]
     [InlineData("[2.5].", "2.5", 2.5)]

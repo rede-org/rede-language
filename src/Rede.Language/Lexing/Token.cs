@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Text;
+using Rede.Language.Analysis;
 using Rede.Language.Text;
 
 namespace Rede.Language.Lexing;
@@ -43,6 +44,15 @@ public enum TokenKind
 
     /// <summary><c>as</c></summary>
     AsKeyword,
+
+    /// <summary><c>is</c>, a keyword since 0.2.</summary>
+    IsKeyword,
+
+    /// <summary><c>to</c>, a keyword since 0.2.</summary>
+    ToKeyword,
+
+    /// <summary><c>not</c>, a keyword since 0.2.</summary>
+    NotKeyword,
 
     /// <summary><c>?</c> ends an operation's qualifications and introduces its logic.</summary>
     Question,
@@ -173,8 +183,11 @@ public static class TokenFacts
         return true;
     }
 
-    /// <summary>Keywords are lowercase and case-sensitive: <c>Context</c> is an ordinary word.</summary>
-    public static TokenKind? GetKeywordKind(string text) => text switch
+    /// <summary>
+    /// The keyword <paramref name="text"/> is in <paramref name="languageVersion"/>, or null for an ordinary word.
+    /// Keywords are lowercase and case-sensitive: <c>Context</c> is an ordinary word.
+    /// </summary>
+    public static TokenKind? GetKeywordKind(string text, LanguageVersion languageVersion) => text switch
     {
         "context" => TokenKind.ContextKeyword,
         "record" => TokenKind.RecordKeyword,
@@ -184,6 +197,9 @@ public static class TokenFacts
         "initialized" => TokenKind.InitializedKeyword,
         "evaluate" => TokenKind.EvaluateKeyword,
         "as" => TokenKind.AsKeyword,
+        "is" when languageVersion >= LanguageVersion.V0_2 => TokenKind.IsKeyword,
+        "to" when languageVersion >= LanguageVersion.V0_2 => TokenKind.ToKeyword,
+        "not" when languageVersion >= LanguageVersion.V0_2 => TokenKind.NotKeyword,
         _ => null,
     };
 
@@ -206,6 +222,9 @@ public static class TokenFacts
         TokenKind.InitializedKeyword => "'initialized'",
         TokenKind.EvaluateKeyword => "'evaluate'",
         TokenKind.AsKeyword => "'as'",
+        TokenKind.IsKeyword => "'is'",
+        TokenKind.ToKeyword => "'to'",
+        TokenKind.NotKeyword => "'not'",
         TokenKind.Question => "'?'",
         TokenKind.LessThan => "'<'",
         TokenKind.GreaterThan => "'>'",
@@ -220,7 +239,14 @@ public static class TokenFacts
         _ => kind.ToString(),
     };
 
-    /// <summary>Describes a specific token as found in source, for "found X" messages.</summary>
-    public static string Describe(Token token) =>
-        token.Kind == TokenKind.EndOfFile ? "end of file" : $"'{token.Text}'";
+    /// <summary>
+    /// Describes a specific token as found in source, for "found X" messages. A keyword that was once an ordinary word
+    /// is called one, since a name that contains it is the likely mistake.
+    /// </summary>
+    public static string Describe(Token token) => token.Kind switch
+    {
+        TokenKind.EndOfFile => "end of file",
+        TokenKind.IsKeyword or TokenKind.ToKeyword or TokenKind.NotKeyword => $"the keyword '{token.Text}'",
+        _ => $"'{token.Text}'",
+    };
 }

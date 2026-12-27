@@ -328,7 +328,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 
 ## Added in 0.2
 
-Specified, and not built yet. Each becomes an entry of its own when it is.
+Specified, and not built yet. Each becomes an entry of its own when it is. `is`, `to` and `not` are already keywords in 0.2, so that no name can use them.
 
 | Spelling | Kind | Meaning | Used in |
 |---|---|---|---|

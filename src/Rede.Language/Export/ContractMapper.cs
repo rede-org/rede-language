@@ -22,7 +22,10 @@ public static class ContractMapper
         Documents = [.. parameters.Documents.Select(ToSourceText)],
         Capabilities =
         [
-            .. parameters.Capabilities.Select(c => new CapabilityPackage(c.Id, c.Version, [.. c.Documents.Select(ToSourceText)])),
+            .. parameters.Capabilities.Select(c => new CapabilityPackage(c.Id, c.Version, [.. c.Documents.Select(ToSourceText)])
+            {
+                LanguageVersion = c.LanguageVersion,
+            }),
         ],
         Options = new AnalysisOptions { LanguageVersion = parameters.LanguageVersion },
     };

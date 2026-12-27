@@ -121,6 +121,56 @@ public class AnalyzerTests
 
         Assert.Equal(["RL9001"], Codes(result));
     }
+
+    private const string OldNames = """
+        Reply to Visitor :: a String : context.
+        Say Reply :: says a Reply to Visitor : operation <is it>? evaluate is it.
+        Welcome :: operation when initialized? evaluate "Welcome!" as Reply to Visitor.
+        """;
+
+    private static AnalysisResult AnalyzeWithCapability(string? programVersion, string? capabilityVersion, string capability = OldNames) =>
+        RedeAnalyzer.Analyze(new AnalysisInput
+        {
+            Documents = [SourceText.From("Log Reply :: logs a Reply to Visitor : operation <reply>.", "main.rede")],
+            Capabilities = [Package("acme.desk", ("desk.rede", capability)) with { LanguageVersion = capabilityVersion }],
+            Options = new AnalysisOptions { LanguageVersion = programVersion },
+        });
+
+    [Theory]
+    [InlineData("0.2", "0.1", true)]
+    [InlineData("0.1", null, true)]
+    [InlineData("0.1", "0.2", false)]
+    [InlineData("0.2", null, false)]
+    [InlineData(null, null, false)]
+    public void A_capability_is_read_as_the_version_it_was_written_for(string? program, string? capability, bool valid)
+    {
+        var result = AnalyzeWithCapability(program, capability);
+
+        Assert.Equal(valid, result.Program.IsComplete);
+        Assert.Equal(program ?? LanguageVersion.Latest.ToString(), result.Program.LanguageVersion.ToString());
+    }
+
+    [Theory]
+    [InlineData("9.9")]
+    [InlineData("soon")]
+    public void A_capability_that_needs_a_version_the_tool_lacks_is_named(string version)
+    {
+        var diagnostic = Assert.Single(AnalyzeWithCapability("0.1", version, "Reply :: a String : context.").Diagnostics, d => d.Code == "RL3004");
+
+        Assert.Contains("'acme.desk'", diagnostic.Message);
+        Assert.Contains($"'{version}'", diagnostic.Message);
+        Assert.Contains("0.1, 0.2", diagnostic.Message);
+    }
+
+    [Fact]
+    public void A_new_keyword_in_a_name_is_called_a_keyword()
+    {
+        var result = RedeAnalyzer.Analyze(new AnalysisInput { Documents = [SourceText.From("Reply to Visitor :: a String : context.")] });
+
+        var diagnostic = Assert.Single(result.Diagnostics);
+        Assert.Equal("RL1001", diagnostic.Code);
+        Assert.EndsWith("found the keyword 'to'.", diagnostic.Message);
+    }
 }
 
 /// <summary>G-NAME-1 and G-DATA-1 through G-DATA-4: binding context and record declarations.</summary>
@@ -355,7 +405,7 @@ public class IrContractTests
 
         Assert.Equal(
             """
-            program (language 0.1, complete)
+            program (language 0.2, complete)
               capability rede.console@1.0.0
               document console/console.rede (rede.console)
               document main.rede ($app)

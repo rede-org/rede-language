@@ -80,16 +80,17 @@ public static class RedeAnalyzer
                 continue;
             }
 
+            var packageVersion = ResolvePackageLanguageVersion(package, languageVersion, diagnostics);
             capabilities.Add(package);
             foreach (var source in package.Documents)
             {
-                bindingDocuments.Add(new BindingDocument(SyntaxTree.Parse(source), IrOrigin.Capability(package.Id)));
+                bindingDocuments.Add(new BindingDocument(SyntaxTree.Parse(source, packageVersion), IrOrigin.Capability(package.Id)));
             }
         }
 
         foreach (var source in input.Documents)
         {
-            bindingDocuments.Add(new BindingDocument(SyntaxTree.Parse(source), IrOrigin.Application));
+            bindingDocuments.Add(new BindingDocument(SyntaxTree.Parse(source, languageVersion), IrOrigin.Application));
         }
 
         var documents = bindingDocuments.ToImmutable();
@@ -98,7 +99,7 @@ public static class RedeAnalyzer
             diagnostics.AddRange(document.Tree.Diagnostics);
         }
 
-        var declarations = new ProgramBinder(documents, languageVersion, diagnostics).Bind();
+        var declarations = new ProgramBinder(documents, diagnostics).Bind();
 
         var program = new IrProgram(
             languageVersion,
@@ -131,6 +132,29 @@ public static class RedeAnalyzer
                 .OrderBy(d => d.Location is null ? -1 : documentIndex.GetValueOrDefault(d.Location.Source, int.MaxValue))
                 .ThenBy(d => d.Location?.Span.Start ?? -1),
         ];
+    }
+
+    /// <summary>A capability is read as the version it was written for, so a program can move to a newer version before it does.</summary>
+    private static LanguageVersion ResolvePackageLanguageVersion(
+        CapabilityPackage package, LanguageVersion programVersion, DiagnosticBag diagnostics)
+    {
+        if (package.LanguageVersion is null)
+        {
+            return programVersion;
+        }
+
+        if (LanguageVersion.TryParse(package.LanguageVersion, out var version) && version.IsSupported)
+        {
+            return version;
+        }
+
+        diagnostics.Report(
+            DiagnosticDescriptors.UnsupportedCapabilityLanguageVersion,
+            null,
+            package.Id,
+            package.LanguageVersion,
+            string.Join(", ", LanguageVersion.Supported));
+        return LanguageVersion.Latest;
     }
 
     private static LanguageVersion ResolveLanguageVersion(string? requested, DiagnosticBag diagnostics)

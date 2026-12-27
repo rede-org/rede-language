@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "languageVersion": "0.2",
+  "sources": ["main.rede"],
+  "capabilities": [
+    { "id": "acme.front-desk", "version": "0.1.0", "path": "../_capabilities/front-desk" }
+  ]
+}

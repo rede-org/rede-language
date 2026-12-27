@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using Rede.Language.Analysis;
 using Rede.Language.Diagnostics;
 using Rede.Language.Text;
 
@@ -32,20 +33,23 @@ internal sealed class Lexer
     private const char ByteOrderMark = '\uFEFF';
 
     private readonly SourceText _source;
+    private readonly LanguageVersion _languageVersion;
     private readonly DiagnosticBag _diagnostics;
     private int _position;
     private bool _inDescription;
     private bool _atDescriptionStart;
 
-    private Lexer(SourceText source, DiagnosticBag diagnostics)
+    private Lexer(SourceText source, LanguageVersion languageVersion, DiagnosticBag diagnostics)
     {
         _source = source;
+        _languageVersion = languageVersion;
         _diagnostics = diagnostics;
     }
 
-    public static ImmutableArray<Token> Lex(SourceText source, DiagnosticBag diagnostics)
+    /// <summary>Lexes a document written in <paramref name="languageVersion"/>, which decides what is a keyword (G-LEX-2).</summary>
+    public static ImmutableArray<Token> Lex(SourceText source, LanguageVersion languageVersion, DiagnosticBag diagnostics)
     {
-        var lexer = new Lexer(source, diagnostics);
+        var lexer = new Lexer(source, languageVersion, diagnostics);
         var tokens = ImmutableArray.CreateBuilder<Token>();
         Token token;
         do
@@ -157,7 +161,7 @@ internal sealed class Lexer
                     end++;
                 }
 
-                if (TokenFacts.GetKeywordKind(_source.ToString(TextSpan.FromBounds(_position, end))) is { } keyword
+                if (TokenFacts.GetKeywordKind(_source.ToString(TextSpan.FromBounds(_position, end)), _languageVersion) is { } keyword
                     && TokenFacts.IsDeclarationKindKeyword(keyword))
                 {
                     _inDescription = false;
@@ -378,7 +382,8 @@ internal sealed class Lexer
         return new Token(TokenKind.String, span, _source.ToString(span), value.ToString());
     }
 
-    /// <summary>G-LEX-2: a word is a letter or '_' followed by letters, digits or '_'. Keywords are reserved words.</summary>
+    /// <summary>G-LEX-2: a word is a letter or '_' followed by letters, digits or '_'. Keywords are reserved words, and the
+    /// language version decides which there are.</summary>
     private Token LexWordOrKeyword()
     {
         var start = _position;
@@ -389,6 +394,6 @@ internal sealed class Lexer
 
         var span = TextSpan.FromBounds(start, _position);
         var text = _source.ToString(span);
-        return new Token(TokenFacts.GetKeywordKind(text) ?? TokenKind.Word, span, text);
+        return new Token(TokenFacts.GetKeywordKind(text, _languageVersion) ?? TokenKind.Word, span, text);
     }
 }

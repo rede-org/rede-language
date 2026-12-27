@@ -1,0 +1,8 @@
+Visitor :: a String with a visitor's name : context.
+
+Reply to Visitor :: a String : context.
+
+Welcome :: replies to a Visitor : operation <visitor>?
+    evaluate "Welcome!" as Reply to Visitor.
+
+Say Reply :: says a Reply to Visitor out loud : operation <reply>.

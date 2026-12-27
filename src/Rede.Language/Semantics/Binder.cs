@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using System.Text;
-using Rede.Language.Analysis;
 using Rede.Language.Diagnostics;
 using Rede.Language.Ir;
 using Rede.Language.Lexing;
@@ -37,14 +36,11 @@ internal sealed record BoundDeclarations(
 /// </remarks>
 internal sealed class ProgramBinder(
     ImmutableArray<BindingDocument> documents,
-    LanguageVersion languageVersion,
     DiagnosticBag diagnostics)
 {
     private readonly Dictionary<string, DeclaredSymbol> _byName = new(StringComparer.Ordinal);
     private readonly Dictionary<DataTypeSymbol, IrDataType> _boundTypes = [];
     private readonly Dictionary<string, DataTypeSymbol> _typesById = new(StringComparer.Ordinal);
-
-    public LanguageVersion LanguageVersion { get; } = languageVersion;
 
     public BoundDeclarations Bind()
     {
@@ -616,19 +612,6 @@ internal sealed class ProgramBinder(
         }
 
         return null;
-    }
-
-    /// <summary>Reports RL9002 if <paramref name="feature"/> is newer than the analyzed language version.</summary>
-    internal void RequireFeature(LanguageFeature feature, SourceLocation location)
-    {
-        if (!LanguageFeatures.IsAvailable(feature, LanguageVersion))
-        {
-            diagnostics.Report(
-                DiagnosticDescriptors.FeatureNotAvailable,
-                location,
-                LanguageFeatures.DisplayName(feature),
-                LanguageFeatures.RequiredVersion(feature));
-        }
     }
 }
 

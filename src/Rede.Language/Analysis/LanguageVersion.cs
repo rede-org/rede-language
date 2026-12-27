@@ -11,8 +11,10 @@ public readonly record struct LanguageVersion(int Major, int Minor) : IComparabl
 {
     public static LanguageVersion V0_1 { get; } = new(0, 1);
 
+    public static LanguageVersion V0_2 { get; } = new(0, 2);
+
     /// <summary>Every language version this build can analyze, oldest first. Add new versions here.</summary>
-    public static ImmutableArray<LanguageVersion> Supported { get; } = [V0_1];
+    public static ImmutableArray<LanguageVersion> Supported { get; } = [V0_1, V0_2];
 
     public static LanguageVersion Latest => Supported[^1];
 

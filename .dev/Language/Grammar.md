@@ -92,17 +92,16 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   word-start   = ? a letter ? | "_" ;
   word-part    = ? a letter or digit ? | "_" ;
   ```
-- **Meaning:** Words are the building blocks of names and data names. A word that spells a [keyword](Glossary.md#keywords) is that keyword instead. Keywords are lowercase and case-sensitive, so `Context` is an ordinary word.
+- **Meaning:** Words are the building blocks of names and data names. A word that spells a [keyword](Glossary.md#keywords) is that keyword instead. Keywords are lowercase and case-sensitive, so `Context` is an ordinary word. `is`, `to` and `not` are keywords since 0.2. A program or capability written for 0.1 can still use them in names.
 - **Semantics:** none
-- **Constraints:** none beyond the syntax. Any other character outside a description or comment is an error (**RL0001**).
+- **Constraints:** none beyond the syntax. A declared name that contains a keyword is an error at that keyword (**RL1001**). Any other character outside a description or comment is an error (**RL0001**).
 - **Valid examples:** `Position`, `x`, `_count2`, `Größe`
 - **Invalid examples:** `#tag` (`#` is not a Rede character: RL0001)
 - **Produces:** `TokenKind.Word`, or a keyword token
-- **In 0.2:** `is`, `to` and `not` become keywords. A program or capability written for 0.1 can still use them in names.
 - **Feature:** [L006](../Features/FeatureMap.html#L006)
 - **Since:** 0.1
 - **Status:** Implemented
-- **Conformance:** `context-declarations`
+- **Conformance:** `context-declarations`, `capability-language-version`
 
 ### G-LEX-3
 

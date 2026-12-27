@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L012: A capability's language version (in design)</title>
+<title>L012: A capability's language version</title>
 <link rel="stylesheet" href="features.css">
 </head>
 <body>
 <main>
 <header>
   <h1>L012 · A capability's language version</h1>
-  <p>Stage: <b>in design</b>, for language 0.2. The design is settled, and nothing here is built yet.</p>
+  <p>Stage: <b>implemented</b>, since language 0.2 and IR version 1.</p>
   <p class="small">Builds on <a href="FeatureMap.html#L004">L004</a> and <a href="FeatureMap.html#T006">T006</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
@@ -25,26 +25,44 @@
     <li><b>What changes in 0.2:</b> <code>is</code>, <code>to</code> and <code>not</code> become keywords, so they can't be words of a name. In 0.1 they can.</li>
     <li><b>A 0.1 capability keeps working</b> in a 0.2 program, even with such a name.</li>
     <li><b>A 0.1 program keeps working too.</b> It gets an error if it uses something from 0.2, and the message names the version it needs (<code>RL9002</code>).</li>
-    <li><b>A capability that needs a newer version than the tool has</b> is an error that names the capability and the version.</li>
+    <li><b>A capability that needs a newer version than the tool has</b> is an error that names the capability and the version (<code>RL3004</code>).</li>
     <li><b>A capability that doesn't say</b> is checked by the program's version.</li>
   </ul>
 </section>
 
 <section id="rules">
   <h2>Language rules</h2>
-  <p>This is a tool matter, so it adds no rules. The new keywords belong to the features that use them.</p>
+  <p>This is a tool matter, so it adds no rules. <a href="../Language/Grammar.md#g-lex-2">G-LEX-2</a> says which words are keywords in each version.</p>
 </section>
 
 <section id="how-it-works">
   <h2>How it works</h2>
-  <p>A capability's file already states a <code>languageVersion</code>, which is read and then ignored. It has to reach the lexer, since that is where keywords are recognized. The server needs a field for it as well, because clients send capabilities there. Until a client fills it in, the program's version is used.</p>
+  <ul>
+    <li><b>Where the version comes from.</b> The command line reads <code>languageVersion</code> from the capability's file. A client of the server sends it with the capability. Until a client does, the program's version is used.</li>
+    <li><b>Each document is read as its version.</b> The lexer needs it, since that is where a word becomes a keyword. The syntax tree remembers it for the later stages.</li>
+    <li><b>Descriptions aren't affected.</b> They have no keywords in them, so a 0.2 program can still mention a name such as <code>Reply to Visitor</code> there, and require that context.</li>
+    <li><b>An error about a name with a new keyword</b> calls the word a keyword, because the program may have been valid in 0.1.</li>
+  </ul>
 </section>
 
 <section id="record">
   <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/</code></th></tr>
+    <tr><td>Versions, and what each has</td><td><code>Rede.Language/Analysis/LanguageVersion.cs</code></td></tr>
+    <tr><td>Choosing a capability's version</td><td><code>ResolvePackageLanguageVersion</code> in <code>Rede.Language/Analysis/RedeAnalyzer.cs</code></td></tr>
+    <tr><td>Keywords by version</td><td><code>GetKeywordKind</code> in <code>Rede.Language/Lexing/Token.cs</code></td></tr>
+    <tr><td>The server's field</td><td><code>CapabilityPackageDto</code> in <code>Rede.Language.Contracts/Protocol/ProtocolDtos.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance case:</b> <code>capability-language-version</code>.</li>
+    <li><b>Unit tests:</b> <code>A_capability_is_read_as_the_version_it_was_written_for</code> and <code>A_client_can_give_a_capability_its_language_version</code>.</li>
+  </ul>
   <h3>Known limits</h3>
   <ul>
-    <li><b>A 0.2 program can't write a name that contains a new keyword.</b> If a 0.1 capability declares <code>Reply to Visitor</code>, a 0.2 program can include the capability, but can't name that context in its logic. No capability does this today.</li>
+    <li><b>A 0.2 program can't write a name that contains a new keyword.</b> If a 0.1 capability declares <code>Reply to Visitor</code>, a 0.2 program can include the capability, but can't name that context after <code>as</code>. No capability does this today.</li>
   </ul>
   <h3>Decisions</h3>
   <ul>

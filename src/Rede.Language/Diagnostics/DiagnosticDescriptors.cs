@@ -50,6 +50,7 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor DuplicateCapability = Error("RL3001", "Capability '{0}' is included more than once.");
     public static readonly DiagnosticDescriptor InvalidCapabilityIdentity = Error("RL3002", "A capability must have a non-empty id and version (got '{0}@{1}').");
     public static readonly DiagnosticDescriptor ReservedCapabilityId = Error("RL3003", "Capability id '{0}' begins with '$', which is reserved for Rede's own origins, such as '$app' for the application.");
+    public static readonly DiagnosticDescriptor UnsupportedCapabilityLanguageVersion = Error("RL3004", "Capability '{0}' is written in language version '{1}', which this version of the tool doesn't support. Supported versions: {2}.");
 
     // ---- RL9xxx: options ----
     public static readonly DiagnosticDescriptor UnsupportedLanguageVersion = Error("RL9001", "Language version '{0}' is not supported. Supported versions: {1}.");

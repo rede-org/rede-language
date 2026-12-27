@@ -1,0 +1,9 @@
+{
+  // Written for language 0.1, where "to" was an ordinary word of a name.
+  "schemaVersion": 1,
+  "id": "acme.front-desk",
+  "version": "0.1.0",
+  "languageVersion": "0.1",
+  "description": "Used by the capability-language-version case.",
+  "sources": ["front-desk.rede"]
+}
