@@ -114,6 +114,7 @@ public class ValueBindingTests
     [InlineData("evaluate -score")]
     [InlineData("evaluate (score)")]
     [InlineData("evaluate score to Text")]
+    [InlineData("evaluate \"\\(massage)\" as Text")]
     [InlineData("evaluate 7 to Text")]
     [InlineData("evaluate \"7\" to Score")]
     [InlineData("evaluate visitor(visits) to Text")]
@@ -139,10 +140,11 @@ public class ValueBindingTests
     [InlineData("", "score", " + score")]
     [InlineData("", "score", " * 2")]
     [InlineData("", "score", " as Score")]
-    public void No_value_can_use_up_the_stack(string before, string value, string after)
+    [InlineData("\"\\(", "score", ")\"", " as Text")]
+    public void No_value_can_use_up_the_stack(string before, string value, string after, string end = "")
     {
         string Repeat(int count) =>
-            $"evaluate {string.Concat(Enumerable.Repeat(before, count))}{value}{string.Concat(Enumerable.Repeat(after, count))}";
+            $"evaluate {string.Concat(Enumerable.Repeat(before, count))}{value}{string.Concat(Enumerable.Repeat(after, count))}{end}";
 
         AssertReports(Repeat(40));
         AssertReports(Repeat(20_000), "RL1012");
@@ -237,6 +239,78 @@ public class ValueBindingTests
         var json = JsonSerializer.Serialize(ContractMapper.ToDto(Analyze("evaluate 7 to Text").Program), RedeJson.Compact.IrProgramDto);
 
         Assert.Contains("\"kind\":\"as\",\"value\":{\"kind\":\"convert\",\"value\":{\"kind\":\"literal\"", json);
+    }
+
+    // ---- L017: text with values ----
+
+    [Theory]
+    [InlineData(@"""Total: \(score)!""", "text (literal String \"Total: \", convert : String (read itself : Num (input score : Score)), literal String \"!\")")]
+    [InlineData(@"""\(text)""", "text (read itself : String (input text : Text))")]
+    [InlineData(@"""\(visitor(first name)), \(visitor(visits) + 1)""",
+        "text (read first name : String (input visitor : Visitor), literal String \", \", convert : String (operator add : Num (read visits : Num (input visitor : Visitor), literal Num 1)))")]
+    [InlineData(@"""a\(""b\(1)"")""", "text (literal String \"a\", text (literal String \"b\", convert : String (literal Num 1)))")]
+    [InlineData(@"(""a"" + ""b"")", "operator join : String (literal String \"a\", literal String \"b\")")]
+    [InlineData(@"(""a"" + text + ""\(1)"")",
+        "operator join : String (operator join : String (literal String \"a\", read itself : String (input text : Text)), text (convert : String (literal Num 1)))")]
+    public void Makes_text(string value, string expected) => AssertBinds($"evaluate {value} as Text", $"evaluate (as Text ({expected}))");
+
+    [Fact]
+    public void Joining_to_a_context_gives_one_of_its_type() =>
+        AssertBinds("evaluate label + score to String",
+            "evaluate (operator join : Label (input label : Label, convert : String (read itself : Num (input score : Score))))");
+
+    [Theory]
+    [InlineData(@"""\()""", "RL1009")]
+    [InlineData(@"""\(1 2)""", "RL1001")]
+    [InlineData(@"""\(score""", "RL1001")]
+    [InlineData(@"""\(1 ""a"" 2) \(3 4)""", "RL1001", "RL1001")]
+    [InlineData(@"""\(massage)""", "RL2014")]
+    [InlineData(@"""\(segment(middle))""", "RL2017")]
+    [InlineData(@"(""a"" - ""b"")", "RL2018", "RL2018")]
+    [InlineData(@"(""a"" + massage)", "RL2014")]
+    public void Reports_mistakes_in_text(string value, params string[] codes) => AssertReports($"evaluate {value} as Text", codes);
+
+    [Theory]
+    [InlineData(@"evaluate ""\(score")]
+    [InlineData(@"evaluate ""\(")]
+    [InlineData(@"evaluate ""\(1 2 ")]
+    [InlineData(@"evaluate ""\(score) as Text")]
+    [InlineData(@"evaluate ""\(""\(score as Text")]
+    public void A_string_with_values_that_is_not_closed_is_one_mistake(string logic) => AssertReports(logic, "RL0002");
+
+    [Fact]
+    public void Explains_mistakes_in_text()
+    {
+        AssertMessage(@"evaluate ""\(visitor)"" as Text", "RL2010",
+            "'Visitor' has no primary value, so it can't be put in a string; name one of its data instead, such as 'visitor(first name)'.");
+        AssertMessage(@"evaluate ""\(nested)"" as Text", "RL2018",
+            "Only text and numbers can be put in a string, but this is the context 'Nested', whose primary value is the record 'Points'.");
+        AssertMessage(@"evaluate (""Total: "" + 5) as Text", "RL2018",
+            "'+' joins text with text, but its right side is a Num; use 'to String' to convert it.");
+        AssertMessage("evaluate score + text", "RL2018",
+            "'+' joins text with text, but its left side is the context 'Score', whose primary value is a Num; use 'to String' to convert it.");
+        AssertMessage("evaluate visitor + text", "RL2010",
+            "'Visitor' has no primary value, so '+' can't be used with it; name one of its data instead, such as 'visitor(first name)'.");
+    }
+
+    [Theory]
+    [InlineData(@"A :: a String : context text[""Hi \(name)""].")]
+    [InlineData(@"A :: a String : context text[""\(].")]
+    public void A_stand_in_cannot_have_values_in_it(string source)
+    {
+        var codes = RedeAnalyzer.Analyze(new AnalysisInput { Documents = [SourceText.From(source)] }).Diagnostics.Select(d => d.Code);
+
+        Assert.Equal("RL1013", codes.Last());
+        Assert.True(codes.Count() == 1 || codes.First() == "RL0002");
+    }
+
+    [Fact]
+    public void Serializes_text()
+    {
+        var json = JsonSerializer.Serialize(
+            ContractMapper.ToDto(Analyze(@"evaluate ""a\(1)"" as Text").Program), RedeJson.Compact.IrProgramDto);
+
+        Assert.Contains("\"kind\":\"text\",\"parts\":[{\"kind\":\"literal\"", json);
     }
 
     [Fact]

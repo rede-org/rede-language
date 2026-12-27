@@ -449,6 +449,9 @@ internal sealed class ProgramBinder(
             case StringLiteralSyntax literal:
                 return new IrLiteral(RedeType.String, literal.Value, location);
 
+            case TextExpressionSyntax text:
+                return BindText(text, location, scope);
+
             case NumberLiteralSyntax number:
                 return BindNumber(number, isNegative: false, location, scope);
 
@@ -488,6 +491,52 @@ internal sealed class ProgramBinder(
             ? new IrLiteral(RedeType.Num, Number(number.Literal, isNegative), location)
             : new IrErrorExpression(location);
 
+    /// <summary>
+    /// G-LEX-5: a string with values in it. Each part of the result is text: numbers are converted, and contexts and records
+    /// are read (S-TEXT-1).
+    /// </summary>
+    private IrExpression BindText(TextExpressionSyntax text, SourceLocation location, LogicScope scope)
+    {
+        if (!text.IsTerminated || !RequireFeature(LanguageFeature.TextWithValues, scope.LanguageVersion, location))
+        {
+            return new IrErrorExpression(location);
+        }
+
+        var parts = ImmutableArray.CreateBuilder<IrExpression>();
+        for (var i = 0; i < text.Pieces.Length; i++)
+        {
+            var piece = text.Pieces[i];
+            if (piece.Value is string { Length: > 0 } characters)
+            {
+                parts.Add(new IrLiteral(RedeType.String, characters, new SourceLocation(scope.Source, piece.Span)));
+            }
+
+            if (i < text.Values.Length)
+            {
+                parts.Add(BindTextValue(text.Values[i], scope));
+            }
+        }
+
+        return parts.Any(p => p.Type.IsError) ? new IrErrorExpression(location) : new IrText(parts.ToImmutable(), location);
+    }
+
+    private IrExpression BindTextValue(ExpressionSyntax syntax, LogicScope scope)
+    {
+        var value = BindExpression(syntax, scope);
+        if (value.Type.IsError || IsText(value.Type))
+        {
+            return ReadPrimary(value, RedeType.String);
+        }
+
+        if (IsNumber(value.Type))
+        {
+            return new IrConvert(ReadPrimary(value, RedeType.Num), RedeType.String, value.Location);
+        }
+
+        ReportOperand(value.Type, null, syntax, "it can't be put in a string", "Only text and numbers can be put in a string", "this", scope);
+        return new IrErrorExpression(value.Location);
+    }
+
     /// <summary>G-VAL-7: <c>-value</c> has the type of the value (S-NUM-3).</summary>
     private IrExpression BindNegative(NegativeExpressionSyntax negative, SourceLocation location, LogicScope scope)
     {
@@ -497,14 +546,18 @@ internal sealed class ProgramBinder(
         }
 
         var value = BindExpression(negative.Value, scope);
-        return IsNumeric(value, negative.Value, "-", "the value after it", scope)
-            ? new IrNegative(value, location)
-            : new IrErrorExpression(location);
+        if (IsNumber(value.Type))
+        {
+            return new IrNegative(value, location);
+        }
+
+        ReportOperand(value.Type, RedeType.Num, negative.Value, "'-' can't be used with it", "'-' works with numbers", "the value after it", scope);
+        return new IrErrorExpression(location);
     }
 
     /// <summary>
-    /// G-VAL-7: both sides must be numbers, or contexts or records whose primary value is one. The result has the type of
-    /// the left side (S-NUM-3), so only the right side is read.
+    /// G-VAL-7: both sides must be numbers, or for <c>+</c> both text, where a context or record stands for its primary
+    /// value. The result has the type of the left side (S-NUM-3), so only the right side is read.
     /// </summary>
     private IrExpression BindBinary(BinaryExpressionSyntax binary, SourceLocation location, LogicScope scope)
     {
@@ -516,8 +569,22 @@ internal sealed class ProgramBinder(
         var left = BindExpression(binary.Left, scope);
         var right = BindExpression(binary.Right, scope);
         var written = binary.Operator.Text;
-        var isValid = IsNumeric(left, binary.Left, written, "its left side", scope);
-        isValid &= IsNumeric(right, binary.Right, written, "its right side", scope);
+        var isPlus = binary.Operator.Kind == TokenKind.Plus;
+        if (isPlus && IsText(left.Type) && IsText(right.Type))
+        {
+            return new IrOperator(IrOperatorKind.Join, left, ReadPrimary(right, RedeType.String), location);
+        }
+
+        if (isPlus && (IsText(left.Type) && IsNumber(right.Type) || IsNumber(left.Type) && IsText(right.Type)))
+        {
+            var (side, syntax, type) = IsNumber(left.Type) ? ("left", binary.Left, left.Type) : ("right", binary.Right, right.Type);
+            diagnostics.Report(DiagnosticDescriptors.OperandMismatch, new SourceLocation(scope.Source, syntax.Span),
+                "'+' joins text with text", $"its {side} side", $"{DescribeWithPrimary(type)}; use 'to String' to convert it");
+            return new IrErrorExpression(location);
+        }
+
+        var isValid = CheckSide(left.Type, right.Type, binary.Left, "left");
+        isValid &= CheckSide(right.Type, left.Type, binary.Right, "right");
         if (!isValid)
         {
             return new IrErrorExpression(location);
@@ -537,41 +604,60 @@ internal sealed class ProgramBinder(
         }
 
         return new IrOperator(kind, left, ReadPrimary(right, RedeType.Num), location);
+
+        bool CheckSide(RedeType type, RedeType other, ExpressionSyntax syntax, string side)
+        {
+            if (IsNumber(type))
+            {
+                return true;
+            }
+
+            // Text next to '+' is fine by itself, so only the other side is a mistake.
+            if (!type.IsError && !(isPlus && IsText(type)))
+            {
+                ReportOperand(type, isPlus && IsText(other) ? RedeType.String : RedeType.Num, syntax, $"'{written}' can't be used with it",
+                    isPlus ? "'+' works with numbers and text" : $"'{written}' works with numbers", $"its {side} side", scope);
+            }
+
+            return false;
+        }
     }
 
-    /// <summary>Whether <paramref name="value"/> is a number or stands for one (S-DATA-1), reporting it if not.</summary>
-    private bool IsNumeric(IrExpression value, ExpressionSyntax syntax, string written, string side, LogicScope scope)
+    /// <summary>Whether a value of this type is a number, or stands for one (S-DATA-1).</summary>
+    private bool IsNumber(RedeType type) => type == RedeType.Num || PrimaryOf(type)?.Type == RedeType.Num;
+
+    /// <summary>Whether a value of this type is text, or stands for it (S-DATA-1).</summary>
+    private bool IsText(RedeType type) => type == RedeType.String || PrimaryOf(type)?.Type == RedeType.String;
+
+    /// <summary>
+    /// Reports a value that is neither a number nor text where one is needed. <paramref name="consequence"/> says what can't
+    /// be done with a type that has no primary value, and <paramref name="requirement"/> what is needed. The message suggests data of type
+    /// <paramref name="wanted"/>, or either if null.
+    /// </summary>
+    private void ReportOperand(
+        RedeType type, RedeType? wanted, ExpressionSyntax syntax, string consequence, string requirement, string place, LogicScope scope)
     {
-        if (value.Type.IsError)
+        var primary = PrimaryOf(type);
+        if (type.IsError || primary?.Type.IsError == true)
         {
-            return false;
+            return;
         }
 
-        if (HoldsNumber(value.Type))
-        {
-            return true;
-        }
-
-        var primary = PrimaryOf(value.Type);
         var location = new SourceLocation(scope.Source, syntax.Span);
-        if (primary?.Type.IsError == true)
+        if (!type.IsBuiltIn && primary is null)
         {
-            return false;
-        }
-
-        if (!value.Type.IsBuiltIn && primary is null)
-        {
-            var example = FieldsOf(value.Type).FirstOrDefault(f => f.Type == RedeType.Num) is { } field && syntax is InputExpressionSyntax input
+            var example = FieldsOf(type).FirstOrDefault(f => wanted is null ? f.Type.IsBuiltIn : f.Type == wanted) is { } field && syntax is InputExpressionSyntax input
                 ? $"; name one of its data instead, such as '{input.Name.Text}({field.Name})'"
                 : "";
-            diagnostics.Report(DiagnosticDescriptors.NoPrimaryValue, location, _typesById[value.Type.Name].Name, $"'{written}' can't be used with it{example}");
-            return false;
+            diagnostics.Report(DiagnosticDescriptors.NoPrimaryValue, location, _typesById[type.Name].Name, consequence + example);
+            return;
         }
 
-        diagnostics.Report(DiagnosticDescriptors.OperandMismatch, location, written, side, Describe(value.Type)
-            + (primary is null ? "" : $", whose primary value is {Describe(primary.Type)}"));
-        return false;
+        diagnostics.Report(DiagnosticDescriptors.OperandMismatch, location, requirement, place, DescribeWithPrimary(type));
     }
+
+    private string DescribeWithPrimary(RedeType type) =>
+        Describe(type) + (PrimaryOf(type) is { } primary ? $", whose primary value is {Describe(primary.Type)}" : "");
 
     /// <summary>G-VAL-4: only the operation's own parameters can be named, not a declaration or another operation's.</summary>
     private IrExpression BindInput(InputExpressionSyntax input, LogicScope scope)
@@ -725,8 +811,6 @@ internal sealed class ProgramBinder(
         return target is null ? text : new IrAs(text, target.Id, location);
     }
 
-    private bool HoldsNumber(RedeType type) => type == RedeType.Num || PrimaryOf(type)?.Type == RedeType.Num;
-
     /// <summary>
     /// G-VAL-2: <c>value as Type</c> needs a declared context or record with a primary value that the value suits.
     /// </summary>
@@ -765,7 +849,7 @@ internal sealed class ProgramBinder(
             else if (!RedeType.IsAssignable(value.Type, primary.Type))
             {
                 diagnostics.Report(DiagnosticDescriptors.PrimaryValueMismatch, location, Capitalize(Describe(value.Type)), targetName, Describe(primary.Type),
-                    primary.Type == RedeType.String && HoldsNumber(value.Type)
+                    primary.Type == RedeType.String && IsNumber(value.Type)
                         && LanguageFeatures.IsAvailable(LanguageFeature.Converting, scope.LanguageVersion) ? $"; use 'to {targetName}' to convert it" : "");
             }
         }

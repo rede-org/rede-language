@@ -209,6 +209,7 @@ public sealed record IrEvaluateStatementDto : IrStatementDto
 [JsonDerivedType(typeof(IrOperatorDto), "operator")]
 [JsonDerivedType(typeof(IrNegativeDto), "negative")]
 [JsonDerivedType(typeof(IrConvertDto), "convert")]
+[JsonDerivedType(typeof(IrTextDto), "text")]
 [JsonDerivedType(typeof(IrAsDto), "as")]
 [JsonDerivedType(typeof(IrOperableDto), "operable")]
 [JsonDerivedType(typeof(IrErrorExpressionDto), "error")]
@@ -253,19 +254,19 @@ public sealed record IrReadDto : IrExpressionDto
 }
 
 /// <summary>
-/// Two values and an operator (semantics S-NUM-2). The type is that of <see cref="Left"/> (S-NUM-3). If it is a context or
+/// Two values and an operator (semantics S-NUM-2, and S-TEXT-1 for text). The type is that of <see cref="Left"/> (S-NUM-3). If it is a context or
 /// record, the operator works on its primary value, and the result is a new instance of it whose other data are copied from
 /// <see cref="Left"/>, which doesn't change.
 /// </summary>
 public sealed record IrOperatorDto : IrExpressionDto
 {
-    /// <summary><c>add</c>, <c>subtract</c>, <c>multiply</c>, <c>divide</c> or <c>remainder</c>.</summary>
+    /// <summary><c>add</c>, <c>subtract</c>, <c>multiply</c>, <c>divide</c>, <c>remainder</c>, or <c>join</c> for text.</summary>
     public required string Operator { get; init; }
 
     /// <summary>Worked out first.</summary>
     public required IrExpressionDto Left { get; init; }
 
-    /// <summary>Always a <c>Num</c>.</summary>
+    /// <summary>Always a <c>Num</c>, or for <c>join</c> a <c>String</c>.</summary>
     public required IrExpressionDto Right { get; init; }
 }
 
@@ -286,6 +287,15 @@ public sealed record IrConvertDto : IrExpressionDto
 {
     /// <summary>Always a <c>Num</c>.</summary>
     public required IrExpressionDto Value { get; init; }
+}
+
+/// <summary>
+/// A <c>String</c> made of parts that are worked out in order and then joined (semantics S-TEXT-1). Each part is a
+/// <c>String</c> itself: a number is an <see cref="IrConvertDto"/>.
+/// </summary>
+public sealed record IrTextDto : IrExpressionDto
+{
+    public required IReadOnlyList<IrExpressionDto> Parts { get; init; }
 }
 
 /// <summary><c>value as Type</c>: a new instance of a context or record whose primary value is <see cref="Value"/>.</summary>

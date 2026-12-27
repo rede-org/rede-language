@@ -137,11 +137,10 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Semantics:** none
 - **Constraints:**
   - A string must close on the same line (**RL0002**); an unclosed string ends at the line break.
-  - Any other escape is an error (**RL0003**). `\(` (string interpolation, used in the book) is reserved and reported as not supported yet (**RL0006**).
+  - Any other escape is an error (**RL0003**). `\(` starts a value ([G-LEX-5](#g-lex-5)).
 - **Valid examples:** `"Hello World!"`, `""`, `"say \"hi\""`, `"line one\nline two"`
-- **Invalid examples:** `"Hello` (unclosed: RL0002), `"\q"` (RL0003), `"Hello \(name)"` (RL0006, for now)
+- **Invalid examples:** `"Hello` (unclosed: RL0002), `"\q"` (RL0003)
 - **Produces:** `TokenKind.String`, whose value is the decoded text
-- **In 0.2:** `\(` starts a value inside the string ([G-LEX-5](#g-lex-5)).
 - **Feature:** [L003](../Features/FeatureMap.html#L003)
 - **Since:** 0.1
 - **Status:** Implemented
@@ -159,19 +158,21 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Meaning:** `\( )` places a value in text. What is inside is worked out first and then turned into text. A value may contain strings of its own.
 - **Semantics:** [S-TEXT-1](Semantics.md#s-text-1)
 - **Constraints:**
-  - The value must be a `String` or a `Num`, or a context or record whose primary value is one (**RL2010** if there is no primary value).
+  - The value must be a `String` or a `Num`, or a context or record whose primary value is one (**RL2018**, or **RL2010** if there is no primary value).
   - A value is required (**RL1009**), and its `)` must be there (**RL1001**).
   - The whole string still ends on the line it began on (**RL0002**).
-  - A stand-in in a declaration can't contain values (new code).
+  - A stand-in in a declaration can't contain values (**RL1013**).
+  - It needs language 0.2 (**RL9002**).
 - **Valid examples:** `"Total: \(price * count)"`, `"Hello \(visitor (first name))!"`
 - **Invalid examples:**
   - `"\()"` (RL1009)
+  - `"\(name"` (RL1001)
   - `"\(segment)"`, where `Segment` has no primary value (RL2010)
-- **Produces:** assigned when implemented
+- **Produces:** `TokenKind.StringStart`, `StringMiddle` and `StringEnd`, and the `IrText` they become (its parts, each a `String`)
 - **Feature:** [L017](../Features/FeatureMap.html#L017)
 - **Since:** 0.2
-- **Status:** Specified
-- **Conformance:** none yet
+- **Status:** Implemented
+- **Conformance:** `text-with-values`, `text-with-values-errors`
 
 ---
 
@@ -777,8 +778,8 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Produces:** `IrOperator` and `IrNegative`, with the type of the left side. Parentheses only decide the structure. `-` directly before a number is part of its `IrLiteral`.
 - **Feature:** [L013](../Features/FeatureMap.html#L013)
 - **Since:** 0.2
-- **Status:** Implemented, except for joining text, instances and `itself`
-- **Conformance:** `arithmetic`, `arithmetic-errors`
+- **Status:** Implemented, except for instances and `itself`
+- **Conformance:** `arithmetic`, `arithmetic-errors`, `text-with-values`
 
 ### G-VAL-8
 

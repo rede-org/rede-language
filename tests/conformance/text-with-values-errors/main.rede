@@ -1,0 +1,22 @@
+Segment :: Num, Num : context start, finish.
+Score :: a Num of points : context.
+
+`RL2010: a Segment has no primary value.`
+No Primary Value :: a Segment : operation <segment>?
+    evaluate "From \(segment)" as Console Message.
+
+`RL2018: '+' doesn't convert.`
+Mixed :: a Score : operation <score>?
+    evaluate ("Total: " + score) as Console Message.
+
+`RL1009 and RL1001: a value is needed, and its parenthesis closes it.`
+Missing Parts :: a Score : operation <score>?
+    evaluate "Total: \()" as Console Message,
+    evaluate "Total: \(score" as Console Message.
+
+`RL0002: the string isn't closed, and takes the rest of its line with it.`
+Not Closed :: a Score : operation <score>?
+    evaluate "Total: \(score) as Console Message.
+
+`RL1013: a stand-in is the same for every new Greeting.`
+Greeting :: a String : context text["Hi \(name)"].

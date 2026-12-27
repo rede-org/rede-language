@@ -61,7 +61,6 @@ Hello :: operation when initialized?
     <tr><td><code>"Hello" as Count</code></td><td class="tight"><code>RL2011</code></td><td><code>Count</code>'s primary value is a <code>Num</code>.</td></tr>
     <tr><td><code>evaluate massage</code></td><td class="tight"><code>RL2014</code></td><td>The operation has no parameter with that name. The name of a declared context isn't accepted either.</td></tr>
     <tr><td><code>message as Count</code></td><td class="tight"><code>RL2011</code></td><td><code>message</code> holds text, and <code>Count</code> needs a number. A context that holds a number would do (<a href="FeatureMap.html#L014">L014</a>).</td></tr>
-    <tr><td><code>"Hello \(name)"</code></td><td class="tight"><code>RL0006</code></td><td>Putting values into text isn't supported yet.</td></tr>
   </table></div>
   <p>A missing part is a syntax error: the statement (<code>RL1008</code>), the value (<code>RL1009</code>), or the name after <code>as</code> (<code>RL1010</code>). So is text that isn't closed (<code>RL0002</code>) or has an unknown escape (<code>RL0003</code>). One mistake is one error, even when text that isn't closed takes the statement's <code>.</code> with it.</p>
 </section>

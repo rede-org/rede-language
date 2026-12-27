@@ -1,0 +1,73 @@
+program (language 0.2, complete)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Visitor "a String and a Num"
+    field first name : String, default ""
+    field visits : Num, default 0
+  context $app:Score "a Num of points"
+    field itself : Num (primary), default 0
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Greet "greets a Visitor"
+    depends on $app:Visitor, rede.console:Console Message
+    parameter visitor : $app:Visitor
+    body
+      evaluate
+        as rede.console:Console Message
+          text
+            literal String "Hello "
+            read first name : String
+              input visitor : $app:Visitor
+            literal String ", visit "
+            convert : String
+              operator add : Num
+                read visits : Num
+                  input visitor : $app:Visitor
+                literal Num 1
+            literal String "!"
+  operation $app:Show Score "shows a Score"
+    depends on $app:Score, rede.console:Console Message
+    parameter score : $app:Score
+    body
+      evaluate
+        as rede.console:Console Message
+          text
+            convert : String
+              read itself : Num
+                input score : $app:Score
+      evaluate
+        as rede.console:Console Message
+          text
+            literal String "Score: "
+            operator join : String
+              text
+                convert : String
+                  read itself : Num
+                    input score : $app:Score
+                literal String " of "
+              convert : String
+                literal Num 100
+  operation $app:Log Twice "takes a Console Message and a Score"
+    depends on rede.console:Console Message, $app:Score
+    parameter message : rede.console:Console Message
+    parameter score : $app:Score
+    body
+      evaluate
+        operator join : rede.console:Console Message
+          operator join : rede.console:Console Message
+            input message : rede.console:Console Message
+            literal String ", "
+          convert : String
+            read itself : Num
+              input score : $app:Score
+      evaluate
+        as rede.console:Console Message
+          operator join : String
+            literal String "Log: "
+            read itself : String
+              input message : rede.console:Console Message
+0 error(s), 0 warning(s)

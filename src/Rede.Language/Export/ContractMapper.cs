@@ -189,6 +189,7 @@ public static class ContractMapper
                 IrOperatorKind.Multiply => "multiply",
                 IrOperatorKind.Divide => "divide",
                 IrOperatorKind.Remainder => "remainder",
+                IrOperatorKind.Join => "join",
                 _ => throw new InvalidOperationException($"Unmapped operator '{operation.Operator}'."),
             },
             Left = ToDto(operation.Left),
@@ -206,6 +207,12 @@ public static class ContractMapper
             Type = convert.Type.Name,
             Value = ToDto(convert.Value),
             Location = ToDtoOrNull(convert.Location),
+        },
+        IrText text => new IrTextDto
+        {
+            Type = text.Type.Name,
+            Parts = [.. text.Parts.Select(ToDto)],
+            Location = ToDtoOrNull(text.Location),
         },
         IrAs asExpression => new IrAsDto
         {

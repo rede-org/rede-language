@@ -13,7 +13,7 @@ namespace Rede.Language.Lexing;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The lexer has one mode switch. After a <c>::</c> it is inside a declaration's description (G-DATA-2):
+/// The lexer has two mode switches. After a <c>::</c> it is inside a declaration's description (G-DATA-2):
 /// free prose up to the next <c>:</c>. There, letters/digits/'_' runs become
 /// <see cref="TokenKind.DescriptionWord"/> and every other character becomes a
 /// <see cref="TokenKind.DescriptionSymbol"/>, so prose may contain any punctuation (periods, commas, quotes)
@@ -38,6 +38,15 @@ internal sealed class Lexer
     private int _position;
     private bool _inDescription;
     private bool _atDescriptionStart;
+
+    /// <summary>
+    /// The strings whose value is being read (G-LEX-5), innermost last: where each one starts, and how many parentheses are
+    /// open in the value.
+    /// </summary>
+    private readonly Stack<(int Start, int OpenParentheses)> _strings = new();
+
+    /// <summary>Whether one of <see cref="_strings"/> was already reported as unclosed. The rest are the same mistake.</summary>
+    private bool _reportedUnclosed;
 
     private Lexer(SourceText source, LanguageVersion languageVersion, DiagnosticBag diagnostics)
     {
@@ -98,6 +107,11 @@ internal sealed class Lexer
     private Token LexToken()
     {
         var start = _position;
+        if (_strings.Count > 0 && LexInString() is { } token)
+        {
+            return token;
+        }
+
         if (AtEnd)
         {
             return new Token(TokenKind.EndOfFile, new TextSpan(start, 0), string.Empty);
@@ -105,7 +119,7 @@ internal sealed class Lexer
 
         switch (Current)
         {
-            case ':' when Peek(1) == ':': return Fixed(TokenKind.DoubleColon, 2);
+            case ':' when Peek(1) == ':' && _strings.Count == 0: return Fixed(TokenKind.DoubleColon, 2);
             case ':': return Fixed(TokenKind.Colon, 1);
             case ',': return Fixed(TokenKind.Comma, 1);
             case '.': return Fixed(TokenKind.Period, 1); // a period between digits was consumed by LexNumber
@@ -121,7 +135,7 @@ internal sealed class Lexer
             case '?': return Fixed(TokenKind.Question, 1);
             case '<': return Fixed(TokenKind.LessThan, 1);
             case '>': return Fixed(TokenKind.GreaterThan, 1);
-            case '"': return LexString();
+            case '"': return LexString(TokenKind.String, start);
         }
 
         if (char.IsAsciiDigit(Current))
@@ -219,6 +233,11 @@ internal sealed class Lexer
         while (!AtEnd)
         {
             var start = _position;
+            if (_strings.Count > 0 && AtEndOfStringLine())
+            {
+                break;
+            }
+
             if (Current is '\r' or '\n')
             {
                 _position += Current == '\r' && Peek(1) == '\n' ? 2 : 1;
@@ -260,6 +279,35 @@ internal sealed class Lexer
     /// Comments do not nest and have no escapes. An unterminated comment runs to the end of the
     /// document and is reported (RL0005); its text is still kept as comment trivia.
     /// </summary>
+    /// <summary>Whether the line ends here, which also ends every string. A comment that goes on to another line does too.</summary>
+    private bool AtEndOfStringLine()
+    {
+        if (AtEnd || Current is '\r' or '\n')
+        {
+            return true;
+        }
+
+        if (Current != CommentDelimiter)
+        {
+            return false;
+        }
+
+        for (var offset = 1; _position + offset < _source.Length; offset++)
+        {
+            if (Peek(offset) is CommentDelimiter)
+            {
+                return false;
+            }
+
+            if (Peek(offset) is '\r' or '\n')
+            {
+                return true;
+            }
+        }
+
+        return true;
+    }
+
     private SyntaxTrivia ReadComment()
     {
         var start = _position;
@@ -323,20 +371,22 @@ internal sealed class Lexer
 
     /// <summary>
     /// G-LEX-4: a string is text between double quotes, on one line. Escapes: <c>\"</c>, <c>\\</c>, <c>\n</c>,
-    /// <c>\t</c>. <c>\(</c> (interpolation, in the book) is reserved and reported as not supported yet (RL0006).
-    /// An unterminated string ends at the line break (RL0002).
+    /// <c>\t</c>. An unterminated string ends at the line break (RL0002).
+    /// G-LEX-5: at <c>\(</c> the token ends, and the value's tokens follow. <paramref name="kind"/> is
+    /// <see cref="TokenKind.String"/> at the opening quote and <see cref="TokenKind.StringEnd"/> at the <c>)</c> after a value,
+    /// and changes if a value follows.
     /// </summary>
-    private Token LexString()
+    private Token LexString(TokenKind kind, int stringStart)
     {
         var start = _position;
-        _position++; // opening quote
+        _position++; // the opening quote, or the ')'
         var value = new System.Text.StringBuilder();
 
         while (true)
         {
             if (AtEnd || Current is '\n' or '\r')
             {
-                _diagnostics.Report(DiagnosticDescriptors.UnterminatedString, new SourceLocation(_source, TextSpan.FromBounds(start, _position)));
+                ReportUnclosedString(stringStart);
                 break;
             }
 
@@ -369,9 +419,8 @@ internal sealed class Lexer
                 case 'n': value.Append('\n'); break;
                 case 't': value.Append('\t'); break;
                 case '(':
-                    _diagnostics.Report(DiagnosticDescriptors.InterpolationNotSupported, new SourceLocation(_source, new TextSpan(escapeStart, 2)));
-                    value.Append("\\(");
-                    break;
+                    _strings.Push((stringStart, 0));
+                    return Finish(kind == TokenKind.String ? TokenKind.StringStart : TokenKind.StringMiddle);
                 default:
                     _diagnostics.Report(DiagnosticDescriptors.InvalidEscapeSequence, new SourceLocation(_source, new TextSpan(escapeStart, 2)), escaped);
                     value.Append(escaped);
@@ -379,8 +428,71 @@ internal sealed class Lexer
             }
         }
 
-        var span = TextSpan.FromBounds(start, _position);
-        return new Token(TokenKind.String, span, _source.ToString(span), value.ToString());
+        return Finish(kind);
+
+        Token Finish(TokenKind finished)
+        {
+            var span = TextSpan.FromBounds(start, _position);
+            return new Token(finished, span, _source.ToString(span), value.ToString());
+        }
+    }
+
+    /// <summary>
+    /// G-LEX-5: a token that has another meaning while a string's value is read, or null for an ordinary one. The value's
+    /// closing <c>)</c> continues the string. The end of the line, or a quote that has no partner, ends it.
+    /// </summary>
+    private Token? LexInString()
+    {
+        var (stringStart, openParentheses) = _strings.Pop();
+        if (AtEndOfStringLine())
+        {
+            ReportUnclosedString(stringStart);
+            _reportedUnclosed = _strings.Count > 0;
+            return new Token(TokenKind.StringEnd, new TextSpan(_position, 0), string.Empty, string.Empty);
+        }
+
+        switch (Current)
+        {
+            case ')' when openParentheses == 0:
+                return LexString(TokenKind.StringEnd, stringStart);
+
+            case '"' when !CanOpenString():
+                return Fixed(TokenKind.StringEnd, 1) with { Value = string.Empty };
+
+            case '(' or ')':
+                openParentheses += Current == '(' ? 1 : -1;
+                break;
+        }
+
+        _strings.Push((stringStart, openParentheses));
+        return null;
+    }
+
+    /// <summary>
+    /// Whether the current quote can open a string, since another quote or a <c>\(</c> follows it on this line. If not, it
+    /// closes the string whose value is being read, and only the value's <c>)</c> is missing.
+    /// </summary>
+    private bool CanOpenString()
+    {
+        for (var offset = 1; _position + offset < _source.Length && Peek(offset) is not '\r' and not '\n'; offset++)
+        {
+            if (Peek(offset) == '"' || (Peek(offset) == '\\' && Peek(offset + 1) == '('))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void ReportUnclosedString(int start)
+    {
+        if (!_reportedUnclosed)
+        {
+            _diagnostics.Report(DiagnosticDescriptors.UnterminatedString, new SourceLocation(_source, TextSpan.FromBounds(start, _position)));
+        }
+
+        _reportedUnclosed = _strings.Count > 0;
     }
 
     /// <summary>G-LEX-2: a word is a letter or '_' followed by letters, digits or '_'. Keywords are reserved words, and the

@@ -1,0 +1,57 @@
+main.rede(6,22): error RL2010: 'Segment' has no primary value, so it can't be put in a string; name one of its data instead, such as 'segment(start)'.
+main.rede(10,27): error RL2018: '+' joins text with text, but its right side is the context 'Score', whose primary value is a Num; use 'to String' to convert it.
+main.rede(14,24): error RL1009: Expected a value (such as a string, a number or an input context) but found ')"'.
+main.rede(15,29): error RL1001: Expected ')' but found '"'.
+main.rede(19,14): error RL0002: Unterminated string: a string must close with '"' on the same line.
+main.rede(22,37): error RL1013: A stand-in can't have values in it, since it is the same for every new instance.
+program (language 0.2, partial)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Segment "Num, Num"
+    field start : Num, default 0
+    field finish : Num, default 0
+  context $app:Score "a Num of points"
+    field itself : Num (primary), default 0
+  context $app:Greeting "a String"
+    field text : String, default ""
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:No Primary Value "a Segment"
+    depends on $app:Segment, rede.console:Console Message
+    parameter segment : $app:Segment
+    body
+      evaluate
+        as rede.console:Console Message
+          error
+  operation $app:Mixed "a Score"
+    depends on $app:Score, rede.console:Console Message
+    parameter score : $app:Score
+    body
+      evaluate
+        as rede.console:Console Message
+          error
+  operation $app:Missing Parts "a Score"
+    depends on $app:Score, rede.console:Console Message
+    parameter score : $app:Score
+    body
+      evaluate
+        as rede.console:Console Message
+          error
+      evaluate
+        as rede.console:Console Message
+          text
+            literal String "Total: "
+            convert : String
+              read itself : Num
+                input score : $app:Score
+  operation $app:Not Closed "a Score"
+    depends on $app:Score
+    parameter score : $app:Score
+    body
+      evaluate
+        error
+6 error(s), 0 warning(s)
