@@ -114,15 +114,12 @@ public partial class DocumentationTests
     [Fact]
     public void Every_diagnostic_is_documented_and_tested()
     {
-        // Can't happen until a second language version exists.
-        string[] unreachable = ["RL9002"];
-
         var defined = typeof(DiagnosticDescriptors).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Select(f => f.GetValue(null)).OfType<DiagnosticDescriptor>().Select(d => d.Code).ToList();
         Assert.Equal(defined.Distinct(), defined);
 
         var tested = Codes(Files("tests", ".cs", ".txt"));
-        Assert.Empty(defined.Except(tested).Except(unreachable));
+        Assert.Empty(defined.Except(tested));
 
         // Language diagnostics are defined by the grammar. The rest are about how the tool is used.
         var language = defined.Where(c => string.CompareOrdinal(c, "RL3000") < 0);

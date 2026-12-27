@@ -16,8 +16,8 @@ public sealed record RedeType
         BuiltInDefault = builtInDefault;
     }
 
-    /// <summary>Glossary: <c>Num</c>, a number (whole numbers only in 0.1). Default 0.</summary>
-    public static RedeType Num { get; } = new("Num", 0m);
+    /// <summary>Glossary: <c>Num</c>, an exact number of any size (S-NUM-1). Default 0.</summary>
+    public static RedeType Num { get; } = new("Num", RedeNumber.Zero);
 
     /// <summary>Glossary: <c>String</c>, a sequence of characters. Default "" (empty).</summary>
     public static RedeType String { get; } = new("String", "");
@@ -29,6 +29,9 @@ public sealed record RedeType
 
     /// <summary>Every built-in type, by name. Add new built-in types here and to the glossary.</summary>
     public static IReadOnlyList<RedeType> BuiltIns { get; } = [Num, String];
+
+    /// <summary>Names kept for number types that may come later (G-NAME-2), so that adding one never breaks a program.</summary>
+    public static IReadOnlyList<string> ReservedNames { get; } = ["Byte", "Short", "Int", "Long", "Float"];
 
     /// <summary>A declared type (context or record), named by its symbol id.</summary>
     public static RedeType Named(string name) => new(name, null);

@@ -162,7 +162,7 @@ public sealed record IrEvaluate(IrExpression Target, SourceLocation? Location) :
 
 public abstract record IrExpression(RedeType Type, SourceLocation? Location);
 
-/// <summary>A literal. <see cref="Value"/> is a <see cref="string"/>, <see cref="decimal"/> or <see cref="bool"/>.</summary>
+/// <summary>A literal. <see cref="Value"/> is a <see cref="string"/>, <see cref="RedeNumber"/> or <see cref="bool"/>.</summary>
 public sealed record IrLiteral(RedeType Type, object Value, SourceLocation? Location) : IrExpression(Type, Location);
 
 /// <summary>
@@ -171,7 +171,7 @@ public sealed record IrLiteral(RedeType Type, object Value, SourceLocation? Loca
 /// </summary>
 public sealed record IrInput(string Name, RedeType Type, SourceLocation? Location) : IrExpression(Type, Location);
 
-/// <summary><c>value as Context</c> (G-VAL-2): an instance of the context whose primary value is <see cref="Value"/>.</summary>
+/// <summary><c>value as Type</c> (G-VAL-2): a new instance of the context or record <see cref="Context"/> whose primary value is <see cref="Value"/>.</summary>
 public sealed record IrAs(IrExpression Value, IrSymbolId Context, SourceLocation? Location)
     : IrExpression(RedeType.Named(Context.ToString()), Location);
 

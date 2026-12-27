@@ -27,7 +27,7 @@
     operation when initialized?
         evaluate "Hello World!" as Console Message.</code></pre>
   <ul>
-    <li><b>The literal</b>, <code>"Hello World!"</code>, is a <code>String</code>. It stays on one line, and <code>\"</code>, <code>\\</code>, <code>\n</code> and <code>\t</code> stand for a quote, a backslash, a new line and a tab.</li>
+    <li><b>The literal</b>, <code>"Hello World!"</code>, is a <code>String</code>. A number works the same way (<a href="FeatureMap.html#L008">L008</a>). Text stays on one line, and <code>\"</code>, <code>\\</code>, <code>\n</code> and <code>\t</code> stand for a quote, a backslash, a new line and a tab.</li>
     <li><b><code>as Console Message</code></b> makes a new <code>Console Message</code> whose primary value is that text. Any other data it has starts at its default.</li>
     <li><b><code>evaluate</code></b> makes every operation that requires a <code>Console Message</code> occur, and waits for all of them. If there are none, nothing happens, and that isn't an error.</li>
   </ul>
@@ -56,12 +56,11 @@ Hello :: operation when initialized?
     <tr><th>Written</th><th>Code</th><th>Why</th></tr>
     <tr><td><code>evaluate "Hello"</code></td><td class="tight"><code>RL2012</code></td><td>Text alone isn't a context. The message suggests <code>as</code>.</td></tr>
     <tr><td><code>"Hello" as Console message</code></td><td class="tight"><code>RL2008</code></td><td>No such name. Capital letters count.</td></tr>
-    <tr><td><code>"Hello" as Point</code></td><td class="tight"><code>RL2009</code></td><td><code>Point</code> is a record. An operation's name is refused the same way.</td></tr>
+    <tr><td><code>"Hello" as Write Console Message</code></td><td class="tight"><code>RL2009</code></td><td>Text can't become an operation, nor in language 0.1 a record (<a href="FeatureMap.html#L008">L008</a>).</td></tr>
     <tr><td><code>"Hello" as Started</code></td><td class="tight"><code>RL2010</code></td><td><code>Started</code> holds no data, so there is nowhere to put the text.</td></tr>
     <tr><td><code>"Hello" as Count</code></td><td class="tight"><code>RL2011</code></td><td><code>Count</code>'s primary value is a <code>Num</code>.</td></tr>
     <tr><td><code>evaluate massage</code></td><td class="tight"><code>RL2014</code></td><td>The operation has no parameter with that name. The name of a declared context isn't accepted either.</td></tr>
     <tr><td><code>message as Count</code></td><td class="tight"><code>RL2011</code></td><td>A context can't be another context's value. Reading the text inside <code>message</code> isn't supported yet.</td></tr>
-    <tr><td><code>evaluate 7 as Count</code></td><td class="tight"><code>RL1009</code></td><td>Number literals aren't accepted here yet (<a href="FeatureMap.html#L008">L008</a>).</td></tr>
     <tr><td><code>"Hello \(name)"</code></td><td class="tight"><code>RL0006</code></td><td>Putting values into text isn't supported yet.</td></tr>
   </table></div>
   <p>A missing part is a syntax error: the statement (<code>RL1008</code>), the value (<code>RL1009</code>), or the name after <code>as</code> (<code>RL1010</code>). So is text that isn't closed (<code>RL0002</code>) or has an unknown escape (<code>RL0003</code>). One mistake is one error, even when text that isn't closed takes the statement's <code>.</code> with it.</p>
@@ -142,7 +141,6 @@ Hello :: operation when initialized?
 
   <h3>Known limits</h3>
   <ul>
-    <li><b>Only text can become a context.</b> A context whose primary value is a <code>Num</code> or a record can be declared, but nothing can create one.</li>
     <li><b><code>as</code> sets only the primary value.</b> Other data can't be given values yet.</li>
     <li><b>An input can only be evaluated.</b> The data inside it can't be read or changed yet.</li>
     <li><b>A new context can't be named.</b> The operation that makes one can use it only in that statement.</li>

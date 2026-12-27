@@ -20,17 +20,21 @@ public abstract class Symbol(string name, IrOrigin origin)
 }
 
 /// <summary>A declared symbol: anything with a <c>Name :: …</c> declaration. All share one set of names (G-NAME-1).</summary>
-public abstract class DeclaredSymbol(string name, IrOrigin origin, Syntax.DeclarationSyntax syntax, Text.SourceText source)
+public abstract class DeclaredSymbol(string name, IrOrigin origin, Syntax.DeclarationSyntax syntax, Syntax.SyntaxTree tree)
     : Symbol(name, origin)
 {
     public Syntax.DeclarationSyntax DeclarationSyntax { get; } = syntax;
-    public Text.SourceText Source { get; } = source;
+    public Text.SourceText Source { get; } = tree.Source;
+
+    /// <summary>The language version its document is written in.</summary>
+    public Analysis.LanguageVersion LanguageVersion { get; } = tree.LanguageVersion;
+
     public Text.SourceLocation NameLocation => new(Source, DeclarationSyntax.NameSpan);
 }
 
 /// <summary>A declared context or record type (G-DATA-1).</summary>
-public sealed class DataTypeSymbol(string name, IrOrigin origin, Syntax.DataTypeDeclarationSyntax syntax, Text.SourceText source)
-    : DeclaredSymbol(name, origin, syntax, source)
+public sealed class DataTypeSymbol(string name, IrOrigin origin, Syntax.DataTypeDeclarationSyntax syntax, Syntax.SyntaxTree tree)
+    : DeclaredSymbol(name, origin, syntax, tree)
 {
     public Syntax.DataTypeDeclarationSyntax Syntax { get; } = syntax;
     public bool IsRecord => Syntax.IsRecord;
@@ -38,8 +42,8 @@ public sealed class DataTypeSymbol(string name, IrOrigin origin, Syntax.DataType
 }
 
 /// <summary>A declared operation (G-OP-1).</summary>
-public sealed class OperationSymbol(string name, IrOrigin origin, Syntax.OperationDeclarationSyntax syntax, Text.SourceText source)
-    : DeclaredSymbol(name, origin, syntax, source)
+public sealed class OperationSymbol(string name, IrOrigin origin, Syntax.OperationDeclarationSyntax syntax, Syntax.SyntaxTree tree)
+    : DeclaredSymbol(name, origin, syntax, tree)
 {
     public Syntax.OperationDeclarationSyntax Syntax { get; } = syntax;
 }

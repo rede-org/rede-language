@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Rede.Language.Semantics;
 
 namespace Rede.Language.Ir;
 
@@ -164,7 +165,7 @@ public static class IrPrinter
     {
         string text => "\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n").Replace("\r", "\\r").Replace("\t", "\\t") + "\"",
         bool boolean => boolean ? "true" : "false",
-        decimal number => number.ToString(CultureInfo.InvariantCulture),
+        RedeNumber number => number.Text,
         _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty,
     };
 

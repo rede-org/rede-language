@@ -1,0 +1,28 @@
+program (language 0.2, complete)
+  document main.rede ($app)
+  context $app:Score "a Num of points"
+    field itself : Num (primary), default 0
+  context $app:Price "a Num"
+    field itself : Num (primary), default 2.5 (stand-in)
+  record $app:Points "Num"
+    field itself : Num (primary), default 0
+  operation $app:Start
+    depends on $app:Score, $app:Price
+    when initialized
+    body
+      evaluate
+        as $app:Score
+          literal Num 7
+      evaluate
+        as $app:Score
+          literal Num -1
+      evaluate
+        as $app:Price
+          literal Num 0.1
+      evaluate
+        as $app:Price
+          literal Num 1
+      evaluate
+        as $app:Score
+          literal Num 123456789012345678901234567890.5
+0 error(s), 0 warning(s)

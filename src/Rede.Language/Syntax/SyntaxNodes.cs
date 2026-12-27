@@ -307,6 +307,22 @@ public sealed class StringLiteralSyntax(Token literal) : ExpressionSyntax
     public override IEnumerable<Token> DescendantTokens() => [Literal];
 }
 
+/// <summary>G-VAL-1: a number, without its sign.</summary>
+public sealed class NumberLiteralSyntax(Token literal) : ExpressionSyntax
+{
+    public Token Literal { get; } = literal;
+
+    public override IEnumerable<Token> DescendantTokens() => [Literal];
+}
+
+/// <summary><c>-</c> before a number, which makes it negative.</summary>
+public sealed class NegativeExpressionSyntax(Token minus, ExpressionSyntax value) : ExpressionSyntax
+{
+    public Token Minus { get; } = minus;
+    public ExpressionSyntax Value { get; } = value;
+    public override IEnumerable<Token> DescendantTokens() => Value.DescendantTokens().Prepend(Minus);
+}
+
 /// <summary>G-VAL-4: an input context, by the name the operation's parameters give it.</summary>
 public sealed class InputExpressionSyntax(NameSyntax name) : ExpressionSyntax
 {
@@ -314,7 +330,7 @@ public sealed class InputExpressionSyntax(NameSyntax name) : ExpressionSyntax
     public override IEnumerable<Token> DescendantTokens() => Name.DescendantTokens();
 }
 
-/// <summary>G-VAL-2: <c>value as Context Name</c>, treating a value as an instance of a context.</summary>
+/// <summary>G-VAL-2: <c>value as Context Name</c>, treating a value as an instance of a context or record.</summary>
 public sealed class AsExpressionSyntax(ExpressionSyntax value, Token asKeyword, NameSyntax target) : ExpressionSyntax
 {
     public ExpressionSyntax Value { get; } = value;

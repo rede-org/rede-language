@@ -63,6 +63,14 @@ public readonly record struct LanguageVersion(int Major, int Minor) : IComparabl
 /// <remarks>Add a member for each feature introduced after the first language version.</remarks>
 public enum LanguageFeature
 {
+    /// <summary>L008: a number in an operation's logic.</summary>
+    NumberValues,
+
+    /// <summary>L008: a number with a decimal point, wherever a number can be.</summary>
+    Decimals,
+
+    /// <summary>L008: <c>as</c> with a record.</summary>
+    AsRecord,
 }
 
 public static class LanguageFeatures
@@ -70,11 +78,16 @@ public static class LanguageFeatures
     /// <summary>The first language version in which a feature is available. Register new features here.</summary>
     public static LanguageVersion RequiredVersion(LanguageFeature feature) => feature switch
     {
+        _ when Enum.IsDefined(feature) => LanguageVersion.V0_2,
         _ => throw new ArgumentOutOfRangeException(nameof(feature), feature, null),
     };
 
+    /// <summary>What was used, as the start of a sentence.</summary>
     public static string DisplayName(LanguageFeature feature) => feature switch
     {
+        LanguageFeature.NumberValues => "A number as a value",
+        LanguageFeature.Decimals => "A number with a decimal point",
+        LanguageFeature.AsRecord => "Treating a value as a record",
         _ => feature.ToString(),
     };
 

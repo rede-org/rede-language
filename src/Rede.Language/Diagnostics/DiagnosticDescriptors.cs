@@ -13,7 +13,7 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor UnexpectedCharacter = Error("RL0001", "Unexpected character '{0}'.");
     public static readonly DiagnosticDescriptor UnterminatedString = Error("RL0002", "Unterminated string: a string must close with '\"' on the same line.");   // G-LEX-4
     public static readonly DiagnosticDescriptor InvalidEscapeSequence = Error("RL0003", "Invalid escape sequence '\\{0}'.");                                    // G-LEX-4
-    public static readonly DiagnosticDescriptor InvalidNumber = Error("RL0004", "The number '{0}' is too large.");                                             // G-LEX-3
+    // RL0004 was for a number too large to hold. A Num has no limit now. Don't reuse the code.
     public static readonly DiagnosticDescriptor UnterminatedComment = Error("RL0005", "Unterminated comment: a comment that opens with ` must close with `."); // G-LEX-1
     public static readonly DiagnosticDescriptor InterpolationNotSupported = Error("RL0006", "String interpolation ('\\(…)') is not supported yet.");              // G-LEX-4
 
@@ -26,7 +26,7 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor ExpectedQualification = Error("RL1006", "Expected a qualification (such as 'when initialized'), '?' or '.' but found {0}."); // G-OP-3
     public static readonly DiagnosticDescriptor ExpectedInitialized = Error("RL1007", "Expected 'initialized' after 'when' but found {0}; other conditions are not supported yet."); // G-OP-3
     public static readonly DiagnosticDescriptor ExpectedStatement = Error("RL1008", "Expected a statement (such as 'evaluate') but found {0}.");            // G-OP-1
-    public static readonly DiagnosticDescriptor ExpectedValue = Error("RL1009", "Expected a value (a string or the name of an input context) but found {0}.");                     // G-VAL-1, G-VAL-4
+    public static readonly DiagnosticDescriptor ExpectedValue = Error("RL1009", "Expected a value (such as a string, a number or an input context) but found {0}.");                     // G-VAL-1, G-VAL-4
     public static readonly DiagnosticDescriptor ExpectedName = Error("RL1010", "Expected a name but found {0}.");                                          // G-NAME-1
     public static readonly DiagnosticDescriptor ExpectedEvaluationCondition = Error("RL1011", "Expected an evaluation condition after 'operation' (parameters such as '<message>', or 'when initialized') but found {0}."); // G-OP-1
 
@@ -39,12 +39,15 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor InvalidStandIn = Error("RL2006", "'{0}' can't stand in for '{1}', which is {2}.");                        // G-DATA-4
     public static readonly DiagnosticDescriptor RecursiveRecord = Error("RL2007", "Record '{0}' contains itself ({1}).");                                  // G-DATA-2
     public static readonly DiagnosticDescriptor UnknownName = Error("RL2008", "No context or record named '{0}' is declared.");                            // G-NAME-1, G-VAL-2
-    public static readonly DiagnosticDescriptor ContextRequired = Error("RL2009", "'{0}' is {1}, but a context is required here.");                      // G-OP-2, G-VAL-2
+    public static readonly DiagnosticDescriptor ContextRequired = Error("RL2009", "'{0}' is {1}, but {2} is required here.");                      // G-OP-2, G-VAL-2
     public static readonly DiagnosticDescriptor NoPrimaryValue = Error("RL2010", "'{0}' has no primary value, so {1} can't be used as it.");           // G-VAL-2
     public static readonly DiagnosticDescriptor PrimaryValueMismatch = Error("RL2011", "{0} can't be used as '{1}', whose primary value is {2}.");     // G-VAL-2
-    public static readonly DiagnosticDescriptor EvaluateRequiresContext = Error("RL2012", "Only contexts can be evaluated, but this is {0}; use 'as' to treat a value as a context."); // G-EVAL-1
+    public static readonly DiagnosticDescriptor EvaluateRequiresContext = Error("RL2012", "Only contexts can be evaluated, but this is {0}{1}."); // G-EVAL-1
     public static readonly DiagnosticDescriptor InitializedWithParameters = Error("RL2013", "'{0}' has parameters, so it can't occur 'when initialized'; an application can't be started with contexts yet."); // G-OP-3
     public static readonly DiagnosticDescriptor UnknownInput = Error("RL2014", "'{0}' is not an input context of '{1}'; only the names in its parameters can be used.");  // G-VAL-4
+
+    public static readonly DiagnosticDescriptor ReservedTypeName = Error("RL2015", "'{0}' is kept for a later number type, so it can't be declared.");  // G-NAME-2
+    public static readonly DiagnosticDescriptor ReservedTypeUsed = Error("RL2016", "'{0}' isn't a type yet; use 'Num', which holds any number.");       // G-NAME-2
 
     // ---- RL3xxx: capabilities ----
     public static readonly DiagnosticDescriptor DuplicateCapability = Error("RL3001", "Capability '{0}' is included more than once.");

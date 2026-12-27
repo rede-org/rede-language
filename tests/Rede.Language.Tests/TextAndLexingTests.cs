@@ -2,6 +2,7 @@ using Rede.Language.Analysis;
 using Rede.Language.Diagnostics;
 using Rede.Language.Lexing;
 using Rede.Language.Text;
+using static Rede.Language.Tests.Numbers;
 
 namespace Rede.Language.Tests;
 
@@ -60,7 +61,7 @@ public class LexerTests
                 (TokenKind.Number, "1"), (TokenKind.CloseBracket, "]"), (TokenKind.Period, "."), (TokenKind.EndOfFile, ""),
             ],
             KindsAndText(tokens));
-        Assert.Equal(1m, tokens[9].Value);
+        Assert.Equal(Num("1"), tokens[9].Value);
     }
 
     [Theory]
@@ -90,17 +91,17 @@ public class LexerTests
     }
 
     [Theory]
-    [InlineData("[2.5].", "2.5", 2.5)]
-    [InlineData("[2].", "2", 2)]
-    [InlineData("[10.25]", "10.25", 10.25)]
-    public void A_period_between_digits_belongs_to_the_number(string source, string numberText, double value)
+    [InlineData("[2.5].", "2.5")]
+    [InlineData("[2].", "2")]
+    [InlineData("[10.25]", "10.25")]
+    public void A_period_between_digits_belongs_to_the_number(string source, string numberText)
     {
         var (tokens, diagnostics) = Lex(source);
 
         Assert.Empty(diagnostics);
         var number = Assert.Single(tokens, t => t.Kind == TokenKind.Number);
         Assert.Equal(numberText, number.Text);
-        Assert.Equal((decimal)value, number.Value);
+        Assert.Equal(Num(numberText), number.Value);
     }
 
     [Theory]
@@ -290,14 +291,13 @@ public class LexerTests
     }
 
     [Fact]
-    public void Reports_a_number_too_large_to_represent()
+    public void A_number_can_have_any_size()
     {
         var digits = new string('9', 40);
         var (tokens, diagnostics) = Lex($"a {digits} b");
 
-        var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("RL0004", diagnostic.Code);
-        Assert.Contains(digits, diagnostic.Message);
+        Assert.Empty(diagnostics);
+        Assert.Equal(Num(digits), tokens[1].Value);
         Assert.Equal([TokenKind.Word, TokenKind.Number, TokenKind.Word, TokenKind.EndOfFile], tokens.Select(t => t.Kind));
     }
 

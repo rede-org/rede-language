@@ -1,0 +1,22 @@
+Score :: a Num of points : context.
+Points :: Num : record.
+
+`RL2012: neither a number nor a record can be evaluated.`
+Evaluate A Number :: operation when initialized?
+    evaluate 7,
+    evaluate 7 as Points.
+
+`RL2011: a context that holds text can't be a number.`
+Number As Text :: operation when initialized?
+    evaluate 7 as Console Message.
+
+`RL1009: '-' needs a number after it.`
+Lone Minus :: operation when initialized?
+    evaluate - as Score.
+
+`RL2015: some names are kept for later number types.`
+Long :: a String : context.
+Long Message :: a String : context.
+
+`RL2016: they aren't types yet.`
+Count :: an Int : context.

@@ -216,7 +216,10 @@ public abstract record IrExpressionDto
     public LocationDto? Location { get; init; }
 }
 
-/// <summary>A literal value. <see cref="Value"/> is the canonical text form (invariant culture).</summary>
+/// <summary>
+/// A literal value. <see cref="Value"/> is its text. For a <c>Num</c> that is the shortest form of an exact decimal of any
+/// size: digits with <c>-</c> in front if it is negative, and a decimal point only if it isn't a whole number (S-NUM-1).
+/// </summary>
 public sealed record IrLiteralDto : IrExpressionDto
 {
     public required string Value { get; init; }
@@ -232,12 +235,12 @@ public sealed record IrInputDto : IrExpressionDto
     public required string Name { get; init; }
 }
 
-/// <summary><c>value as Context</c>: an instance of the context whose primary value is <see cref="Value"/>.</summary>
+/// <summary><c>value as Type</c>: a new instance of a context or record whose primary value is <see cref="Value"/>.</summary>
 public sealed record IrAsDto : IrExpressionDto
 {
     public required IrExpressionDto Value { get; init; }
 
-    /// <summary>The context's symbol id.</summary>
+    /// <summary>The symbol id of the context or record.</summary>
     public required string Context { get; init; }
 }
 
