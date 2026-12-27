@@ -194,6 +194,17 @@ public sealed record IrInput(string Name, RedeType Type, SourceLocation? Locatio
 /// </summary>
 public sealed record IrRead(IrExpression Value, string Name, RedeType Type, SourceLocation? Location) : IrExpression(Type, Location);
 
+/// <summary>
+/// <c>target is value</c> (S-DATA-2). Every value is worked out, and then the targets are set from left to right.
+/// </summary>
+public sealed record IrChange(ImmutableArray<IrDataChange> Changes, SourceLocation? Location) : IrStatement(Location);
+
+/// <summary>
+/// New data for one place. <paramref name="Target"/> is the expression that reads the place, and what it reads is set instead:
+/// in <c>segment(start)(x) is 5</c>, the <c>x</c> of the <c>start</c> that is inside <c>segment</c>. The value has its type.
+/// </summary>
+public sealed record IrDataChange(IrExpression Target, IrExpression Value);
+
 /// <summary>What an <see cref="IrOperator"/> does (S-NUM-2).</summary>
 public enum IrOperatorKind
 {

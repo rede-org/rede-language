@@ -207,6 +207,7 @@ public sealed record IrOrderingDto
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(IrEvaluateStatementDto), "evaluate")]
+[JsonDerivedType(typeof(IrChangeStatementDto), "change")]
 public abstract record IrStatementDto
 {
     public LocationDto? Location { get; init; }
@@ -219,6 +220,28 @@ public abstract record IrStatementDto
 public sealed record IrEvaluateStatementDto : IrStatementDto
 {
     public required IrExpressionDto Target { get; init; }
+}
+
+/// <summary>
+/// Gives data of contexts and records new values (semantics S-DATA-2). Every value is worked out first, in order, and then the
+/// targets are set in order.
+/// </summary>
+public sealed record IrChangeStatementDto : IrStatementDto
+{
+    public required IReadOnlyList<IrDataChangeDto> Changes { get; init; }
+}
+
+/// <summary>New data for one place.</summary>
+public sealed record IrDataChangeDto
+{
+    /// <summary>
+    /// The expression that reads the place, and what it reads is set instead: with <c>read</c> x of <c>read</c> start of an
+    /// input, the <c>x</c> of the <c>start</c> that is inside the input, not of a copy.
+    /// </summary>
+    public required IrExpressionDto Target { get; init; }
+
+    /// <summary>Has the target's type. Where the source has <c>itself</c>, the target's expression is repeated.</summary>
+    public required IrExpressionDto Value { get; init; }
 }
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]

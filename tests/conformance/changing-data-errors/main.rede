@@ -1,0 +1,25 @@
+Order :: a String and a Num : context name, total.
+Position :: Num, Num : context x, y.
+Score :: a Num of points : context.
+
+`RL2011: a total is a number.`
+Wrong Type :: an Order : operation <order>?
+    order(total) is "ten".
+
+`RL2010: a Position has no primary value.`
+No Primary Value :: a Position : operation <position>?
+    position is 5.
+
+`RL2023: one value for each name.`
+Wrong Count :: a Position : operation <position>?
+    position(x, y) is {1},
+    position(x) is {1}.
+
+`RL1016: only a name or its details can be changed.`
+Not A Name :: a Score : operation <score>?
+    score + 1 is 5.
+
+`RL2024: which of the two would 'itself' be?`
+Misplaced Itself :: a Position and a Score : operation <position, score>?
+    position(x, y) is {itself, 0},
+    evaluate itself.

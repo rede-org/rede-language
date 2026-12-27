@@ -398,6 +398,10 @@ internal sealed class ProgramBinder(
             {
                 body.Add(BindEvaluate(evaluate, scope));
             }
+            else if (statement is ChangeStatementSyntax change && BindChange(change, scope) is { } bound)
+            {
+                body.Add(bound);
+            }
         }
 
         return new IrOperation(
@@ -414,7 +418,117 @@ internal sealed class ProgramBinder(
 
     /// <summary>What an operation's logic is bound with: its source and language version, its name, its input contexts, and what it depends on so far.</summary>
     private sealed record LogicScope(
-        SourceText Source, LanguageVersion LanguageVersion, string Operation, IReadOnlyList<IrParameter> Parameters, List<IrSymbolId> DependsOn);
+        SourceText Source, LanguageVersion LanguageVersion, string Operation, IReadOnlyList<IrParameter> Parameters, List<IrSymbolId> DependsOn)
+    {
+        /// <summary>G-IS-1: what <c>itself</c> is in the value that is being bound; null where it means nothing.</summary>
+        public IrExpression? Itself { get; init; }
+    }
+
+    /// <summary>G-IS-1: gives data of a context or record new values (S-DATA-2). Null if that isn't valid, which is reported.</summary>
+    private IrChange? BindChange(ChangeStatementSyntax change, LogicScope scope)
+    {
+        var location = new SourceLocation(scope.Source, change.Span);
+        if (!RequireFeature(LanguageFeature.ChangingData, scope.LanguageVersion, location))
+        {
+            return null;
+        }
+
+        var targets = BindTargets(change.Target, scope);
+        var values = change.Value is ValuesExpressionSyntax several ? several.Values : [change.Value];
+        var isCountValid = targets.Count == values.Length && targets.Count > 1 == change.Value is ValuesExpressionSyntax;
+        if (!isCountValid && change.Target is not MissingExpressionSyntax)
+        {
+            diagnostics.Report(DiagnosticDescriptors.ValueCountMismatch, location, targets.Count, values.Length);
+        }
+
+        // Every value is bound, so that its own mistakes are reported whatever is wrong with the target.
+        var changes = ImmutableArray.CreateBuilder<IrDataChange>();
+        for (var i = 0; i < values.Length; i++)
+        {
+            var target = isCountValid ? targets[i].Place : new IrErrorExpression(location);
+            var value = BindExpression(values[i], scope with { Itself = targets.Count > 1 ? null : target });
+            changes.Add(new IrDataChange(target, isCountValid ? Suit(value, target.Type, targets[i].Written, scope) : value));
+        }
+
+        return isCountValid ? new IrChange(changes.ToImmutable(), location) : null;
+    }
+
+    /// <summary>
+    /// The data that a target names, each as the expression that reads it, and as it is written. A context's own name stands
+    /// for its primary value.
+    /// </summary>
+    private List<(IrExpression Place, string Written)> BindTargets(ExpressionSyntax target, LogicScope scope)
+    {
+        var location = new SourceLocation(scope.Source, target.Span);
+        switch (target)
+        {
+            case InputExpressionSyntax name:
+                var input = BindInput(name, scope);
+                if (input.Type.IsError)
+                {
+                    return [(input, name.Name.Text)];
+                }
+
+                if (PrimaryOf(input.Type) is { } primary)
+                {
+                    return [(new IrRead(input, primary.Name, primary.Type, location), name.Name.Text)];
+                }
+
+                diagnostics.Report(DiagnosticDescriptors.NoPrimaryValue, location, _typesById[input.Type.Name].Name,
+                    $"it can't get a new one{ExampleOfData(input.Type, null, name)}");
+                return [(new IrErrorExpression(location), name.Name.Text)];
+
+            case DetailExpressionSyntax detail:
+                return [(BindDetail(detail, location, scope), Written(detail))];
+
+            case DetailsExpressionSyntax details:
+                var value = BindExpression(details.Value, scope);
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                var places = new List<(IrExpression, string)>();
+                foreach (var name in details.Names)
+                {
+                    var nameLocation = new SourceLocation(scope.Source, name.Span);
+                    if (!name.IsMissing && !seen.Add(name.Text))
+                    {
+                        diagnostics.Report(DiagnosticDescriptors.DuplicateValueName, nameLocation, name.Text, Written(details));
+                    }
+
+                    places.Add((ReadData(value, name, nameLocation, scope), $"{Written(details.Value)}({name.Text})"));
+                }
+
+                return places;
+
+            default:
+                return [(new IrErrorExpression(location), "")];
+        }
+
+        static string Written(ExpressionSyntax expression) => expression switch
+        {
+            InputExpressionSyntax input => input.Name.Text,
+            DetailExpressionSyntax detail => $"{Written(detail.Value)}({detail.Name.Text})",
+            DetailsExpressionSyntax details => Written(details.Value),
+            _ => "",
+        };
+    }
+
+    /// <summary>
+    /// The value as one of type <paramref name="needed"/>, reading its primary value if that is what suits (S-DATA-1). If
+    /// neither does, that is reported, where <paramref name="target"/> is what the value is for.
+    /// </summary>
+    private IrExpression Suit(IrExpression value, RedeType needed, string target, LogicScope scope)
+    {
+        var read = ReadPrimary(value, needed);
+        if (!RedeType.IsAssignable(read.Type, needed))
+        {
+            var hint = needed == RedeType.String && IsNumber(value.Type) ? "; use 'to String' to convert it"
+                : !needed.IsBuiltIn && PrimaryOf(needed) is { } primary && RedeType.IsAssignable(ReadPrimary(value, primary.Type).Type, primary.Type)
+                    ? $"; use 'as {_typesById[needed.Name].Name}'"
+                : "";
+            diagnostics.Report(DiagnosticDescriptors.PrimaryValueMismatch, value.Location, Capitalize(Describe(value.Type)), target, $"which is {Describe(needed)}", hint);
+        }
+
+        return read;
+    }
 
     /// <summary>G-OP-4: both sides must be numbers, or for <c>=</c> both text (S-WHEN-1). Null if the condition isn't valid, which is reported.</summary>
     private IrCondition? BindCondition(WhenConditionSyntax condition, SourceLocation location, LogicScope scope)
@@ -533,6 +647,14 @@ internal sealed class ProgramBinder(
 
             case InputExpressionSyntax input:
                 return BindInput(input, scope);
+
+            case ItselfExpressionSyntax:
+                if (scope.Itself is null && RequireFeature(LanguageFeature.ChangingData, scope.LanguageVersion, location))
+                {
+                    diagnostics.Report(DiagnosticDescriptors.MisplacedItself, location);
+                }
+
+                return scope.Itself is null ? new IrErrorExpression(location) : scope.Itself with { Location = location };
 
             case DetailExpressionSyntax detail:
                 return BindDetail(detail, location, scope);
@@ -708,15 +830,18 @@ internal sealed class ProgramBinder(
         var location = new SourceLocation(scope.Source, syntax.Span);
         if (!type.IsBuiltIn && primary is null)
         {
-            var example = FieldsOf(type).FirstOrDefault(f => wanted is null ? f.Type.IsBuiltIn : f.Type == wanted) is { } field && syntax is InputExpressionSyntax input
-                ? $"; name one of its data instead, such as '{input.Name.Text}({field.Name})'"
-                : "";
-            diagnostics.Report(DiagnosticDescriptors.NoPrimaryValue, location, _typesById[type.Name].Name, consequence + example);
+            diagnostics.Report(DiagnosticDescriptors.NoPrimaryValue, location, _typesById[type.Name].Name, consequence + ExampleOfData(type, wanted, syntax));
             return;
         }
 
         diagnostics.Report(DiagnosticDescriptors.OperandMismatch, location, requirement, place, DescribeWithPrimary(type));
     }
+
+    /// <summary>A hint that names data of type <paramref name="wanted"/>, or of any built-in type if null.</summary>
+    private string ExampleOfData(RedeType type, RedeType? wanted, ExpressionSyntax syntax) =>
+        FieldsOf(type).FirstOrDefault(f => wanted is null ? f.Type.IsBuiltIn : f.Type == wanted) is { } field && syntax is InputExpressionSyntax input
+            ? $"; name one of its data instead, such as '{input.Name.Text}({field.Name})'"
+            : "";
 
     private string DescribeWithPrimary(RedeType type) =>
         Describe(type) + (PrimaryOf(type) is { } primary ? $", whose primary value is {Describe(primary.Type)}" : "");
@@ -748,18 +873,22 @@ internal sealed class ProgramBinder(
             return new IrErrorExpression(location);
         }
 
-        var value = BindExpression(detail.Value, scope);
-        if (value.Type.IsError || detail.Name.IsMissing)
+        return ReadData(BindExpression(detail.Value, scope), detail.Name, location, scope);
+    }
+
+    private IrExpression ReadData(IrExpression value, NameSyntax name, SourceLocation location, LogicScope scope)
+    {
+        if (value.Type.IsError || name.IsMissing)
         {
             return new IrErrorExpression(location);
         }
 
-        if (FieldsOf(value.Type).FirstOrDefault(f => !f.IsPrimary && f.Name == detail.Name.Text) is { } field)
+        if (FieldsOf(value.Type).FirstOrDefault(f => !f.IsPrimary && f.Name == name.Text) is { } field)
         {
             return new IrRead(value, field.Name, field.Type, location);
         }
 
-        ReportUnknownData(detail.Name, value.Type, scope);
+        ReportUnknownData(name, value.Type, scope);
         return new IrErrorExpression(location);
     }
 
@@ -910,7 +1039,7 @@ internal sealed class ProgramBinder(
             }
             else if (!RedeType.IsAssignable(value.Type, primary.Type))
             {
-                diagnostics.Report(DiagnosticDescriptors.PrimaryValueMismatch, location, Capitalize(Describe(value.Type)), targetName, Describe(primary.Type),
+                diagnostics.Report(DiagnosticDescriptors.PrimaryValueMismatch, location, Capitalize(Describe(value.Type)), targetName, $"whose primary value is {Describe(primary.Type)}",
                     primary.Type == RedeType.String && IsNumber(value.Type)
                         && LanguageFeatures.IsAvailable(LanguageFeature.Converting, scope.LanguageVersion) ? $"; use 'to {targetName}' to convert it" : "");
             }

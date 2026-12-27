@@ -403,7 +403,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   operation-rest        = "operation" , condition , [ "?" , logic ] , "." ;
   condition             = parameters | qualifications | parameters , qualifications ;
   logic                 = statement , { "," , statement } ;
-  statement             = evaluate-statement ;
+  statement             = evaluate-statement | change-statement ;
   ```
 - **Meaning:** Declares an **operation**: procedural logic and a prescription of *when* it occurs. Its parts are its name, an optional description (which names the types of the contexts it requires, [G-OP-2](#g-op-2)), its parameters, its qualifications ([G-OP-3](#g-op-3)), and, after `?`, its logic: statements separated by commas. The parameters and qualifications are the operation's **evaluation condition**: they say when it occurs. Parameters or `when initialized` are required, since an operation without a condition could never occur. An operation without logic has no `?` and ends with `.` directly; one declared in a capability is *external*, with its logic supplied per target by a binding. Whitespace and line breaks inside the declaration have no meaning; punctuation decides its structure.
 - **Semantics:** [S-INIT-1](Semantics.md#s-init-1), [S-EVAL-1](Semantics.md#s-eval-1), [S-CAP-1](Semantics.md#s-cap-1), [S-ERR-1](Semantics.md#s-err-1)
@@ -424,7 +424,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `Hello :: operation? evaluate "Hello" as Console Message.`: nothing says when it occurs (RL1011).
   - `Hello :: operation when initialized? "Hello" as Console Message.`: the logic needs a statement such as `evaluate` (RL1008).
 - **Produces:** `IrOperation`: description, parameters, qualifications, body (statements), whether it is external, and what it depends on
-- **In 0.2:** a statement may also change data ([G-IS-1](#g-is-1)) or name a value ([G-IS-2](#g-is-2)).
+- **In 0.2:** a statement may also name a value ([G-IS-2](#g-is-2)).
 - **Feature:** [L002](../Features/FeatureMap.html#L002)
 - **Since:** 0.1
 - **Status:** Implemented
@@ -557,21 +557,22 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Meaning:** Gives a new value to data of a context or record. The name alone stands for the primary value. `details` name several data of the same thing, which take the values in `{ }` in order. In a value, `itself` is what the target holds now.
 - **Semantics:** [S-DATA-2](Semantics.md#s-data-2), [S-DATA-3](Semantics.md#s-data-3)
 - **Constraints:**
-  - The name must be one that the operation already has: a parameter or a named value. Otherwise the statement is [G-IS-2](#g-is-2).
+  - The name must be one that the operation already has: a parameter or a named value. Otherwise it is an error (**RL2014**), until [G-IS-2](#g-is-2) is built.
   - The value must suit the type of what is changed (**RL2011**). A context changed by its name alone must have a primary value (**RL2010**).
-  - There must be as many values as names, and `{ }` only with several names (new code).
-  - Only a name or its details can be changed (new code).
-  - `itself` can't be used when several data are changed at once (new code).
+  - There must be as many values as names, and `{ }` only with several names (**RL2023**). A name appears once (**RL2005**).
+  - Only a name or its details can be changed (**RL1016**).
+  - `itself` can't be used when several data are changed at once, or outside of a change (**RL2024**).
+  - It needs language 0.2 (**RL9002**).
 - **Valid examples:** `order(total) is order(quantity) * order(price)`, `score is score + 1`, `order(total) is itself + 1`, `position(x, y) is {1, 2}`
 - **Invalid examples:**
   - `order(total) is "ten"` (RL2011)
-  - `position(x, y) is {1}`: two names, one value.
-  - `score + 1 is 5`
-- **Produces:** assigned when implemented
+  - `position(x, y) is {1}`: two names, one value (RL2023).
+  - `score + 1 is 5` (RL1016)
+- **Produces:** `IrChange` (each target as the `IrRead` of its place, and its value)
 - **Feature:** [L015](../Features/FeatureMap.html#L015)
 - **Since:** 0.2
-- **Status:** Specified
-- **Conformance:** none yet
+- **Status:** Implemented
+- **Conformance:** `changing-data`, `changing-data-errors`
 
 ### G-IS-2
 
@@ -780,7 +781,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Produces:** `IrOperator` and `IrNegative`, with the type of the left side. Parentheses only decide the structure. `-` directly before a number is part of its `IrLiteral`.
 - **Feature:** [L013](../Features/FeatureMap.html#L013)
 - **Since:** 0.2
-- **Status:** Implemented, except for instances and `itself`
+- **Status:** Implemented, except for instances
 - **Conformance:** `arithmetic`, `arithmetic-errors`, `text-with-values`
 
 ### G-VAL-8

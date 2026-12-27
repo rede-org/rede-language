@@ -108,8 +108,8 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Kind:** keyword
 - **Spelling:** `itself`
 - **Token:** `TokenKind.ItselfKeyword`
-- **Meaning:** Names a type's **primary value**: the data value the type adapts. It can be omitted when a declaration has a single type and no default; it's needed to give that value a default, or to name it alongside other data values.
-- **Used in:** [G-DATA-3](Grammar.md#g-data-3)
+- **Meaning:** Names a type's **primary value**: the data value the type adapts. It can be omitted when a declaration has a single type and no default; it's needed to give that value a default, or to name it alongside other data values. Since 0.2, in the new value of an `is` statement, it is the value being replaced.
+- **Used in:** [G-DATA-3](Grammar.md#g-data-3), [G-IS-1](Grammar.md#g-is-1)
 - **Example:** `Some Num :: Num : context itself[-1].`
 - **Since:** 0.1
 - **Status:** Implemented
@@ -233,6 +233,17 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Since:** 0.1
 - **Status:** Implemented
 
+### `is`
+
+- **Kind:** keyword
+- **Spelling:** `is`
+- **Token:** `TokenKind.IsKeyword`
+- **Meaning:** Gives data a new value.
+- **Used in:** [G-IS-1](Grammar.md#g-is-1)
+- **Example:** `order(total) is order(quantity) * order(price)`
+- **Since:** 0.2
+- **Status:** Implemented
+
 ### `not`
 
 - **Kind:** keyword
@@ -252,6 +263,17 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** Converts a number to text, on its own or as the primary value of a new context or record.
 - **Used in:** [G-VAL-8](Grammar.md#g-val-8)
 - **Example:** `score to Console Message`
+- **Since:** 0.2
+- **Status:** Implemented
+
+### Braces
+
+- **Kind:** symbol (paired)
+- **Spelling:** `{` opens, `}` closes
+- **Token:** `TokenKind.OpenBrace`, `TokenKind.CloseBrace`
+- **Meaning:** Enclose one value for each of several data that are changed together.
+- **Used in:** [G-IS-1](Grammar.md#g-is-1)
+- **Example:** `position(x, y) is {1, 2}`
 - **Since:** 0.2
 - **Status:** Implemented
 
@@ -410,7 +432,5 @@ Specified, and not built yet. Each becomes an entry of its own when it is. `is`,
 
 | Spelling | Kind | Meaning | Used in |
 |---|---|---|---|
-| `is` | keyword | Changes data, or names a value | [G-IS-1](Grammar.md#g-is-1), [G-IS-2](Grammar.md#g-is-2) |
-| `{ }` | symbol | Several values for several data | [G-IS-1](Grammar.md#g-is-1) |
-| `itself` | keyword | Also the value being replaced | [G-IS-1](Grammar.md#g-is-1) |
+| `is` | keyword | Also names a value | [G-IS-2](Grammar.md#g-is-2) |
 

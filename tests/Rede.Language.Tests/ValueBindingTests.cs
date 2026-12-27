@@ -131,6 +131,10 @@ public class ValueBindingTests
     [InlineData("evaluate 7 to Text")]
     [InlineData("evaluate \"7\" to Score")]
     [InlineData("evaluate visitor(visits) to Text")]
+    [InlineData("score is 5")]
+    [InlineData("visitor(visits) is 5")]
+    [InlineData("score is massage + 1")]
+    [InlineData("evaluate itself")]
     public void A_0_1_program_is_told_which_version_a_value_needs(string logic) =>
         Assert.Equal(["RL9002"], Analyze(logic, "0.1").Diagnostics.Select(d => d.Code));
 
@@ -324,6 +328,64 @@ public class ValueBindingTests
             ContractMapper.ToDto(Analyze(@"evaluate ""a\(1)"" as Text").Program), RedeJson.Compact.IrProgramDto);
 
         Assert.Contains("\"kind\":\"text\",\"parts\":[{\"kind\":\"literal\"", json);
+    }
+
+    // ---- L015: changing data ----
+
+    [Theory]
+    [InlineData("score is 5", "change (read itself : Num (input score : Score), literal Num 5)")]
+    [InlineData("score is score + 1",
+        "change (read itself : Num (input score : Score), read itself : Num (operator add : Score (input score : Score, literal Num 1)))")]
+    [InlineData("score is itself + 1",
+        "change (read itself : Num (input score : Score), operator add : Num (read itself : Num (input score : Score), literal Num 1))")]
+    [InlineData("score is bonus", "change (read itself : Num (input score : Score), read itself : Num (input bonus : Bonus))")]
+    [InlineData("segment(start)(x) is itself",
+        "change (read x : Num (read start : Point (input segment : Segment)), read x : Num (read start : Point (input segment : Segment)))")]
+    [InlineData("segment(start) is segment(finish)",
+        "change (read start : Point (input segment : Segment), read finish : Point (input segment : Segment))")]
+    [InlineData("segment(start)(x, y) is {1, 2}",
+        "change (read x : Num (read start : Point (input segment : Segment)), literal Num 1, read y : Num (read start : Point (input segment : Segment)), literal Num 2)")]
+    [InlineData("nested is 5 as Points", "change (read itself : Points (input nested : Nested), as Points (literal Num 5))")]
+    [InlineData("text is \"is \\(score)\"",
+        "change (read itself : String (input text : Text), text (literal String \"is \", convert : String (read itself : Num (input score : Score))))")]
+    [InlineData("score is 1, evaluate score", "change (read itself : Num (input score : Score), literal Num 1); evaluate (input score : Score)")]
+    public void Changes_data(string logic, string expected) => AssertBinds(logic, expected);
+
+    [Theory]
+    [InlineData("score is \"five\"", "RL2011", "A String can't be used as 'score', which is a Num.")]
+    [InlineData("text is score", "RL2011", "The context 'Score' can't be used as 'text', which is a String; use 'to String' to convert it.")]
+    [InlineData("segment(start)(x) is text", "RL2011", "The context 'Text' can't be used as 'segment(start)(x)', which is a Num.")]
+    [InlineData("nested is 5", "RL2011", "A Num can't be used as 'nested', which is the record 'Points'; use 'as Points'.")]
+    [InlineData("visitor is 5", "RL2010",
+        "'Visitor' has no primary value, so it can't get a new one; name one of its data instead, such as 'visitor(first name)'.")]
+    [InlineData("segment(start)(x, y) is {1}", "RL2023",
+        "Every name needs one value, and '{ }' goes around them only if there are several, but here are 2 name(s) and 1 value(s).")]
+    [InlineData("segment(start)(x, y) is 1", "RL2023",
+        "Every name needs one value, and '{ }' goes around them only if there are several, but here are 2 name(s) and 1 value(s).")]
+    [InlineData("score is {1}", "RL2023",
+        "Every name needs one value, and '{ }' goes around them only if there are several, but here are 1 name(s) and 1 value(s).")]
+    [InlineData("segment(start)(x, x) is {1, 2}", "RL2005", "'x' is named more than once in 'segment(start)'.")]
+    [InlineData("segment(start)(x, z) is {1, 2}", "RL2017", "The record 'Point' has no data called 'z'; it has 'x', 'y'.")]
+    [InlineData("score + 1 is 5", "RL1016", "Expected a name before 'is', with its details if needed, such as 'order(total)'; nothing else can be changed.")]
+    [InlineData("5 is 5", "RL1016", "Expected a name before 'is', with its details if needed, such as 'order(total)'; nothing else can be changed.")]
+    [InlineData("(score) is 5", "RL1016", "Expected a name before 'is', with its details if needed, such as 'order(total)'; nothing else can be changed.")]
+    [InlineData("score is", "RL1009", "Expected a value (such as a string, a number or an input context) but found '.'.")]
+    [InlineData("is 5", "RL1008", "Expected a statement ('evaluate', or a name and 'is') but found the keyword 'is'.")]
+    [InlineData("score", "RL1008", "Expected a statement ('evaluate', or a name and 'is') but found 'score'.")]
+    [InlineData("evaluate segment(start, finish) as Text", "RL1001", "Expected ')' but found ','.")]
+    public void Explains_mistakes_in_changing_data(string logic, string code, string message) => AssertMessage(logic, code, message);
+
+    [Theory]
+    [InlineData("evaluate itself as Score")]
+    [InlineData("segment(start)(x, y) is {itself, 1}")]
+    public void Itself_is_a_value_only_where_one_name_is_changed(string logic) => AssertReports(logic, "RL2024");
+
+    [Fact]
+    public void Serializes_changes()
+    {
+        var json = JsonSerializer.Serialize(ContractMapper.ToDto(Analyze("score is 5").Program), RedeJson.Compact.IrProgramDto);
+
+        Assert.Contains("\"kind\":\"change\",\"changes\":[{\"target\":{\"kind\":\"read\"", json);
     }
 
     // ---- L010: conditions ----

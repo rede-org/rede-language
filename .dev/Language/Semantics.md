@@ -12,8 +12,8 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 | [S-STATE-1](#s-state-1) | Every data value has a default. There is no null. |
 | [S-NUM-1](#s-num-1) | A `Num` is an exact number of any size. |
 | [S-DATA-1](#s-data-1) | Reading a context or record gives its current data. |
-| [S-DATA-2](#s-data-2) | `is` changes the context itself, and everyone who has it sees that. *(0.2)* |
-| [S-DATA-3](#s-data-3) | Records, numbers and text are copied. Contexts are shared. *(0.2)* |
+| [S-DATA-2](#s-data-2) | `is` changes the context itself, and everyone who has it sees that. |
+| [S-DATA-3](#s-data-3) | Records, numbers and text are copied. Contexts are shared. |
 | [S-NEW-1](#s-new-1) | A type's name makes a new instance, and a named value lasts until its operation ends. *(0.2)* |
 | [S-NUM-2](#s-num-2) | Arithmetic is exact, except that endless quotients keep 34 digits. |
 | [S-NUM-3](#s-num-3) | Arithmetic on a context gives a new one, with its other data copied. |
@@ -51,11 +51,10 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 - **Rule:** A context holds state: only contexts can be evaluated, and only contexts can be what an operation requires. A record is organized data used inside contexts, and is never evaluated. A context is never part of another context or of a record.
 - **Example:** With `Point :: Num, Num : record x, y.` and `Segment :: from one Point to another Point : context start, finish.`, a `Segment` holds two points. Only the `Segment` can be evaluated.
-- **Details:** A record inside a context is part of that context's state, not a unit of state of its own.
+- **Details:** A record inside a context is part of that context's state, not a unit of state of its own. How a context changes is [S-DATA-2](#s-data-2).
 - **Why:** If contexts could nest, the language would have to say whether an outer context reacts when an inner one changes, and whether evaluating one evaluates the other. Records give structure without those questions.
 - **Analyzer:** Rejects a context used as data (`RL2003`), a record as a parameter (`RL2009`), and evaluating anything but a context (`RL2012`).
-- **Not decided:** How a context changes after it is created, how long it lives, and what reacts to a change.
-- **In 0.2:** contexts can change ([S-DATA-2](#s-data-2)). What reacts to a change is still not decided.
+- **Not decided:** How long a context lives, and what reacts to a change.
 - **Feature:** [L001](../Features/FeatureMap.html#L001) · **Grammar:** [G-DATA-1](Grammar.md#g-data-1), [G-DATA-2](Grammar.md#g-data-2) · **Since:** 0.1
 
 ### S-STATE-1
@@ -100,7 +99,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Details:** With several targets, every value is worked out first, and then they are set from left to right. `itself` is the target's value before the change. A change doesn't make any operation occur. A name never moves to another context.
 - **Analyzer:** Rejects a value that doesn't suit the target (`RL2011`), and a context without a primary value changed by its name alone (`RL2010`).
 - **Not decided:** Whether something can react to a change. The book's behaviors do.
-- **Feature:** [L015](../Features/FeatureMap.html#L015) · **Grammar:** [G-IS-1](Grammar.md#g-is-1) · **Since:** 0.2, specified and not built yet
+- **Feature:** [L015](../Features/FeatureMap.html#L015) · **Grammar:** [G-IS-1](Grammar.md#g-is-1) · **Since:** 0.2
 
 ### S-DATA-3
 
@@ -110,7 +109,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Example:** After `segment(start) is other(start)`, `segment(start)(x) is 5` leaves `other` as it was.
 - **Details:** Records inside a record are copied with it. A runtime may avoid the actual copying, as long as a program can't tell.
 - **Analyzer:** Nothing. The type says which applies.
-- **Feature:** [L015](../Features/FeatureMap.html#L015) · **Grammar:** [G-IS-1](Grammar.md#g-is-1), [G-IS-2](Grammar.md#g-is-2) · **Since:** 0.2, specified and not built yet
+- **Feature:** [L015](../Features/FeatureMap.html#L015) · **Grammar:** [G-IS-1](Grammar.md#g-is-1), [G-IS-2](Grammar.md#g-is-2) · **Since:** 0.2
 
 ### S-NEW-1
 
@@ -245,12 +244,11 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 **An operation's input contexts**
 
-- **Rule:** When an operation occurs, each of its parameters names the context it was given ([S-EVAL-1](#s-eval-1), [S-EVAL-2](#s-eval-2)). Using that name in the operation's logic gives that same instance, never a copy or a new one. It stays available until the operation has finished. Its data can be read ([S-DATA-1](#s-data-1)).
+- **Rule:** When an operation occurs, each of its parameters names the context it was given ([S-EVAL-1](#s-eval-1), [S-EVAL-2](#s-eval-2)). Using that name in the operation's logic gives that same instance, never a copy or a new one. It stays available until the operation has finished. Its data can be read ([S-DATA-1](#s-data-1)) and changed ([S-DATA-2](#s-data-2)).
 - **Example:** `Say Together :: Console Message with Console Message : operation <a, b>? evaluate a, evaluate b.` occurs when two messages are evaluated together. It evaluates the first alone, waits for everything that causes, and then evaluates the second alone.
 - **Details:** An input can be used any number of times, or not at all. Evaluating it follows the same rules as evaluating any context, so an operation that requires only a `Console Message` and evaluates it causes itself, without end ([S-TERM-1](#s-term-1)). In `evaluate <a, a>`, the one instance counts as two contexts, and both parameters are given it.
-- **Why:** Other operations have to see the context that was evaluated, and not one that only looks like it. The difference will show once contexts can change.
+- **Why:** Other operations have to see the context that was evaluated, and not one that only looks like it. The difference shows as soon as one is changed.
 - **Analyzer:** Records each use with the parameter's name and type (IR kind `input`). Rejects a name that isn't one of the operation's parameters (`RL2014`).
-- **In 0.2:** an input's data can be changed ([S-DATA-2](#s-data-2)).
 - **Feature:** [L003](../Features/FeatureMap.html#L003) · **Grammar:** [G-VAL-4](Grammar.md#g-val-4), [G-OP-2](Grammar.md#g-op-2) · **Since:** 0.1
 
 ---
@@ -279,11 +277,10 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 - **Rule:** When several operations occur for the same reason (at startup, or for one `evaluate`), their order is unspecified. It must be the same every time the same compiled program runs.
 - **Example:** If two operations both require a `Console Message`, evaluating one performs both. Which is first isn't defined, but it doesn't change from one run to the next.
-- **Details:** Programs must not rely on the order they observe. Another version of a tool, or a change elsewhere in the program, may change it. Every operation finishes before the next begins ([S-CONC-1](#s-conc-1)).
+- **Details:** Since 0.2, operations can change contexts that others were given ([S-DATA-2](#s-data-2)), so the order can change a result. Programs must not rely on the order they observe. Another version of a tool, or a change elsewhere in the program, may change it. Every operation finishes before the next begins ([S-CONC-1](#s-conc-1)).
 - **Why:** A program that doesn't state an order says that the order doesn't matter to it.
 - **Analyzer:** Nothing yet, since source can't state an order.
 - **Not decided:** Stating an order with `before` and `after`, planned as [L005](../Features/FeatureMap.html#L005).
-- **In 0.2:** operations can change contexts that others were given, so an unspecified order can now change a result.
 - **Feature:** [L005](../Features/FeatureMap.html#L005) · **Grammar:** none yet · **Since:** 0.1
 
 ### S-CONC-1

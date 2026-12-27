@@ -302,6 +302,21 @@ public sealed class WhenConditionSyntax(
 
 public abstract class StatementSyntax : SyntaxNode;
 
+/// <summary>
+/// G-IS-1: <c>target is value</c>. The target is a name (<see cref="InputExpressionSyntax"/>), one of its details
+/// (<see cref="DetailExpressionSyntax"/>), several (<see cref="DetailsExpressionSyntax"/>), or missing.
+/// </summary>
+public sealed class ChangeStatementSyntax(ExpressionSyntax target, Token isKeyword, ExpressionSyntax value) : StatementSyntax
+{
+    public ExpressionSyntax Target { get; } = target;
+    public Token IsKeyword { get; } = isKeyword;
+
+    /// <summary>A value, or <see cref="ValuesExpressionSyntax"/> for several.</summary>
+    public ExpressionSyntax Value { get; } = value;
+
+    public override IEnumerable<Token> DescendantTokens() => Target.DescendantTokens().Append(IsKeyword).Concat(Value.DescendantTokens());
+}
+
 /// <summary>G-EVAL-1: <c>evaluate value</c>, or <c>evaluate &lt;value, value&gt;</c>.</summary>
 public sealed class EvaluateStatementSyntax(Token evaluateKeyword, ExpressionSyntax target) : StatementSyntax
 {
@@ -338,6 +353,41 @@ public sealed class StringLiteralSyntax(Token literal) : ExpressionSyntax
     public bool IsTerminated => !TokenFacts.IsUnclosedString(Literal);
 
     public override IEnumerable<Token> DescendantTokens() => [Literal];
+}
+
+/// <summary>G-IS-1: <c>itself</c> as a value, which is what the data that is changed holds before the change.</summary>
+public sealed class ItselfExpressionSyntax(Token itselfKeyword) : ExpressionSyntax
+{
+    public Token ItselfKeyword { get; } = itselfKeyword;
+    public override IEnumerable<Token> DescendantTokens() => [ItselfKeyword];
+}
+
+/// <summary>G-IS-1: <c>value(name, name)</c>, several data of the same thing. Only the target of a change can be this.</summary>
+public sealed class DetailsExpressionSyntax(
+    ExpressionSyntax value, Token openParenthesis, ImmutableArray<NameSyntax> names, ImmutableArray<Token> separators, Token closeParenthesis)
+    : ExpressionSyntax(value)
+{
+    public ExpressionSyntax Value { get; } = value;
+    public Token OpenParenthesis { get; } = openParenthesis;
+    public ImmutableArray<NameSyntax> Names { get; } = names;
+    public ImmutableArray<Token> Separators { get; } = separators;
+    public Token CloseParenthesis { get; } = closeParenthesis;
+
+    public override IEnumerable<Token> DescendantTokens() =>
+        Value.DescendantTokens().Append(OpenParenthesis).Concat(Separated(Names, Separators)).Append(CloseParenthesis);
+}
+
+/// <summary>G-IS-1: <c>{ value, value }</c>, a value for each of several data. Only a change can have this.</summary>
+public sealed class ValuesExpressionSyntax(
+    Token openBrace, ImmutableArray<ExpressionSyntax> values, ImmutableArray<Token> separators, Token closeBrace)
+    : ExpressionSyntax(values.AsSpan())
+{
+    public Token OpenBrace { get; } = openBrace;
+    public ImmutableArray<ExpressionSyntax> Values { get; } = values;
+    public ImmutableArray<Token> Separators { get; } = separators;
+    public Token CloseBrace { get; } = closeBrace;
+
+    public override IEnumerable<Token> DescendantTokens() => Separated(Values, Separators).Prepend(OpenBrace).Append(CloseBrace);
 }
 
 /// <summary>G-LEX-5: a string with values in it. There is one more piece of text than there are values.</summary>

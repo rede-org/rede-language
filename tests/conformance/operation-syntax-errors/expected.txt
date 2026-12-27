@@ -1,5 +1,5 @@
 main.rede(3,36): error RL9002: A condition other than 'when initialized' requires language version 0.2 or later.
-main.rede(4,49): error RL1008: Expected a statement (such as 'evaluate') but found '"Hello"'.
+main.rede(4,49): error RL1008: Expected a statement ('evaluate', or a name and 'is') but found '"Hello"'.
 main.rede(5,55): error RL1009: Expected a value (such as a string, a number or an input context) but found 'as'.
 main.rede(6,72): error RL1010: Expected a name but found '.'.
 main.rede(7,55): error RL9002: Putting a value in a string requires language version 0.2 or later.

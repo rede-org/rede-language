@@ -25,7 +25,7 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor ExpectedStandInValue = Error("RL1005", "Expected a number or string inside '[' and ']' but found {0}.");    // G-DATA-4
     public static readonly DiagnosticDescriptor ExpectedQualification = Error("RL1006", "Expected a qualification (such as 'when initialized'), '?' or '.' but found {0}."); // G-OP-3
     public static readonly DiagnosticDescriptor ExpectedInitialized = Error("RL1007", "Expected 'initialized' or a condition (such as 'count > 0') after 'when' but found {0}."); // G-OP-3
-    public static readonly DiagnosticDescriptor ExpectedStatement = Error("RL1008", "Expected a statement (such as 'evaluate') but found {0}.");            // G-OP-1
+    public static readonly DiagnosticDescriptor ExpectedStatement = Error("RL1008", "Expected a statement ('evaluate', or a name and 'is') but found {0}.");            // G-OP-1
     public static readonly DiagnosticDescriptor ExpectedValue = Error("RL1009", "Expected a value (such as a string, a number or an input context) but found {0}.");                     // G-VAL-1, G-VAL-4
     public static readonly DiagnosticDescriptor ExpectedName = Error("RL1010", "Expected a name but found {0}.");                                          // G-NAME-1
     public static readonly DiagnosticDescriptor ExpectedEvaluationCondition = Error("RL1011", "Expected an evaluation condition after 'operation' (parameters such as '<message>', or 'when initialized') but found {0}."); // G-OP-1
@@ -36,6 +36,8 @@ public static class DiagnosticDescriptors
 
     public static readonly DiagnosticDescriptor ExpectedComparison = Error("RL1014", "Expected a comparison ('=', '<', '>', '<=' or '>=') after the value but found {0}; a value isn't a condition by itself."); // G-OP-4
     public static readonly DiagnosticDescriptor ChainedComparison = Error("RL1015", "A condition compares only two values; write another condition for the rest, as in 'when 0 < count, when count < 5'."); // G-OP-4
+
+    public static readonly DiagnosticDescriptor ExpectedTarget = Error("RL1016", "Expected a name before 'is', with its details if needed, such as 'order(total)'; nothing else can be changed."); // G-IS-1
 
     // ---- RL2xxx: semantics ----
     public static readonly DiagnosticDescriptor DuplicateName = Error("RL2001", "'{0}' is already declared ({1}).");                                       // G-NAME-1
@@ -48,7 +50,7 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor UnknownName = Error("RL2008", "No context or record named '{0}' is declared.");                            // G-NAME-1, G-VAL-2
     public static readonly DiagnosticDescriptor ContextRequired = Error("RL2009", "'{0}' is {1}, but {2} is required here.");                      // G-OP-2, G-VAL-2
     public static readonly DiagnosticDescriptor NoPrimaryValue = Error("RL2010", "'{0}' has no primary value, so {1}.");                               // G-VAL-2, G-VAL-7
-    public static readonly DiagnosticDescriptor PrimaryValueMismatch = Error("RL2011", "{0} can't be used as '{1}', whose primary value is {2}{3}.");  // G-VAL-2
+    public static readonly DiagnosticDescriptor PrimaryValueMismatch = Error("RL2011", "{0} can't be used as '{1}', {2}{3}.");  // G-VAL-2
     public static readonly DiagnosticDescriptor EvaluateRequiresContext = Error("RL2012", "Only contexts can be evaluated, but this is {0}{1}."); // G-EVAL-1
     public static readonly DiagnosticDescriptor InitializedWithParameters = Error("RL2013", "'{0}' has parameters, so it can't occur 'when initialized'; an application can't be started with contexts yet."); // G-OP-3
     public static readonly DiagnosticDescriptor UnknownInput = Error("RL2014", "'{0}' is not an input context of '{1}'; only the names in its parameters can be used.");  // G-VAL-4
@@ -65,6 +67,9 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor NothingToConvert = Error("RL2021", "{0} doesn't need converting to '{1}'; {2}.");                       // G-VAL-8
 
     public static readonly DiagnosticDescriptor ComparisonMismatch = Error("RL2022", "'{0}' can't compare {1} with {2}; {3}.");                       // G-OP-4
+
+    public static readonly DiagnosticDescriptor ValueCountMismatch = Error("RL2023", "Every name needs one value, and '{{ }}' goes around them only if there are several, but here are {0} name(s) and {1} value(s)."); // G-IS-1
+    public static readonly DiagnosticDescriptor MisplacedItself = Error("RL2024", "'itself' as a value is what a name holds before it changes, so it can be used only where one name gets a new value, as in 'count is itself + 1'."); // G-IS-1
 
     // ---- RL3xxx: capabilities ----
     public static readonly DiagnosticDescriptor DuplicateCapability = Error("RL3001", "Capability '{0}' is included more than once.");

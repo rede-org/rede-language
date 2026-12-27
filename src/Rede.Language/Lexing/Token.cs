@@ -104,6 +104,12 @@ public enum TokenKind
     /// <summary><c>]</c> closes a stand-in.</summary>
     CloseBracket,
 
+    /// <summary><c>{</c> opens several values for several data (G-IS-1).</summary>
+    OpenBrace,
+
+    /// <summary><c>}</c> closes what <c>{</c> opened.</summary>
+    CloseBrace,
+
     /// <summary><c>(</c> opens a detail (G-VAL-6) or a group (G-VAL-7).</summary>
     OpenParenthesis,
 
@@ -290,6 +296,8 @@ public static class TokenFacts
         TokenKind.Period => "'.'",
         TokenKind.OpenBracket => "'['",
         TokenKind.CloseBracket => "']'",
+        TokenKind.OpenBrace => "'{'",
+        TokenKind.CloseBrace => "'}'",
         TokenKind.OpenParenthesis => "'('",
         TokenKind.CloseParenthesis => "')'",
         TokenKind.Plus => "'+'",

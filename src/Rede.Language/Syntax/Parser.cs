@@ -481,16 +481,135 @@ internal sealed class Parser
 
     /// <summary>Whether a value can start here.</summary>
     private bool AtValueStart() => Current.Kind
-        is TokenKind.String or TokenKind.StringStart or TokenKind.Number or TokenKind.Minus or TokenKind.OpenParenthesis
+        is TokenKind.String or TokenKind.StringStart or TokenKind.Number or TokenKind.ItselfKeyword or TokenKind.Minus or TokenKind.OpenParenthesis
         || (Current.Kind == TokenKind.Word && !AtDeclarationStart());
 
-    /// <summary>G-EVAL-1: a statement of operation logic; <c>evaluate value</c> is the only one so far.</summary>
+    /// <summary>A statement of operation logic: <c>evaluate value</c> (G-EVAL-1) or <c>target is value</c> (G-IS-1).</summary>
     private StatementSyntax ParseStatement()
     {
+        if (Current.Kind != TokenKind.EvaluateKeyword && FindIs() is { } isPosition)
+        {
+            return ParseChange(isPosition);
+        }
+
         var evaluate = Current.Kind == TokenKind.EvaluateKeyword
             ? NextToken()
             : Missing(TokenKind.EvaluateKeyword, DiagnosticDescriptors.ExpectedStatement);
         return new EvaluateStatementSyntax(evaluate, Current.Kind == TokenKind.LessThan ? ParseOperable() : ParseExpression());
+    }
+
+    /// <summary>
+    /// Where this statement's <c>is</c> is, if it has one after something else. It then can't be any other statement, whatever
+    /// is wrong with the rest. In a program of an older version <c>is</c> is a word, which becomes the keyword here so that
+    /// the binder can say which version it needs.
+    /// </summary>
+    private int? FindIs()
+    {
+        var open = 0;
+        for (var position = _position; position < _tokens.Length; position++)
+        {
+            var token = _tokens[position];
+            switch (token.Kind)
+            {
+                case TokenKind.OpenParenthesis or TokenKind.OpenBracket or TokenKind.OpenBrace or TokenKind.StringStart:
+                    open++;
+                    break;
+
+                case TokenKind.CloseParenthesis or TokenKind.CloseBracket or TokenKind.CloseBrace or TokenKind.StringEnd:
+                    open--;
+                    break;
+
+                case TokenKind.Comma when open <= 0:
+                case TokenKind.Period or TokenKind.DoubleColon or TokenKind.EvaluateKeyword or TokenKind.EndOfFile:
+                    return null;
+
+                case TokenKind.IsKeyword when open <= 0 && position > _position:
+                    return position;
+
+                case TokenKind.Word when token.Text == "is" && open <= 0 && position > _position:
+                    _tokens[position] = token with { Kind = TokenKind.IsKeyword };
+                    return position;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// G-IS-1: <c>target is value</c>, where the target is a name with any details, the last of which can be several:
+    /// <c>name { ( name ) } [ ( name , name { , name } ) ] is ( value | { value { , value } } )</c>.
+    /// </summary>
+    private ChangeStatementSyntax ParseChange(int isPosition)
+    {
+        ExpressionSyntax target;
+        if (Current.Kind == TokenKind.Word)
+        {
+            target = new InputExpressionSyntax(ParseName(DiagnosticDescriptors.ExpectedName));
+            while (Current.Kind == TokenKind.OpenParenthesis && target is not DetailsExpressionSyntax && !IsTooDeep(target))
+            {
+                target = ParseDetails(target, canBeSeveral: true);
+            }
+        }
+        else
+        {
+            target = new MissingExpressionSyntax(Current.FullSpan.Start);
+        }
+
+        if (_position < isPosition)
+        {
+            Report(DiagnosticDescriptors.ExpectedTarget, TextSpan.FromBounds(Current.Span.Start, _tokens[isPosition - 1].Span.End));
+            SkipTokensUntil(() => _position >= isPosition);
+        }
+
+        var isKeyword = Match(TokenKind.IsKeyword);
+        return new ChangeStatementSyntax(target, isKeyword, Current.Kind == TokenKind.OpenBrace ? ParseValues() : ParseExpression());
+    }
+
+    /// <summary>
+    /// G-VAL-6: <c>( name )</c>, or G-IS-1: <c>( name { , name } )</c>. Several names are read in any case, so that it is one
+    /// mistake where they can't be.
+    /// </summary>
+    private ExpressionSyntax ParseDetails(ExpressionSyntax value, bool canBeSeveral)
+    {
+        var open = NextToken();
+        var names = ImmutableArray.CreateBuilder<NameSyntax>();
+        var separators = ImmutableArray.CreateBuilder<Token>();
+        names.Add(ParseDetailName());
+        if (!canBeSeveral && Current.Kind == TokenKind.Comma)
+        {
+            Missing(TokenKind.CloseParenthesis, DiagnosticDescriptors.ExpectedToken, TokenFacts.GetDisplayName(TokenKind.CloseParenthesis));
+        }
+
+        while (Current.Kind == TokenKind.Comma)
+        {
+            separators.Add(NextToken());
+            names.Add(ParseDetailName());
+        }
+
+        var close = Match(TokenKind.CloseParenthesis);
+        return names.Count == 1
+            ? new DetailExpressionSyntax(value, open, names[0], close)
+            : new DetailsExpressionSyntax(value, open, names.ToImmutable(), separators.ToImmutable(), close);
+    }
+
+    /// <summary>The name of a detail. <c>itself</c> is read as one too, and the binder then says why it can't be.</summary>
+    private NameSyntax ParseDetailName() =>
+        Current.Kind == TokenKind.ItselfKeyword ? new NameSyntax([NextToken()]) : ParseName(DiagnosticDescriptors.ExpectedName);
+
+    /// <summary>G-IS-1: <c>{ value { , value } }</c></summary>
+    private ValuesExpressionSyntax ParseValues()
+    {
+        var open = NextToken();
+        var values = ImmutableArray.CreateBuilder<ExpressionSyntax>();
+        var separators = ImmutableArray.CreateBuilder<Token>();
+        values.Add(ParseExpression());
+        while (Current.Kind == TokenKind.Comma)
+        {
+            separators.Add(NextToken());
+            values.Add(ParseExpression());
+        }
+
+        return new ValuesExpressionSyntax(open, values.ToImmutable(), separators.ToImmutable(), Match(TokenKind.CloseBrace));
     }
 
     /// <summary>G-VAL-3: <c>&lt; value { , value } &gt;</c>, contexts evaluated together.</summary>
@@ -595,9 +714,7 @@ internal sealed class Parser
         var value = ParseBasicValue();
         while (Current.Kind == TokenKind.OpenParenthesis && !IsTooDeep(value))
         {
-            var open = NextToken();
-            var name = Current.Kind == TokenKind.ItselfKeyword ? new NameSyntax([NextToken()]) : ParseName(DiagnosticDescriptors.ExpectedName);
-            value = new DetailExpressionSyntax(value, open, name, Match(TokenKind.CloseParenthesis));
+            value = ParseDetails(value, canBeSeveral: false);
         }
 
         return value;
@@ -610,6 +727,9 @@ internal sealed class Parser
         {
             case TokenKind.String:
                 return new StringLiteralSyntax(NextToken());
+
+            case TokenKind.ItselfKeyword:
+                return new ItselfExpressionSyntax(NextToken());
 
             case TokenKind.StringStart when _openGroups < MaxValueDepth:
                 return ParseText();

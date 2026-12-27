@@ -84,6 +84,7 @@ public class LosslessSyntaxTests
     [InlineData("A :: a B : operation <b>? evaluate 1 to String to C as D, evaluate \"a\" to, evaluate b to B.")]
     [InlineData("A :: a B : operation <b>? evaluate \"x \\( b `c` ) y \\(\"z \\(b)\")\" as C, evaluate \"\\(b 1 2)\" as C, evaluate \"\\(b\" as C.")]
     [InlineData("A :: a B : operation <b> when b >= 1, when not b (x) = \"\\(b)\" `c`, when 0 < b < 5, when b, when , when not? evaluate b.")]
+    [InlineData("A :: a B : operation <b>? b is 1, b (x) ( y , z ) is { 1 , itself `c` }, b(x is 2, b + 1 is 3, (b) is, is b, b(x, y)(z) is {}, 5 is {1.")]
     [InlineData("A :: a String : context x[\"a \\(b) c\"], y[\"\\(].\nB :: context.")]
     [InlineData("A :: a B : operation <b>? evaluate \"x \\(b \"\\(\n as C.")]
     [InlineData("A :: operation when initialized? evaluate \"unterminated\n B :: context.")]
@@ -94,7 +95,7 @@ public class LosslessSyntaxTests
     {
         string[] pieces =
         [
-            "A", "Some", "Num", "x", "_y", "1", "2.5", "context", "record", "itself", "::", ":", ",", ".", "[", "]", "(", ")", "\"a \\(", "\\(", "\"", "=", "<=", ">=", "+", "-", "*", "/", "%",
+            "A", "Some", "Num", "x", "_y", "1", "2.5", "context", "record", "itself", "::", ":", ",", ".", "[", "]", "(", ")", "\"a \\(", "\\(", "\"", "{", "}", "=", "<=", ">=", "+", "-", "*", "/", "%",
             "\"", "\"text\"", "'", "!", "operation", "when", "initialized", "evaluate", "as", "is", "to", "not", "?", "<", ">", " ", "\t", "\n", "\r\n", "\r", "`", "`c`", "`multi\nline`", "/", "#", "😀", " ",
         ];
         var random = new Random(20261213);

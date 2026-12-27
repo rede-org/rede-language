@@ -1,0 +1,58 @@
+main.rede(7,21): error RL2011: A String can't be used as 'order(total)', which is a Num.
+main.rede(11,5): error RL2010: 'Position' has no primary value, so it can't get a new one; name one of its data instead, such as 'position(x)'.
+main.rede(15,5): error RL2023: Every name needs one value, and '{ }' goes around them only if there are several, but here are 2 name(s) and 1 value(s).
+main.rede(16,5): error RL2023: Every name needs one value, and '{ }' goes around them only if there are several, but here are 1 name(s) and 1 value(s).
+main.rede(20,11): error RL1016: Expected a name before 'is', with its details if needed, such as 'order(total)'; nothing else can be changed.
+main.rede(24,24): error RL2024: 'itself' as a value is what a name holds before it changes, so it can be used only where one name gets a new value, as in 'count is itself + 1'.
+main.rede(25,14): error RL2024: 'itself' as a value is what a name holds before it changes, so it can be used only where one name gets a new value, as in 'count is itself + 1'.
+program (language 0.2, partial)
+  document main.rede ($app)
+  context $app:Order "a String and a Num"
+    field name : String, default ""
+    field total : Num, default 0
+  context $app:Position "Num, Num"
+    field x : Num, default 0
+    field y : Num, default 0
+  context $app:Score "a Num of points"
+    field itself : Num (primary), default 0
+  operation $app:Wrong Type "an Order"
+    depends on $app:Order
+    parameter order : $app:Order
+    body
+      change
+        read total : Num
+          input order : $app:Order
+        literal String "ten"
+  operation $app:No Primary Value "a Position"
+    depends on $app:Position
+    parameter position : $app:Position
+    body
+      change
+        error
+        literal Num 5
+  operation $app:Wrong Count "a Position"
+    depends on $app:Position
+    parameter position : $app:Position
+  operation $app:Not A Name "a Score"
+    depends on $app:Score
+    parameter score : $app:Score
+    body
+      change
+        read itself : Num
+          input score : $app:Score
+        literal Num 5
+  operation $app:Misplaced Itself "a Position and a Score"
+    depends on $app:Position, $app:Score
+    parameter position : $app:Position
+    parameter score : $app:Score
+    body
+      change
+        read x : Num
+          input position : $app:Position
+        error
+        read y : Num
+          input position : $app:Position
+        literal Num 0
+      evaluate
+        error
+7 error(s), 0 warning(s)
