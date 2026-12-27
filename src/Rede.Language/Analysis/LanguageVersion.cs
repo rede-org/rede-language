@@ -71,6 +71,9 @@ public enum LanguageFeature
 
     /// <summary>L008: <c>as</c> with a record.</summary>
     AsRecord,
+
+    /// <summary>L014: a detail, or a context's primary value where a number or text is needed.</summary>
+    ReadingData,
 }
 
 public static class LanguageFeatures
@@ -88,6 +91,7 @@ public static class LanguageFeatures
         LanguageFeature.NumberValues => "A number as a value",
         LanguageFeature.Decimals => "A number with a decimal point",
         LanguageFeature.AsRecord => "Treating a value as a record",
+        LanguageFeature.ReadingData => "Reading the data in a context",
         _ => feature.ToString(),
     };
 

@@ -28,12 +28,25 @@
     <tr><td><code>contexts</code>, <code>records</code></td><td>Each type, with its description and its values: name, type, default, and whether it is the primary value</td></tr>
     <tr><td><code>operations</code></td><td>What each requires, when it occurs, whether it is external, and its logic</td></tr>
   </table></div>
-  <p>Every declaration also has its place in the source, and <code>dependsOn</code>, the declarations it refers to. Logic so far is <code>evaluate</code>, <code>as</code>, <code>String</code> literals, <code>input</code> (<a href="FeatureMap.html#L003">L003</a>) and <code>operable</code> (<a href="FeatureMap.html#L007">L007</a>).</p>
+  <p>Every declaration also has its place in the source, and <code>dependsOn</code>, the declarations it refers to.</p>
+  <h3>What logic is made of</h3>
+  <p>Each part of an operation's logic has a <code>kind</code>. A value also has its <code>type</code>.</p>
+  <div class="scroll"><table>
+    <tr><th>Kind</th><th>What it is</th><th>Feature</th></tr>
+    <tr><td><code>evaluate</code></td><td>A statement that evaluates its <code>target</code></td><td><a href="FeatureMap.html#L003">L003</a></td></tr>
+    <tr><td><code>operable</code></td><td>Several contexts, evaluated together</td><td><a href="FeatureMap.html#L007">L007</a></td></tr>
+    <tr><td><code>literal</code></td><td>Text, or an exact number of any size, written as text</td><td><a href="FeatureMap.html#L003">L003</a>, <a href="FeatureMap.html#L008">L008</a></td></tr>
+    <tr><td><code>input</code></td><td>One of the contexts the operation was given</td><td><a href="FeatureMap.html#L003">L003</a></td></tr>
+    <tr><td><code>read</code></td><td>One of the data inside a context or record. <code>itself</code> is the primary value.</td><td><a href="FeatureMap.html#L014">L014</a></td></tr>
+    <tr><td><code>as</code></td><td>A new context or record with a primary value</td><td><a href="FeatureMap.html#L003">L003</a></td></tr>
+    <tr><td><code>error</code></td><td>Something that couldn't be analyzed. Only in a partial program.</td><td><a href="FeatureMap.html#T001">T001</a></td></tr>
+  </table></div>
   <h3>For anyone reading it</h3>
   <ul>
     <li><b>Check <code>irVersion</code> first,</b> and refuse a version you don't know. It is <code>1</code> now.</li>
     <li><b>Compile only when <code>isComplete</code> is true.</b></li>
     <li><b>Refuse a <code>kind</code> you don't know,</b> with a clear error. A new kind can appear without a new version.</li>
+    <li><b>Allow deep JSON.</b> Values can be up to 100 deep in source, and each can take a few levels of JSON. Many readers stop at 64 levels unless told otherwise. <code>rede-lang</code> itself allows 1000.</li>
     <li><b>Treat symbol ids as labels</b> where possible (<a href="FeatureMap.html#T007">T007</a>).</li>
     <li><b>Give no meaning to the order of operations.</b> It says nothing about the order they occur in (<a href="../Language/Semantics.md#s-ord-1">S-ORD-1</a>).</li>
     <li><b>After a change, analyze everything again.</b> Then recompile only what changed, or what depends on it.</li>

@@ -14,6 +14,12 @@ namespace Rede.Language.Syntax;
 /// </summary>
 internal sealed class Parser
 {
+    /// <summary>
+    /// How many values can be inside each other. No one writes more by hand, and without a limit a long enough one would
+    /// use up the stack.
+    /// </summary>
+    internal const int MaxValueDepth = 100;
+
     private readonly SourceText _source;
     private readonly DiagnosticBag _diagnostics;
     private readonly Token[] _tokens;
@@ -445,7 +451,8 @@ internal sealed class Parser
     }
 
     /// <summary>
-    /// G-VAL-1, G-VAL-2, G-VAL-4: a literal, with <c>-</c> before a negative number, or the name of an input context, optionally followed by <c>as Context Name</c>.
+    /// G-VAL-1, G-VAL-2, G-VAL-4, G-VAL-6: a literal, with <c>-</c> before a negative number, or the name of an input
+    /// context, followed by any details, and optionally by <c>as Type Name</c>.
     /// </summary>
     private ExpressionSyntax ParseExpression()
     {
@@ -459,6 +466,13 @@ internal sealed class Parser
             _ => MissingValue(),
         };
 
+        while (Current.Kind == TokenKind.OpenParenthesis && !IsTooDeep(value))
+        {
+            var open = NextToken();
+            var name = Current.Kind == TokenKind.ItselfKeyword ? new NameSyntax([NextToken()]) : ParseName(DiagnosticDescriptors.ExpectedName);
+            value = new DetailExpressionSyntax(value, open, name, Match(TokenKind.CloseParenthesis));
+        }
+
         if (Current.Kind == TokenKind.AsKeyword)
         {
             var asKeyword = NextToken();
@@ -466,6 +480,18 @@ internal sealed class Parser
         }
 
         return value;
+    }
+
+    /// <summary>Whether <paramref name="value"/> can't become part of another one, reporting it if so.</summary>
+    private bool IsTooDeep(ExpressionSyntax value)
+    {
+        if (value.Depth < MaxValueDepth)
+        {
+            return false;
+        }
+
+        Report(DiagnosticDescriptors.ValueTooDeep, Current.Span, MaxValueDepth);
+        return true;
     }
 
     private MissingExpressionSyntax MissingValue()

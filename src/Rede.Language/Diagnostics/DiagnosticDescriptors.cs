@@ -30,6 +30,8 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor ExpectedName = Error("RL1010", "Expected a name but found {0}.");                                          // G-NAME-1
     public static readonly DiagnosticDescriptor ExpectedEvaluationCondition = Error("RL1011", "Expected an evaluation condition after 'operation' (parameters such as '<message>', or 'when initialized') but found {0}."); // G-OP-1
 
+    public static readonly DiagnosticDescriptor ValueTooDeep = Error("RL1012", "This value has more than {0} parts inside each other, which is too many. Work out some of them separately."); // G-VAL-6
+
     // ---- RL2xxx: semantics ----
     public static readonly DiagnosticDescriptor DuplicateName = Error("RL2001", "'{0}' is already declared ({1}).");                                       // G-NAME-1
     public static readonly DiagnosticDescriptor CountMismatch = Error("RL2002", "'{0}' describes {1} type(s){2} but names {3}; types and names must correspond in order."); // G-DATA-3, G-OP-2
@@ -48,6 +50,8 @@ public static class DiagnosticDescriptors
 
     public static readonly DiagnosticDescriptor ReservedTypeName = Error("RL2015", "'{0}' is kept for a later number type, so it can't be declared.");  // G-NAME-2
     public static readonly DiagnosticDescriptor ReservedTypeUsed = Error("RL2016", "'{0}' isn't a type yet; use 'Num', which holds any number.");       // G-NAME-2
+
+    public static readonly DiagnosticDescriptor UnknownData = Error("RL2017", "{0} has no data called '{1}'; {2}.");                                     // G-VAL-6
 
     // ---- RL3xxx: capabilities ----
     public static readonly DiagnosticDescriptor DuplicateCapability = Error("RL3001", "Capability '{0}' is included more than once.");

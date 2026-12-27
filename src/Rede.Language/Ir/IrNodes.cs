@@ -171,6 +171,12 @@ public sealed record IrLiteral(RedeType Type, object Value, SourceLocation? Loca
 /// </summary>
 public sealed record IrInput(string Name, RedeType Type, SourceLocation? Location) : IrExpression(Type, Location);
 
+/// <summary>
+/// Reading one of the data of a context or record as it is at that moment (S-DATA-1): <see cref="Name"/> is the field's, and
+/// <c>itself</c> for the primary value. Every read of a primary value is one of these, even though source doesn't write it.
+/// </summary>
+public sealed record IrRead(IrExpression Value, string Name, RedeType Type, SourceLocation? Location) : IrExpression(Type, Location);
+
 /// <summary><c>value as Type</c> (G-VAL-2): a new instance of the context or record <see cref="Context"/> whose primary value is <see cref="Value"/>.</summary>
 public sealed record IrAs(IrExpression Value, IrSymbolId Context, SourceLocation? Location)
     : IrExpression(RedeType.Named(Context.ToString()), Location);

@@ -11,7 +11,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 | [S-MODEL-1](#s-model-1) | Contexts are state and can be evaluated. Records are plain data and can't. |
 | [S-STATE-1](#s-state-1) | Every data value has a default. There is no null. |
 | [S-NUM-1](#s-num-1) | A `Num` is an exact number of any size. |
-| [S-DATA-1](#s-data-1) | Reading a context or record gives its current data. *(0.2)* |
+| [S-DATA-1](#s-data-1) | Reading a context or record gives its current data. |
 | [S-DATA-2](#s-data-2) | `is` changes the context itself, and everyone who has it sees that. *(0.2)* |
 | [S-DATA-3](#s-data-3) | Records, numbers and text are copied. Contexts are shared. *(0.2)* |
 | [S-NEW-1](#s-new-1) | A type's name makes a new instance, and a named value lasts until its operation ends. *(0.2)* |
@@ -89,7 +89,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Example:** In `order(total) is 5, evaluate order(total) to Console Message`, the message is `5`.
 - **Details:** Reading never changes anything and never makes an operation occur. A record that is read is a copy ([S-DATA-3](#s-data-3)).
 - **Analyzer:** Finds the data by name, and records every read of a primary value as a read.
-- **Feature:** [L014](../Features/FeatureMap.html#L014) · **Grammar:** [G-VAL-6](Grammar.md#g-val-6) · **Since:** 0.2, specified and not built yet
+- **Feature:** [L014](../Features/FeatureMap.html#L014) · **Grammar:** [G-VAL-6](Grammar.md#g-val-6) · **Since:** 0.2
 
 ### S-DATA-2
 
@@ -246,13 +246,12 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 **An operation's input contexts**
 
-- **Rule:** When an operation occurs, each of its parameters names the context it was given ([S-EVAL-1](#s-eval-1), [S-EVAL-2](#s-eval-2)). Using that name in the operation's logic gives that same instance, never a copy or a new one. It stays available until the operation has finished.
+- **Rule:** When an operation occurs, each of its parameters names the context it was given ([S-EVAL-1](#s-eval-1), [S-EVAL-2](#s-eval-2)). Using that name in the operation's logic gives that same instance, never a copy or a new one. It stays available until the operation has finished. Its data can be read ([S-DATA-1](#s-data-1)).
 - **Example:** `Say Together :: Console Message with Console Message : operation <a, b>? evaluate a, evaluate b.` occurs when two messages are evaluated together. It evaluates the first alone, waits for everything that causes, and then evaluates the second alone.
 - **Details:** An input can be used any number of times, or not at all. Evaluating it follows the same rules as evaluating any context, so an operation that requires only a `Console Message` and evaluates it causes itself, without end ([S-TERM-1](#s-term-1)). In `evaluate <a, a>`, the one instance counts as two contexts, and both parameters are given it.
 - **Why:** Other operations have to see the context that was evaluated, and not one that only looks like it. The difference will show once contexts can change.
 - **Analyzer:** Records each use with the parameter's name and type (IR kind `input`). Rejects a name that isn't one of the operation's parameters (`RL2014`).
-- **Not decided:** Reading the data inside an input, and changing it.
-- **In 0.2:** an input's data can be read ([S-DATA-1](#s-data-1)) and changed ([S-DATA-2](#s-data-2)).
+- **In 0.2:** an input's data can be changed ([S-DATA-2](#s-data-2)).
 - **Feature:** [L003](../Features/FeatureMap.html#L003) · **Grammar:** [G-VAL-4](Grammar.md#g-val-4), [G-OP-2](Grammar.md#g-op-2) · **Since:** 0.1
 
 ---

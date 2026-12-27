@@ -630,13 +630,13 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Semantics:** [S-AS-1](Semantics.md#s-as-1)
 - **Constraints:**
   - The name must match a declared context or record exactly (**RL2008**), and can't be that of an operation (**RL2009**). A record needs language 0.2 (**RL9002**), and still can't be evaluated (**RL2012**).
-  - The type must have a primary value (**RL2010**) whose type the value suits (**RL2011**): `"…" as Console Message` requires `Console Message` to adapt `String`, e.g. `Console Message :: a String … : context.`
+  - The type must have a primary value (**RL2010**) whose type the value suits (**RL2011**): `"…" as Console Message` requires `Console Message` to adapt `String`, e.g. `Console Message :: a String … : context.` Since 0.2, a context or record suits it if its own primary value does ([S-DATA-1](Semantics.md#s-data-1)).
   - A name is required after `as` (**RL1010**).
-- **Valid examples:** `"Hello World!" as Console Message`, given a context `Console Message :: a String of text to show in the console : context.`, and `7 as Points`, given `Points :: Num : record.`
+- **Valid examples:** `"Hello World!" as Console Message`, given a context `Console Message :: a String of text to show in the console : context.`, `7 as Points`, given `Points :: Num : record.`, and `score as Points`, given `Score :: Num : context.`
 - **Invalid examples:**
   - `"Hello" as Console message`: names match exactly (RL2008).
   - `"Hello" as Count` where `Count :: Num : context.` (RL2011).
-  - `visitor as Console Message`, where `visitor` is an input context: a context is never another context's value (RL2011).
+  - `started as Count`, where `started` is an input context without data (RL2011).
 - **Produces:** `IrAs` (the value, and the type's symbol id)
 - **In 0.2:** `as` can follow any value in the order that [G-VAL-7](#g-val-7) gives.
 - **Feature:** [L003](../Features/FeatureMap.html#L003)
@@ -697,7 +697,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **In 0.2:** the name may also be a value that the operation has named ([G-IS-2](#g-is-2)) or a type ([G-VAL-5](#g-val-5)). An operation's own names are looked for first.
 - **Feature:** [L003](../Features/FeatureMap.html#L003)
 - **Since:** 0.1
-- **Status:** Implemented (whole contexts only, not the data inside them)
+- **Status:** Implemented
 - **Conformance:** `input-contexts`, `operation-errors`
 
 ### G-VAL-5
@@ -739,17 +739,18 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Meaning:** A detail is one of the data inside a context or record, by name. Details can follow each other. The primary value needs none: where a number or text is needed, a context or record stands for its primary value.
 - **Semantics:** [S-DATA-1](Semantics.md#s-data-1)
 - **Constraints:**
-  - The name must be data of the value's type (new code). The primary value has no name to use here.
+  - The name must be data of the value's type (**RL2017**). The primary value has no name to use here.
   - A parenthesis directly after a name or a detail is always a detail, with or without a space.
+  - At most 100 values can be inside each other, counting details (**RL1012**).
 - **Valid examples:** `order(price)`, `visitor (first name)`, `segment(start)(x)`
 - **Invalid examples:**
   - `segment(middle)`: no such data.
-  - `segment + 1`, where `Segment` has no primary value (RL2010)
-- **Produces:** assigned when implemented
+  - `segment()`: a name is needed (RL1010).
+- **Produces:** `IrRead` (the value, and the data's name). A primary value that is read is one too, with the name `itself`.
 - **Feature:** [L014](../Features/FeatureMap.html#L014)
 - **Since:** 0.2
-- **Status:** Specified
-- **Conformance:** none yet
+- **Status:** Implemented
+- **Conformance:** `reading-data`, `reading-data-errors`
 
 ### G-VAL-7
 
