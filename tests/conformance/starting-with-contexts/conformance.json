@@ -1,0 +1,4 @@
+{
+  "status": "active",
+  "description": "Operations that require contexts that the application is started with."
+}

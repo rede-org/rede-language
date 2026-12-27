@@ -20,7 +20,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 | [S-TEXT-1](#s-text-1) | Text can contain values, written the same way on every target. |
 | [S-TO-1](#s-to-1) | `to` turns a number into text. |
 | [S-INIT-1](#s-init-1) | Operations qualified `when initialized` occur once, at startup. |
-| [S-INIT-2](#s-init-2) | An application can be started with contexts, which decide what occurs at startup. *(0.2)* |
+| [S-INIT-2](#s-init-2) | An application can be started with contexts, which decide what occurs at startup. |
 | [S-EVAL-1](#s-eval-1) | `evaluate` performs every operation the context qualifies, and waits for them. |
 | [S-EVAL-2](#s-eval-2) | Contexts evaluated together qualify operations that require exactly those contexts. |
 | [S-WHEN-1](#s-when-1) | A condition is checked when the operation's turn comes. |
@@ -175,12 +175,10 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 **`when initialized`: operations at startup**
 
-- **Rule:** When the application starts, every operation qualified `when initialized` occurs once. The program ends when they, and everything they caused, have finished.
+- **Rule:** When the application starts, every operation qualified `when initialized` occurs once. One that requires contexts occurs only if the application was started with them ([S-INIT-2](#s-init-2)). The program ends when they, and everything they caused, have finished.
 - **Example:** `Output Hello World :: operation when initialized? evaluate "Hello World!" as Console Message.` occurs once, at startup.
 - **Details:** Several operations can be qualified this way, and their order follows [S-ORD-1](#s-ord-1). Repeating `when initialized` on one operation doesn't make it occur twice. A program without any does nothing.
-- **Analyzer:** Records the qualification. Rejects one on an operation with parameters (`RL2013`), since nothing can supply contexts at startup yet.
-- **Not decided:** Startup contexts are planned as [L009](../Features/FeatureMap.html#L009). An operation will then occur only if the application was started with the contexts it requires.
-- **In 0.2:** an application can be started with contexts ([S-INIT-2](#s-init-2)).
+- **Analyzer:** Records the qualification.
 - **Feature:** [L002](../Features/FeatureMap.html#L002) · **Grammar:** [G-OP-3](Grammar.md#g-op-3) · **Since:** 0.1
 
 ### S-INIT-2
@@ -193,7 +191,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Why:** Several operations can then respond to different parts of what an application was started with. Conditions can keep them apart where they shouldn't overlap.
 - **Analyzer:** Records what each operation requires. Rejects an operation that is `when initialized` and requires two contexts of one type (`RL2013`).
 - **Not decided:** How the contexts are passed. That belongs to each runtime.
-- **Feature:** [L009](../Features/FeatureMap.html#L009) · **Grammar:** [G-OP-3](Grammar.md#g-op-3) · **Since:** 0.2, specified and not built yet
+- **Feature:** [L009](../Features/FeatureMap.html#L009) · **Grammar:** [G-OP-3](Grammar.md#g-op-3) · **Since:** 0.2
 
 ### S-EVAL-1
 

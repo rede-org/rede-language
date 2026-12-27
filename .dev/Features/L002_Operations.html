@@ -38,7 +38,7 @@ Reply :: answers a Note : operation &lt;note&gt;?
   <div class="scroll"><table>
     <tr><th>Mistake</th><th>Code</th></tr>
     <tr><td>Nothing says when the operation occurs</td><td><code>RL1011</code></td></tr>
-    <tr><td><code>when initialized</code> on an operation that requires contexts (<a href="FeatureMap.html#L009">L009</a> plans this)</td><td><code>RL2013</code></td></tr>
+    <tr><td><code>when initialized</code> on an operation that requires two contexts of the same type (<a href="FeatureMap.html#L009">L009</a>)</td><td><code>RL2013</code></td></tr>
     <tr><td>Neither <code>initialized</code> nor a condition (<a href="FeatureMap.html#L010">L010</a>) after <code>when</code></td><td><code>RL1007</code></td></tr>
     <tr><td>The number of parameters doesn't match the types in the description</td><td><code>RL2002</code></td></tr>
     <tr><td>Two parameters have the same name</td><td><code>RL2005</code></td></tr>
@@ -84,13 +84,11 @@ Reply :: answers a Note : operation &lt;note&gt;?
   </ul>
   <h3>Known limits</h3>
   <ul>
-    <li><b>An operation can't test values.</b> It responds to every context of the right type.</li>
     <li><b>Order can't be stated</b> (<a href="FeatureMap.html#L005">L005</a>).</li>
   </ul>
   <h3>Decisions</h3>
   <ul>
     <li><b>An operation must have a condition.</b> Without one it could never occur, so it is an error and not a warning.</li>
-    <li><b>Contexts at startup are an error for now,</b> because nothing can supply them. Allowing them later breaks no program.</li>
   </ul>
 </section>
 </main>

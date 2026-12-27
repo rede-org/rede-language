@@ -173,7 +173,10 @@ public abstract record IrQualificationDto
     public LocationDto? Location { get; init; }
 }
 
-/// <summary><c>when initialized</c>: the operation occurs when the application starts.</summary>
+/// <summary>
+/// <c>when initialized</c>: the operation occurs once when the application starts, if it was started with a context of each of
+/// the operation's parameter types (semantics S-INIT-2). No two of its parameters have the same type.
+/// </summary>
 public sealed record IrWhenInitializedDto : IrQualificationDto;
 
 /// <summary>

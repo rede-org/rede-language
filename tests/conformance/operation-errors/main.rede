@@ -26,7 +26,7 @@ Wrong Primary Value :: operation when initialized?
 Missing Parameter :: shows a Console Message : operation when initialized.
 Record Parameter :: places a Point : operation <point>.
 
-`RL2013: the application can't be started with contexts yet.`
+`RL9002: since 0.2, an application can be started with contexts.`
 Startup With Parameters :: shows a Console Message : operation <message> when initialized?
     evaluate "Hello" as Console Message.
 

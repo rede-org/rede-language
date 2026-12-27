@@ -1,0 +1,14 @@
+main.rede(4,78): error RL2013: 'Compare' requires more than one 'Settings', so it can't occur 'when initialized'; an application can be started with only one context of each type.
+program (language 0.2, partial)
+  document main.rede ($app)
+  context $app:Settings "a String to greet with"
+    field greeting : String, default "Hello" (stand-in)
+  operation $app:Compare "compares Settings with other Settings"
+    depends on $app:Settings
+    parameter first : $app:Settings
+    parameter second : $app:Settings
+    when initialized
+    body
+      evaluate
+        input first : $app:Settings
+1 error(s), 0 warning(s)

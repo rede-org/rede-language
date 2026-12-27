@@ -98,6 +98,9 @@ public enum LanguageFeature
 
     /// <summary>L016: <c>evaluate name is value</c>. Before 0.2, any other naming is reported as <see cref="ChangingData"/>.</summary>
     NamingValues,
+
+    /// <summary>L009: <c>when initialized</c> on an operation that requires contexts.</summary>
+    StartingWithContexts,
 }
 
 public static class LanguageFeatures
@@ -124,6 +127,7 @@ public static class LanguageFeatures
         LanguageFeature.ChangingData => "Changing data with 'is'",
         LanguageFeature.NewInstances => "Making an instance with its type's name",
         LanguageFeature.NamingValues => "Naming a value with 'is'",
+        LanguageFeature.StartingWithContexts => "Starting an application with contexts",
         _ => feature.ToString(),
     };
 

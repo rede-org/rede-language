@@ -1,0 +1,46 @@
+program (language 0.2, complete)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Production ""
+  context $app:Settings "a String to greet with"
+    field greeting : String, default "Hello" (stand-in)
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Greet "greets as the Settings say"
+    depends on $app:Settings, rede.console:Console Message
+    parameter settings : $app:Settings
+    when initialized
+    body
+      evaluate
+        as rede.console:Console Message
+          read greeting : String
+            input settings : $app:Settings
+  operation $app:Warn "warns that this is Production"
+    depends on $app:Production, rede.console:Console Message
+    parameter production : $app:Production
+    when initialized
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "This is production."
+  operation $app:Greet In Production "uses Settings in Production"
+    depends on $app:Settings, $app:Production, rede.console:Console Message
+    parameter settings : $app:Settings
+    parameter production : $app:Production
+    when initialized
+    when not equal
+      read greeting : String
+        input settings : $app:Settings
+      literal String ""
+    body
+      evaluate
+        as rede.console:Console Message
+          text
+            read greeting : String
+              input settings : $app:Settings
+            literal String ", production!"
+0 error(s), 0 warning(s)
