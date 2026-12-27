@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rede.Language: Plan for 0.2.0</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>Plan for 0.2.0</h1>
+  <p>What Rede.Language 0.2.0 adds. Everything is decided, and nothing is built yet.</p>
+  <p class="small">Current as of 2026-12-25. This page goes away when 0.2.0 is done, and the <a href="FeatureMap.html">feature map</a> and the feature pages remain.</p>
+</header>
+
+<section id="goal">
+  <h2>What a program can do then</h2>
+  <p>In 0.1, a program can create contexts and evaluate them, but its logic can't look inside one. With 0.2.0, this program prints <code>3 items cost 15.</code></p>
+<pre><code>Order :: a Num of items, a Num for the price of each and a Num for the total : context
+    quantity, price, total.
+
+Total Order :: works out the total of an Order : operation &lt;order&gt;?
+    order(total) is order(quantity) * order(price).
+
+Start :: operation when initialized?
+    evaluate order is Order [quantity[3], price[5]],
+    evaluate "\(order(quantity)) items cost \(order(total))." as Console Message.</code></pre>
+</section>
+
+<section id="scope">
+  <h2>Scope</h2>
+  <div class="scroll"><table>
+    <tr><th>Feature</th><th>Adds</th></tr>
+    <tr><td><a href="L008_NumValues.html">L008 · Num values</a></td><td><code>7 as Score</code></td></tr>
+    <tr><td><a href="L018_Converting.html">L018 · Converting</a></td><td><code>7 to Console Message</code></td></tr>
+    <tr><td><a href="L013_Arithmetic.html">L013 · Arithmetic</a></td><td><code>score + bonus * 2</code></td></tr>
+    <tr><td><a href="L014_ReadingData.html">L014 · Reading data</a></td><td><code>segment(start)(x)</code></td></tr>
+    <tr><td><a href="L015_ChangingData.html">L015 · Changing data</a></td><td><code>order(total) is 15</code></td></tr>
+    <tr><td><a href="L016_NamedValues.html">L016 · New instances and named values</a></td><td><code>count is 0</code>, <code>order is Order [price[5]]</code></td></tr>
+    <tr><td><a href="L017_TextWithValues.html">L017 · Text with values</a></td><td><code>"Total: \(total)"</code></td></tr>
+    <tr><td><a href="L010_Conditions.html">L010 · Conditions on contexts</a></td><td><code>when count &gt; 0</code></td></tr>
+    <tr><td><a href="L009_StartingWithContexts.html">L009 · Starting with contexts</a></td><td><code>operation &lt;settings&gt; when initialized</code></td></tr>
+    <tr><td><a href="L012_CapabilityLanguageVersion.html">L012 · A capability's language version</a></td><td>Capabilities written for 0.1 keep working in 0.2</td></tr>
+  </table></div>
+  <h3>Left for later</h3>
+  <ul>
+    <li><b><a href="FeatureMap.html#L005">L005 · Operation ordering</a>,</b> in the next version. Until then, operations that change the same context can affect each other in an unspecified order. Contexts given at startup make this more likely, since several operations may share one.</li>
+    <li><b><code>where</code> and <code>Num?</code>,</b> which the book uses for what can fail, and writes as <code>Int?</code>. They will let a program respond to a division by zero, and turn text into a number.</li>
+    <li><b>Console input.</b> It becomes possible once contexts can change, but needs its own design for what a binding may do.</li>
+    <li><b>A context that adapts another context.</b> The book does this often, but 0.1 refuses it (<code>RL2003</code>) under <a href="../Language/Semantics.md#s-model-1">S-MODEL-1</a>.</li>
+    <li><b>Declaring operators, qualifiers and mappings,</b> number types with a fixed size, <code>Float</code>, and <code>Bool</code> as data.</li>
+  </ul>
+</section>
+
+<section id="decisions">
+  <h2>Main decisions</h2>
+  <p>The feature pages have the reasons and the smaller decisions. The exact rules are in the <a href="../Language/Grammar.md">Grammar</a> and the <a href="../Language/Semantics.md">Semantics</a>.</p>
+  <ul>
+    <li><b>The number type is <code>Num</code>,</b> exact and of any size, with decimals. The book has <code>Int</code>, which is kept for a later type with a fixed size. The name changes in 0.1 already.</li>
+    <li><b><code>7 / 2</code> is <code>3.5</code>.</b> Quotients that never end keep 34 digits.</li>
+    <li><b>Dividing by zero</b> stops the program in logic. In a condition, the operation just doesn't occur.</li>
+    <li><b>Contexts are shared, and everything else is copied.</b> <code>score is 5</code> changes the <code>Score</code> that was evaluated. <code>score + 1</code> is a new one, with its other data copied.</li>
+    <li><b>At startup, every operation that has what it requires occurs,</b> even if more contexts were given. <code>evaluate</code> still needs an exact match. The runtime checks what it was given before it starts.</li>
+    <li><b>A condition is checked when the operation's turn comes,</b> so it sees what earlier operations changed.</li>
+  </ul>
+</section>
+
+<section id="work">
+  <h2>What the other projects need</h2>
+  <ul>
+    <li><b>Rede.Compiler</b> already compiles whole numbers, and needs decimals. Everything else is new to it, except that contexts at startup need little.</li>
+    <li><b>Rede.Net</b> needs the same, and a type that keeps exact decimals. Its contexts have to become changeable, and it needs a way to be started with contexts.</li>
+    <li><b>Hosts</b>, such as Reder, define the contexts a project starts with, and send each capability's language version.</li>
+    <li><b>The IR version can stay 1.</b> New kinds are allowed without a new version, and a compiler refuses a kind it doesn't know.</li>
+    <li><b>The rename from <code>Int</code> to <code>Num</code></b> belongs to 0.1, so both compiler and runtime need it before any of this.</li>
+    <li><b>Suggested order:</b> L012 first, before any new keyword. Then L008, L014, L013, L018, L017 and L010, which only read data. Then L015 and L016, which change it. L009 can be done at any point after L014.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>
