@@ -11,7 +11,7 @@
 <header>
   <h1>T004 · Server</h1>
   <p>Stage: <b>implemented</b>, for language 0.1 and IR version 1.</p>
-  <p class="small">Uses <a href="FeatureMap.html#T001">T001</a>. Reder is its main user. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+  <p class="small">Uses <a href="FeatureMap.html#T001">T001</a>. Used by editors and other long-running tools. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
 <section id="summary">
@@ -29,7 +29,7 @@
     <tr><td><code>exit</code></td><td>Ends the program. The exit code is <code>0</code> after a <code>shutdown</code>, and otherwise <code>1</code>.</td></tr>
   </table></div>
   <ul>
-    <li><b>All text comes with the request.</b> The server reads no files, so it works on unsaved edits, and finding capabilities stays with Reder.</li>
+    <li><b>All text comes with the request.</b> The server reads no files, so it works on unsaved edits, and finding capabilities stays with the client.</li>
     <li><b>Requests are answered one at a time,</b> in order.</li>
     <li><b>A bad request gets an error, not a crash.</b> Problems in the Rede source aren't errors here. They are part of a normal answer.</li>
   </ul>
@@ -72,7 +72,7 @@
   </ul>
   <h3>Decisions</h3>
   <ul>
-    <li><b>Its own request, not the full Language Server Protocol.</b> Reder needs the whole IR, which that protocol has no message for.</li>
+    <li><b>Its own request, not the full Language Server Protocol.</b> Clients can need the whole IR, which that protocol has no message for.</li>
   </ul>
 </section>
 </main>

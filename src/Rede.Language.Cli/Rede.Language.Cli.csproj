@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The rede-lang executable: the versioned, out-of-process entry point that Reder installs and runs. -->
+  <!-- The rede-lang executable: the versioned, out-of-process entry point that other tools install and run. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>rede-lang</AssemblyName>

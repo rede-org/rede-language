@@ -7,8 +7,8 @@ namespace Rede.Language.Syntax;
 
 // The syntax tree records exactly what was written, including error-recovery placeholders (missing,
 // zero-width tokens), and is LOSSLESS: every character of the source belongs to exactly one token or
-// trivia, so CompilationUnitSyntax.ToFullString() reproduces the source text. Reder relies on this to
-// turn edits of its semantic model back into source without disturbing formatting or comments.
+// trivia, so CompilationUnitSyntax.ToFullString() reproduces the source text. Editing tools rely on
+// this to turn edits of a program's model back into source without disturbing formatting or comments.
 // The tree carries no meaning; the binder (Semantics) turns it into the analyzed IR.
 //
 // Every node must list ALL of its tokens, in source order, in DescendantTokens(); the round-trip tests

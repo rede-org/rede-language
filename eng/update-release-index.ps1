@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Adds a release to the release index (release-index.json) that Reder uses to find and install rede-lang versions.
+    Adds a release to the release index (release-index.json) that installers use to find rede-lang versions.
 
 .DESCRIPTION
     Reads the tool's self-description (output of `rede-lang version --json`), hashes every package in

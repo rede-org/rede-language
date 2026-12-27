@@ -6,8 +6,8 @@ namespace Rede.Language.Contracts.Capabilities;
 /// </summary>
 /// <remarks>
 /// This is a convenience, not the capability packaging format. Capabilities are provided by the host:
-/// they exist for a project once imported in Reder, and their real packaging (including per-target bindings)
-/// belongs to Reder and its package ecosystem. All the language needs from any package is what
+/// they exist for a project once the host has imported them, and their real packaging (including per-target
+/// bindings) belongs to the host and its package ecosystem. All the language needs from any package is what
 /// <see cref="Protocol.CapabilityPackageDto"/> carries: an opaque id, an opaque version, and Rede declaration
 /// sources. Paths are relative to the package directory.
 /// </remarks>

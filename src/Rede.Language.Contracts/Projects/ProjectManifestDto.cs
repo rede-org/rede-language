@@ -5,9 +5,9 @@ namespace Rede.Language.Contracts.Projects;
 /// conformance tests). Paths are relative to the manifest's directory.
 /// </summary>
 /// <remarks>
-/// Reder's own project is the source of truth for a project, including which capabilities have been
-/// imported. Reder passes resolved inputs to the server directly and does not need this file, though it
-/// may write one so the standalone CLI can analyze the same project.
+/// A host with a project format of its own, such as a development environment, keeps that as the source of
+/// truth, including which capabilities have been imported. It passes resolved inputs to the server directly
+/// and does not need this file, though it may write one so the standalone CLI can analyze the same project.
 /// </remarks>
 public sealed record ProjectManifestDto
 {
@@ -21,7 +21,7 @@ public sealed record ProjectManifestDto
 
     /// <summary>
     /// The rede-lang tool version this project requires: exact (<c>0.1.0</c>), wildcard (<c>0.1.*</c>) or <c>*</c>.
-    /// Reder uses it to choose which installed tool to run. See <see cref="Tooling.ToolVersionPattern"/>.
+    /// A host uses it to choose which installed tool to run. See <see cref="Tooling.ToolVersionPattern"/>.
     /// </summary>
     public string? ToolVersion { get; init; }
 
@@ -37,7 +37,7 @@ public sealed record ProjectManifestDto
 
 /// <summary>
 /// A capability designation: which capability, at which version. Capabilities are provided by the host:
-/// resolving a designation to a package is Reder's job. <see cref="Path"/> lets the standalone CLI resolve it
+/// resolving a designation to a package is the host's job. <see cref="Path"/> lets the standalone CLI resolve it
 /// to a local package directory instead.
 /// </summary>
 public sealed record ProjectCapabilityDto

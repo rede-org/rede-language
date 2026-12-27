@@ -3,7 +3,7 @@
   <!--
     Wire formats shared across the process boundary: diagnostics, the analyzed-program IR,
     capability declarations, project manifests, tool info, the release index and the server protocol.
-    No language logic lives here. Consumers (Reder, Rede.Compiler) may reference this package,
+    No language logic lives here. Consumers (such as editors and compilers) may reference this package,
     or simply implement the documented JSON shapes themselves.
   -->
   <PropertyGroup>

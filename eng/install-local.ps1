@@ -1,15 +1,15 @@
 <#
 .SYNOPSIS
-    Builds rede-lang and installs it locally exactly as Reder would install a released version, for testing.
+    Builds rede-lang and installs it locally exactly as a released version would be installed, for testing.
 
 .DESCRIPTION
     1. Publishes and packages rede-lang (eng/publish.ps1) into artifacts/packages.
-    2. Installs it side by side with other versions in the toolchain directory Reder uses:
+    2. Installs it side by side with other versions in the shared toolchain directory:
          Windows: %LOCALAPPDATA%\Rede\toolchains\rede-lang\<version>\
          Others:  ~/.local/share/rede/toolchains/rede-lang/<version>/
     3. Runs the installed binary's `version --json` and checks it reports the expected version.
     4. Writes a local release index, artifacts/local-index/release-index.json, whose download URLs are file:
-       URLs to the local packages (with SHA-256 hashes), so Reder's install logic can be tested against it
+       URLs to the local packages (with SHA-256 hashes), so an installer can be tested against it
        without a GitHub release. Repeated runs for new versions are merged into the same index.
 
 .EXAMPLE

@@ -11,13 +11,13 @@
 <header>
   <h1>T002 · The IR</h1>
   <p>Stage: <b>implemented</b>, for language 0.1 and IR version 1.</p>
-  <p class="small">Produced by <a href="FeatureMap.html#T001">T001</a>. Read by Rede.Compiler and Reder. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+  <p class="small">Produced by <a href="FeatureMap.html#T001">T001</a>. Read by compilers, editors and other tools. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
 <section id="summary">
   <h2>Summary</h2>
   <p>The IR is what the rest of Rede knows about a program. It is the analyzed program as JSON: every declaration, with its names resolved, its types checked and its defaults worked out.</p>
-  <p>It means that nobody else has to parse Rede. Rede.Compiler and Reder read the IR, and share no code with this project.</p>
+  <p>It means that nobody else has to parse Rede. Consumers, such as Rede.Compiler and Reder, read the IR and share no code with this project.</p>
 </section>
 
 <section id="behaviour">

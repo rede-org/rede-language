@@ -54,7 +54,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   comment           = "`" , { comment-character } , "`" ;
   comment-character = ? any character except "`" ? ;
   ```
-- **Meaning:** A comment is text for readers. It may appear wherever whitespace may (before, after or between any two tokens, inside a description, or in an otherwise empty document) and may span any number of lines. It has no effect on what the program means or does, but it is kept in the syntax tree, so tools such as Reder preserve it when editing a program.
+- **Meaning:** A comment is text for readers. It may appear wherever whitespace may (before, after or between any two tokens, inside a description, or in an otherwise empty document) and may span any number of lines. It has no effect on what the program means or does, but it is kept in the syntax tree, so tools can preserve it when editing a program.
 - **Semantics:** none
 - **Constraints:**
   - A comment must be closed. An unclosed comment is an error (**RL0005**, reported at its opening backtick) and extends to the end of the document.
