@@ -201,6 +201,12 @@ public static class ContractMapper
             Value = ToDto(negative.Value),
             Location = ToDtoOrNull(negative.Location),
         },
+        IrConvert convert => new IrConvertDto
+        {
+            Type = convert.Type.Name,
+            Value = ToDto(convert.Value),
+            Location = ToDtoOrNull(convert.Location),
+        },
         IrAs asExpression => new IrAsDto
         {
             Type = asExpression.Type.Name,

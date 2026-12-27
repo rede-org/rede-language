@@ -487,17 +487,35 @@ internal sealed class Parser
         return new BinaryExpressionSyntax(left, operatorToken, right);
     }
 
-    /// <summary>G-VAL-2: <c>signed { as Type Name }</c></summary>
+    /// <summary>G-VAL-2, G-VAL-8: <c>signed { ( as | to ) Type Name }</c></summary>
     private ExpressionSyntax ParseConverted()
     {
         var value = ParseSigned();
-        while (Current.Kind == TokenKind.AsKeyword && !IsTooDeep(value))
+        while ((Current.Kind == TokenKind.AsKeyword || AtLaterKeyword("to", TokenKind.ToKeyword)) && !IsTooDeep(value))
         {
-            var asKeyword = NextToken();
-            value = new AsExpressionSyntax(value, asKeyword, ParseName(DiagnosticDescriptors.ExpectedName));
+            var keyword = NextToken();
+            var target = ParseName(DiagnosticDescriptors.ExpectedName);
+            value = keyword.Kind == TokenKind.AsKeyword
+                ? new AsExpressionSyntax(value, keyword, target)
+                : new ToExpressionSyntax(value, keyword, target);
         }
 
         return value;
+    }
+
+    /// <summary>
+    /// Whether the current token is a keyword that came after the first language version. In a program of an older version
+    /// it is a word, and a word where only the keyword can be must be meant as one. Taking it as the keyword lets the binder
+    /// say which version it needs.
+    /// </summary>
+    private bool AtLaterKeyword(string text, TokenKind kind)
+    {
+        if (Current.Kind == TokenKind.Word && Current.Text == text && !AtDeclarationStart())
+        {
+            _tokens[_position] = Current with { Kind = kind };
+        }
+
+        return Current.Kind == kind;
     }
 
     /// <summary><c>[ - ] detailed</c></summary>

@@ -43,7 +43,7 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor UnknownName = Error("RL2008", "No context or record named '{0}' is declared.");                            // G-NAME-1, G-VAL-2
     public static readonly DiagnosticDescriptor ContextRequired = Error("RL2009", "'{0}' is {1}, but {2} is required here.");                      // G-OP-2, G-VAL-2
     public static readonly DiagnosticDescriptor NoPrimaryValue = Error("RL2010", "'{0}' has no primary value, so {1}.");                               // G-VAL-2, G-VAL-7
-    public static readonly DiagnosticDescriptor PrimaryValueMismatch = Error("RL2011", "{0} can't be used as '{1}', whose primary value is {2}.");     // G-VAL-2
+    public static readonly DiagnosticDescriptor PrimaryValueMismatch = Error("RL2011", "{0} can't be used as '{1}', whose primary value is {2}{3}.");  // G-VAL-2
     public static readonly DiagnosticDescriptor EvaluateRequiresContext = Error("RL2012", "Only contexts can be evaluated, but this is {0}{1}."); // G-EVAL-1
     public static readonly DiagnosticDescriptor InitializedWithParameters = Error("RL2013", "'{0}' has parameters, so it can't occur 'when initialized'; an application can't be started with contexts yet."); // G-OP-3
     public static readonly DiagnosticDescriptor UnknownInput = Error("RL2014", "'{0}' is not an input context of '{1}'; only the names in its parameters can be used.");  // G-VAL-4
@@ -55,6 +55,9 @@ public static class DiagnosticDescriptors
 
     public static readonly DiagnosticDescriptor OperandMismatch = Error("RL2018", "'{0}' works with numbers, but {1} is {2}.");                          // G-VAL-7
     public static readonly DiagnosticDescriptor DivisionByZero = Error("RL2019", "This always divides by zero.");                                       // G-VAL-7
+
+    public static readonly DiagnosticDescriptor NoConversion = Error("RL2020", "{0} can't be converted to '{1}'; only a number can be converted, and only to text."); // G-VAL-8
+    public static readonly DiagnosticDescriptor NothingToConvert = Error("RL2021", "{0} doesn't need converting to '{1}'; {2}.");                       // G-VAL-8
 
     // ---- RL3xxx: capabilities ----
     public static readonly DiagnosticDescriptor DuplicateCapability = Error("RL3001", "Capability '{0}' is included more than once.");

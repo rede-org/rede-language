@@ -80,6 +80,9 @@ public enum LanguageFeature
 
     /// <summary>L013: parentheses around a value.</summary>
     Grouping,
+
+    /// <summary>L018: <c>to</c>.</summary>
+    Converting,
 }
 
 public static class LanguageFeatures
@@ -100,6 +103,7 @@ public static class LanguageFeatures
         LanguageFeature.ReadingData => "Reading the data in a context",
         LanguageFeature.Arithmetic => "Arithmetic",
         LanguageFeature.Grouping => "Putting a value in parentheses",
+        LanguageFeature.Converting => "Converting a value with 'to'",
         _ => feature.ToString(),
     };
 

@@ -379,6 +379,15 @@ public sealed class DetailExpressionSyntax(ExpressionSyntax value, Token openPar
         Value.DescendantTokens().Append(OpenParenthesis).Concat(Name.DescendantTokens()).Append(CloseParenthesis);
 }
 
+/// <summary>G-VAL-8: <c>value to Type</c>.</summary>
+public sealed class ToExpressionSyntax(ExpressionSyntax value, Token toKeyword, NameSyntax target) : ExpressionSyntax(value)
+{
+    public ExpressionSyntax Value { get; } = value;
+    public Token ToKeyword { get; } = toKeyword;
+    public NameSyntax Target { get; } = target;
+    public override IEnumerable<Token> DescendantTokens() => Value.DescendantTokens().Append(ToKeyword).Concat(Target.DescendantTokens());
+}
+
 /// <summary>G-VAL-2: <c>value as Context Name</c>, treating a value as an instance of a context or record.</summary>
 public sealed class AsExpressionSyntax(ExpressionSyntax value, Token asKeyword, NameSyntax target) : ExpressionSyntax(value)
 {

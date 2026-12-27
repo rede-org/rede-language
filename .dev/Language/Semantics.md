@@ -18,7 +18,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 | [S-NUM-2](#s-num-2) | Arithmetic is exact, except that endless quotients keep 34 digits. |
 | [S-NUM-3](#s-num-3) | Arithmetic on a context gives a new one, with its other data copied. |
 | [S-TEXT-1](#s-text-1) | Text can contain values, written the same way on every target. *(0.2)* |
-| [S-TO-1](#s-to-1) | `to` turns a number into text. *(0.2)* |
+| [S-TO-1](#s-to-1) | `to` turns a number into text. |
 | [S-INIT-1](#s-init-1) | Operations qualified `when initialized` occur once, at startup. |
 | [S-INIT-2](#s-init-2) | An application can be started with contexts, which decide what occurs at startup. *(0.2)* |
 | [S-EVAL-1](#s-eval-1) | `evaluate` performs every operation the context qualifies, and waits for them. |
@@ -166,8 +166,8 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Rule:** `value to String` is the number written as in [S-TEXT-1](#s-text-1). `value to Type` is that text as the primary value of a new `Type`, with its other data at their defaults, as `as` would make it ([S-AS-1](#s-as-1)).
 - **Example:** `7 to Console Message` is a `Console Message` whose text is `7`.
 - **Details:** A context or record that is converted gives its primary value. It isn't changed.
-- **Analyzer:** Rejects any other conversion.
-- **Feature:** [L018](../Features/FeatureMap.html#L018) · **Grammar:** [G-VAL-8](Grammar.md#g-val-8) · **Since:** 0.2, specified and not built yet
+- **Analyzer:** Rejects any other conversion (`RL2020`), and one that isn't needed (`RL2021`).
+- **Feature:** [L018](../Features/FeatureMap.html#L018) · **Grammar:** [G-VAL-8](Grammar.md#g-val-8) · **Since:** 0.2
 
 ---
 

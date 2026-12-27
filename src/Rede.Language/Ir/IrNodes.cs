@@ -198,6 +198,12 @@ public sealed record IrOperator(IrOperatorKind Operator, IrExpression Left, IrEx
 /// <summary><c>-value</c> (S-NUM-2), with the type of the value, in the same way as <see cref="IrOperator"/>. A written <c>-1</c> is a literal instead.</summary>
 public sealed record IrNegative(IrExpression Value, SourceLocation? Location) : IrExpression(Value.Type, Location);
 
+/// <summary>
+/// <c>value to String</c> (S-TO-1): the text that a <c>Num</c> is written as. When the target is a context or record, an
+/// <see cref="IrAs"/> is around it.
+/// </summary>
+public sealed record IrConvert(IrExpression Value, RedeType Type, SourceLocation? Location) : IrExpression(Type, Location);
+
 /// <summary><c>value as Type</c> (G-VAL-2): a new instance of the context or record <see cref="Context"/> whose primary value is <see cref="Value"/>.</summary>
 public sealed record IrAs(IrExpression Value, IrSymbolId Context, SourceLocation? Location)
     : IrExpression(RedeType.Named(Context.ToString()), Location);

@@ -2,7 +2,7 @@ main.rede(8,22): error RL2017: The context 'Segment' has no data called 'middle'
 main.rede(9,20): error RL2017: The context 'Score' has no data called 'value'; it has only a primary value, which is used without parentheses.
 main.rede(10,22): error RL2017: The context 'Started' has no data called 'x'; it has none.
 main.rede(14,14): error RL2012: Only contexts can be evaluated, but this is the record 'Point'.
-main.rede(18,14): error RL2011: The context 'Score' can't be used as 'Console Message', whose primary value is a String.
+main.rede(18,14): error RL2011: The context 'Score' can't be used as 'Console Message', whose primary value is a String; use 'to Console Message' to convert it.
 main.rede(19,14): error RL2011: The context 'Started' can't be used as 'Score', whose primary value is a Num.
 main.rede(23,22): error RL1010: Expected a name but found ')'.
 main.rede(25,30): error RL1001: Expected ')' but found 'as'.

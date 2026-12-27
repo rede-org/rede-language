@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L018: Converting with to (in design)</title>
+<title>L018: Converting with to</title>
 <link rel="stylesheet" href="features.css">
 </head>
 <body>
 <main>
 <header>
   <h1>L018 · Converting with <code>to</code></h1>
-  <p>Stage: <b>in design</b>, for language 0.2. The design is settled, and nothing here is built yet.</p>
+  <p>Stage: <b>implemented</b>, since language 0.2 and IR version 1.</p>
   <p class="small">Builds on <a href="FeatureMap.html#L008">L008</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
@@ -33,9 +33,9 @@
   <h3>What is reported</h3>
   <div class="scroll"><table>
     <tr><th>Written</th><th>Why it is an error</th></tr>
-    <tr><td><code>7 to Score</code></td><td>Nothing needs converting (new code). The message suggests <code>as</code>.</td></tr>
-    <tr><td><code>"7" to Score</code></td><td>Text might not be a number, so this can fail (new code)</td></tr>
-    <tr><td><code>score to Segment</code></td><td>There is no conversion between them (the same code)</td></tr>
+    <tr><td><code>7 to Score</code></td><td>Nothing needs converting (<code>RL2021</code>). The message suggests <code>as</code>.</td></tr>
+    <tr><td><code>"7" to Score</code></td><td>Text might not be a number, so this can fail (<code>RL2020</code>)</td></tr>
+    <tr><td><code>score to Segment</code></td><td><code>Segment</code> has no primary value (<code>RL2010</code>)</td></tr>
   </table></div>
 </section>
 
@@ -50,11 +50,28 @@
 
 <section id="how-it-works">
   <h2>How it works</h2>
-  <p><code>to</code> becomes a keyword. The checker finds the conversion in the order the book gives: from the value itself, then from its primary value, and then into the primary value of the target. The IR gains a kind for a conversion between two built-in types. A context around it is the <code>as</code> that exists today.</p>
+  <p>The checker finds the conversion in the order the book gives: from the value itself, then from its primary value, and then into the primary value of the target.</p>
+  <p>The IR gains the kind <code>convert</code>, which is a <code>Num</code> as text. A context around it is an ordinary <code>as</code>. This is <code>7 to Console Message</code>, without its places in the source:</p>
+<pre><code>{ "kind": "as", "context": "rede.console:Console Message", "type": "rede.console:Console Message",
+  "value": { "kind": "convert", "type": "String",
+    "value": { "kind": "literal", "value": "7", "type": "Num" } } }</code></pre>
+  <p>In language 0.1, <code>to</code> was an ordinary word, so <code>score to Text</code> is a single name there. The checker recognizes it anyway, and says that it needs language 0.2 (<code>RL9002</code>).</p>
 </section>
 
 <section id="record">
   <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>Building them</td><td><code>ParseConverted</code> in <code>Syntax/Parser.cs</code></td></tr>
+    <tr><td>Finding the conversion</td><td><code>BindTo</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>What it becomes</td><td><code>IrConvert</code> in <code>Ir/IrNodes.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance cases:</b> <code>converting</code> and <code>converting-errors</code>.</li>
+    <li><b>Unit tests:</b> <code>ValueBindingTests</code>.</li>
+  </ul>
   <h3>Known limits</h3>
   <ul>
     <li><b>Text can't become a number yet.</b> It can fail, so it waits for <code>where</code> or <code>Num?</code>. Nothing in 0.2.0 needs it, since there is no console input.</li>
