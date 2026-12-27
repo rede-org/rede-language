@@ -455,6 +455,9 @@ internal sealed class ProgramBinder(
             case InputExpressionSyntax input:
                 return BindInput(input, scope);
 
+            case DetailExpressionSyntax detail:
+                return BindDetail(detail, location, scope);
+
             case AsExpressionSyntax asExpression:
                 return BindAs(asExpression, scope);
 
@@ -480,6 +483,55 @@ internal sealed class ProgramBinder(
         diagnostics.Report(DiagnosticDescriptors.UnknownInput, location, input.Name.Text, scope.Operation);
         return new IrErrorExpression(location);
     }
+
+    /// <summary>G-VAL-6: <c>value(name)</c> is the data called <c>name</c>, never the primary value.</summary>
+    private IrExpression BindDetail(DetailExpressionSyntax detail, SourceLocation location, LogicScope scope)
+    {
+        if (!RequireFeature(LanguageFeature.ReadingData, scope.LanguageVersion, location))
+        {
+            return new IrErrorExpression(location);
+        }
+
+        var value = BindExpression(detail.Value, scope);
+        if (value.Type.IsError || detail.Name.IsMissing)
+        {
+            return new IrErrorExpression(location);
+        }
+
+        if (FieldsOf(value.Type).FirstOrDefault(f => !f.IsPrimary && f.Name == detail.Name.Text) is { } field)
+        {
+            return new IrRead(value, field.Name, field.Type, location);
+        }
+
+        ReportUnknownData(detail.Name, value.Type, scope);
+        return new IrErrorExpression(location);
+    }
+
+    private void ReportUnknownData(NameSyntax name, RedeType type, LogicScope scope)
+    {
+        var fields = FieldsOf(type);
+        var names = fields.Where(f => !f.IsPrimary).Select(f => $"'{f.Name}'").ToList();
+        var has = names.Count > 0 ? $"it has {string.Join(", ", names)}"
+            : fields.IsEmpty ? "it has none"
+            : "it has only a primary value, which is used without parentheses";
+        diagnostics.Report(
+            DiagnosticDescriptors.UnknownData, new SourceLocation(scope.Source, name.Span), Capitalize(Describe(type)), name.Text, has);
+    }
+
+    /// <summary>The data of a context or record; none for a built-in type.</summary>
+    private ImmutableArray<IrField> FieldsOf(RedeType type) =>
+        _typesById.TryGetValue(type.Name, out var symbol) ? _boundTypes[symbol].Fields : [];
+
+    private IrField? PrimaryOf(RedeType type) => FieldsOf(type).FirstOrDefault(f => f.IsPrimary);
+
+    /// <summary>
+    /// S-DATA-1: where <paramref name="needed"/> is needed, a context or record whose primary value is one gives that.
+    /// Anything else is returned as it is, for the caller to check.
+    /// </summary>
+    private IrExpression ReadPrimary(IrExpression value, RedeType needed) =>
+        !RedeType.IsAssignable(value.Type, needed) && PrimaryOf(value.Type) is { } primary && RedeType.IsAssignable(primary.Type, needed)
+            ? new IrRead(value, primary.Name, primary.Type, value.Location)
+            : value;
 
     /// <summary>
     /// G-VAL-2: <c>value as Type</c> needs a declared context or record with a primary value that the value suits.
@@ -519,10 +571,14 @@ internal sealed class ProgramBinder(
 
         if (!value.Type.IsError)
         {
-            var primary = _boundTypes[target].Fields.FirstOrDefault(f => f.IsPrimary);
+            var primary = PrimaryOf(target.Type);
             if (primary is null)
             {
                 diagnostics.Report(DiagnosticDescriptors.NoPrimaryValue, targetLocation, targetName, Describe(value.Type));
+            }
+            else if (ReadPrimary(value, primary.Type) is IrRead read && !ReferenceEquals(read, value))
+            {
+                value = RequireFeature(LanguageFeature.ReadingData, scope.LanguageVersion, location) ? read : new IrErrorExpression(location);
             }
             else if (!RedeType.IsAssignable(value.Type, primary.Type))
             {

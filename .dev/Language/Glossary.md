@@ -233,6 +233,17 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Since:** 0.1
 - **Status:** Implemented
 
+### Parentheses
+
+- **Kind:** symbol (paired)
+- **Spelling:** `(` opens, `)` closes
+- **Token:** `TokenKind.OpenParenthesis`, `TokenKind.CloseParenthesis`
+- **Meaning:** After a value, they enclose the name of a **detail**: one of the data inside that context or record.
+- **Used in:** [G-VAL-6](Grammar.md#g-val-6)
+- **Example:** `segment(start)(x)`, `visitor (first name)`
+- **Since:** 0.2
+- **Status:** Implemented
+
 ### Minus sign
 
 - **Kind:** symbol
@@ -348,7 +359,7 @@ Specified, and not built yet. Each becomes an entry of its own when it is. `is`,
 | `not` | keyword | Reverses a condition | [G-OP-4](Grammar.md#g-op-4) |
 | `+` `-` `*` `/` `%` | symbol | Arithmetic. `+` also joins text. | [G-VAL-7](Grammar.md#g-val-7) |
 | `=` `<` `>` `<=` `>=` | symbol | Compare two values | [G-OP-4](Grammar.md#g-op-4) |
-| `( )` | symbol | A detail after a value, and otherwise grouping | [G-VAL-6](Grammar.md#g-val-6), [G-VAL-7](Grammar.md#g-val-7) |
+| `( )` | symbol | Also grouping | [G-VAL-7](Grammar.md#g-val-7) |
 | `{ }` | symbol | Several values for several data | [G-IS-1](Grammar.md#g-is-1) |
 | `\( )` | symbol | A value inside text | [G-LEX-5](Grammar.md#g-lex-5) |
 | `itself` | keyword | Also the value being replaced | [G-IS-1](Grammar.md#g-is-1) |

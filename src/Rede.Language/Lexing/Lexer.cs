@@ -111,6 +111,8 @@ internal sealed class Lexer
             case '.': return Fixed(TokenKind.Period, 1); // a period between digits was consumed by LexNumber
             case '[': return Fixed(TokenKind.OpenBracket, 1);
             case ']': return Fixed(TokenKind.CloseBracket, 1);
+            case '(': return Fixed(TokenKind.OpenParenthesis, 1);
+            case ')': return Fixed(TokenKind.CloseParenthesis, 1);
             case '-': return Fixed(TokenKind.Minus, 1);
             case '?': return Fixed(TokenKind.Question, 1);
             case '<': return Fixed(TokenKind.LessThan, 1);

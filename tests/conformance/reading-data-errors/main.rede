@@ -1,0 +1,25 @@
+Point :: Num, Num : record x, y.
+Segment :: from one Point to another Point : context start, finish.
+Score :: a Num of points : context.
+Started :: context.
+
+`RL2017: there is no such data. A primary value has no name to use.`
+Unknown Data :: Segment and Score and Started : operation <segment, score, started>?
+    evaluate segment(middle) as Score,
+    evaluate score(value) as Score,
+    evaluate started(x) as Score.
+
+`RL2012: a record can't be evaluated.`
+Evaluate A Record :: evaluates part of a Segment : operation <segment>?
+    evaluate segment(start).
+
+`RL2011: a number isn't text, and Started has nothing to give.`
+Wrong Type :: Score and Started : operation <score, started>?
+    evaluate score as Console Message,
+    evaluate started as Score.
+
+`RL1010 and RL1001: a detail is a name between parentheses.`
+No Name :: Segment : operation <segment>?
+    evaluate segment() as Score.
+Not Closed :: Segment : operation <segment>?
+    evaluate segment(start)(x as Score.

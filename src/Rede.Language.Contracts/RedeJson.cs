@@ -39,6 +39,9 @@ public static class RedeJson
     /// <summary>Compact output, for the server protocol.</summary>
     public static RedeJsonContext Compact { get; } = new(CreateOptions(indented: false));
 
+    /// <summary>Values can be deep inside each other, and the default of 64 would refuse some of them.</summary>
+    private const int MaxDepth = 1000;
+
     private static JsonSerializerOptions CreateOptions(bool indented) => new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -48,5 +51,6 @@ public static class RedeJson
         AllowTrailingCommas = true,
         AllowOutOfOrderMetadataProperties = true,
         WriteIndented = indented,
+        MaxDepth = MaxDepth,
     };
 }

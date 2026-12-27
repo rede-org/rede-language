@@ -205,6 +205,7 @@ public sealed record IrEvaluateStatementDto : IrStatementDto
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(IrLiteralDto), "literal")]
 [JsonDerivedType(typeof(IrInputDto), "input")]
+[JsonDerivedType(typeof(IrReadDto), "read")]
 [JsonDerivedType(typeof(IrAsDto), "as")]
 [JsonDerivedType(typeof(IrOperableDto), "operable")]
 [JsonDerivedType(typeof(IrErrorExpressionDto), "error")]
@@ -232,6 +233,19 @@ public sealed record IrLiteralDto : IrExpressionDto
 public sealed record IrInputDto : IrExpressionDto
 {
     /// <summary>The parameter's name, which is unique within the operation.</summary>
+    public required string Name { get; init; }
+}
+
+/// <summary>
+/// Reading one of the data of a context or record, as it is at that moment (semantics S-DATA-1). Reading a primary value
+/// is always one of these, so a consumer never has to work out where a context stands for its primary value.
+/// </summary>
+public sealed record IrReadDto : IrExpressionDto
+{
+    /// <summary>The context or record that is read.</summary>
+    public required IrExpressionDto Value { get; init; }
+
+    /// <summary>The field's name; <c>itself</c> for the primary value.</summary>
     public required string Name { get; init; }
 }
 

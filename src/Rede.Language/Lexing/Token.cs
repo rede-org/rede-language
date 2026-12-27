@@ -80,6 +80,12 @@ public enum TokenKind
     /// <summary><c>]</c> closes a stand-in.</summary>
     CloseBracket,
 
+    /// <summary><c>(</c> opens a detail (G-VAL-6).</summary>
+    OpenParenthesis,
+
+    /// <summary><c>)</c> closes what <c>(</c> opened.</summary>
+    CloseParenthesis,
+
     /// <summary><c>-</c> makes the number that follows it negative.</summary>
     Minus,
 
@@ -234,6 +240,8 @@ public static class TokenFacts
         TokenKind.Period => "'.'",
         TokenKind.OpenBracket => "'['",
         TokenKind.CloseBracket => "']'",
+        TokenKind.OpenParenthesis => "'('",
+        TokenKind.CloseParenthesis => "')'",
         TokenKind.Minus => "'-'",
         TokenKind.DescriptionWord or TokenKind.DescriptionSymbol => "description text",
         _ => kind.ToString(),

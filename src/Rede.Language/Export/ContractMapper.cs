@@ -172,6 +172,13 @@ public static class ContractMapper
             Name = input.Name,
             Location = ToDtoOrNull(input.Location),
         },
+        IrRead read => new IrReadDto
+        {
+            Type = read.Type.Name,
+            Value = ToDto(read.Value),
+            Name = read.Name,
+            Location = ToDtoOrNull(read.Location),
+        },
         IrAs asExpression => new IrAsDto
         {
             Type = asExpression.Type.Name,

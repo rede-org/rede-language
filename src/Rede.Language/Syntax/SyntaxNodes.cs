@@ -293,7 +293,23 @@ public sealed class EvaluateStatementSyntax(Token evaluateKeyword, ExpressionSyn
     public override IEnumerable<Token> DescendantTokens() => Target.DescendantTokens().Prepend(EvaluateKeyword);
 }
 
-public abstract class ExpressionSyntax : SyntaxNode;
+/// <summary>A value. <paramref name="parts"/> are the values directly inside it.</summary>
+public abstract class ExpressionSyntax(params ReadOnlySpan<ExpressionSyntax> parts) : SyntaxNode
+{
+    /// <summary>How many values are inside each other, this one included. The parser limits it, so later stages can recurse.</summary>
+    public int Depth { get; } = DepthOf(parts);
+
+    private static int DepthOf(ReadOnlySpan<ExpressionSyntax> parts)
+    {
+        var deepest = 0;
+        foreach (var part in parts)
+        {
+            deepest = Math.Max(deepest, part.Depth);
+        }
+
+        return deepest + 1;
+    }
+}
 
 /// <summary>G-VAL-1: a string literal.</summary>
 public sealed class StringLiteralSyntax(Token literal) : ExpressionSyntax
@@ -316,7 +332,7 @@ public sealed class NumberLiteralSyntax(Token literal) : ExpressionSyntax
 }
 
 /// <summary><c>-</c> before a number, which makes it negative.</summary>
-public sealed class NegativeExpressionSyntax(Token minus, ExpressionSyntax value) : ExpressionSyntax
+public sealed class NegativeExpressionSyntax(Token minus, ExpressionSyntax value) : ExpressionSyntax(value)
 {
     public Token Minus { get; } = minus;
     public ExpressionSyntax Value { get; } = value;
@@ -330,8 +346,23 @@ public sealed class InputExpressionSyntax(NameSyntax name) : ExpressionSyntax
     public override IEnumerable<Token> DescendantTokens() => Name.DescendantTokens();
 }
 
+/// <summary>G-VAL-6: <c>value(name)</c>, one of the data inside a context or record.</summary>
+public sealed class DetailExpressionSyntax(ExpressionSyntax value, Token openParenthesis, NameSyntax name, Token closeParenthesis)
+    : ExpressionSyntax(value)
+{
+    public ExpressionSyntax Value { get; } = value;
+    public Token OpenParenthesis { get; } = openParenthesis;
+
+    /// <summary>The data's name. It may be <c>itself</c>, which the binder refuses.</summary>
+    public NameSyntax Name { get; } = name;
+    public Token CloseParenthesis { get; } = closeParenthesis;
+
+    public override IEnumerable<Token> DescendantTokens() =>
+        Value.DescendantTokens().Append(OpenParenthesis).Concat(Name.DescendantTokens()).Append(CloseParenthesis);
+}
+
 /// <summary>G-VAL-2: <c>value as Context Name</c>, treating a value as an instance of a context or record.</summary>
-public sealed class AsExpressionSyntax(ExpressionSyntax value, Token asKeyword, NameSyntax target) : ExpressionSyntax
+public sealed class AsExpressionSyntax(ExpressionSyntax value, Token asKeyword, NameSyntax target) : ExpressionSyntax(value)
 {
     public ExpressionSyntax Value { get; } = value;
     public Token AsKeyword { get; } = asKeyword;
@@ -341,7 +372,8 @@ public sealed class AsExpressionSyntax(ExpressionSyntax value, Token asKeyword, 
 
 /// <summary>G-VAL-3: <c>&lt;value, value&gt;</c>, the contexts one <c>evaluate</c> evaluates together.</summary>
 public sealed class OperableExpressionSyntax(
-    Token lessThan, ImmutableArray<ExpressionSyntax> contexts, ImmutableArray<Token> separators, Token greaterThan) : ExpressionSyntax
+    Token lessThan, ImmutableArray<ExpressionSyntax> contexts, ImmutableArray<Token> separators, Token greaterThan)
+    : ExpressionSyntax(contexts.AsSpan())
 {
     public Token LessThan { get; } = lessThan;
     public ImmutableArray<ExpressionSyntax> Contexts { get; } = contexts;
