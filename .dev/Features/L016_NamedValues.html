@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L016: New instances and named values (in design)</title>
+<title>L016: New instances and named values</title>
 <link rel="stylesheet" href="features.css">
 </head>
 <body>
 <main>
 <header>
   <h1>L016 · New instances and named values</h1>
-  <p>Stage: <b>in design</b>, for language 0.2. The design is settled, and nothing here is built yet.</p>
+  <p>Stage: <b>implemented</b>, since language 0.2 and IR version 1.</p>
   <p class="small">Builds on <a href="FeatureMap.html#L014">L014</a> and <a href="FeatureMap.html#L015">L015</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
@@ -45,9 +45,13 @@
     <tr><th>Written</th><th>Why it is reported</th></tr>
     <tr><td><code>evaluate total</code>, before it is named</td><td>No such name yet (<code>RL2014</code>)</td></tr>
     <tr><td><code>total is 5</code>, then <code>total is "five"</code></td><td>A name keeps its type (<code>RL2011</code>)</td></tr>
-    <tr><td><code>Score is 5</code>, where <code>Score</code> is declared</td><td>That name is taken by a type (new code)</td></tr>
-    <tr><td><code>Order [weight[3]]</code></td><td><code>Order</code> has no such data (new code)</td></tr>
-    <tr><td><code>totl is 5</code>, and never used</td><td>A warning, since it is probably a typing mistake (new code)</td></tr>
+    <tr><td><code>Score is 5</code>, where <code>Score</code> is declared</td><td>That name is taken by a type (<code>RL2025</code>)</td></tr>
+    <tr><td><code>Order [weight[3]]</code></td><td><code>Order</code> has no such data (<code>RL2017</code>)</td></tr>
+    <tr><td><code>Order [price[3], price[4]]</code></td><td>The same data twice (<code>RL2026</code>)</td></tr>
+    <tr><td><code>Order [5]</code></td><td>An <code>Order</code> has no primary value (<code>RL2010</code>)</td></tr>
+    <tr><td><code>Score [5, 6]</code></td><td>Only the first value goes without a name (<code>RL2027</code>)</td></tr>
+    <tr><td><code>evaluate order is Order</code>, where <code>order</code> is already a name</td><td><code>evaluate</code> only gives new names (<code>RL2029</code>)</td></tr>
+    <tr><td><code>totl is 5</code>, and never used</td><td>A warning, since it is probably a typing mistake (<code>RL2028</code>). The program can still run</td></tr>
   </table></div>
 </section>
 
@@ -65,11 +69,36 @@
 
 <section id="how-it-works">
   <h2>How it works</h2>
-  <p>The checker keeps the names of one operation, starting with its inputs, and looks there before it looks at declared types. It decides whether <code>is</code> names or changes something, and the IR has a separate statement for each. The IR also gains kinds for a new instance and for a named value.</p>
+  <p>The checker keeps the names of one operation, starting with its inputs, and looks there before it looks at declared types. It decides whether <code>is</code> names or changes something, and the IR has a separate statement for each. The IR also gains kinds for a new instance and for a named value. This is <code>evaluate order is Order [price[5]]</code>, without its places in the source:</p>
+<pre><code>{ "kind": "name", "name": "order",
+  "value": { "kind": "new", "type": "$app:Order",
+    "data": [ { "name": "price", "value": { "kind": "literal", "value": "5", "type": "Num" } } ] } },
+{ "kind": "evaluate",
+  "target": { "kind": "named", "name": "order", "type": "$app:Order" } }</code></pre>
+  <ul>
+    <li><b><code>evaluate name is value</code></b> is two statements in the IR, so a compiler needs nothing special for it.</li>
+    <li><b>Data that isn't in <code>new</code></b> has the default that its field has in the IR. The primary value is called <code>itself</code>.</li>
+    <li><b><code>Num</code> and <code>String</code> alone</b> are the literals <code>0</code> and empty text.</li>
+    <li><b>Changing a named number, text or record</b> is a <code>change</code> whose target is the <code>named</code> itself (<a href="FeatureMap.html#L015">L015</a>).</li>
+    <li><b>A name is given once in an operation,</b> and never the same as one of its inputs. It can become a local variable as it is.</li>
+  </ul>
 </section>
 
 <section id="record">
   <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>What <code>is</code> does</td><td><code>BindChange</code> and <code>BindNaming</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>What an operation has named</td><td><code>LogicScope</code> and <code>NamedValue</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>What an instance is given</td><td><code>BindInstance</code>, <code>BindNew</code> and <code>BindGiven</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>What it becomes</td><td><code>IrNaming</code>, <code>IrNamed</code> and <code>IrInstance</code> in <code>Ir/IrNodes.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance cases:</b> <code>named-values</code> and <code>named-values-errors</code>.</li>
+    <li><b>Unit tests:</b> <code>ValueBindingTests</code>.</li>
+  </ul>
   <h3>Known limits</h3>
   <ul>
     <li><b>Contexts together can't be named.</b> <code>&lt;a, b&gt;</code> still only follows <code>evaluate</code>.</li>

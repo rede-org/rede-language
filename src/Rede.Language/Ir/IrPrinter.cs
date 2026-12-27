@@ -136,6 +136,10 @@ public static class IrPrinter
                 Indent(builder, depth).AppendLine("evaluate");
                 PrintExpression(builder, evaluate.Target, depth + 1);
                 break;
+            case IrNaming naming:
+                Indent(builder, depth).Append("name ").AppendLine(naming.Name);
+                PrintExpression(builder, naming.Value, depth + 1);
+                break;
             case IrChange change:
                 Indent(builder, depth).AppendLine("change");
                 foreach (var (target, value) in change.Changes)
@@ -165,6 +169,18 @@ public static class IrPrinter
             case IrRead read:
                 builder.Append("read ").Append(read.Name).Append(" : ").AppendLine(read.Type.ToString());
                 PrintExpression(builder, read.Value, depth + 1);
+                break;
+            case IrNamed named:
+                builder.Append("named ").Append(named.Name).Append(" : ").AppendLine(named.Type.ToString());
+                break;
+            case IrInstance instance:
+                builder.Append("new ").AppendLine(instance.Type.ToString());
+                foreach (var (name, value) in instance.Data)
+                {
+                    Indent(builder, depth + 1).AppendLine(name);
+                    PrintExpression(builder, value, depth + 2);
+                }
+
                 break;
             case IrOperator operation:
                 builder.Append("operator ").Append(operation.Operator.ToString().ToLowerInvariant()).Append(" : ").AppendLine(operation.Type.ToString());

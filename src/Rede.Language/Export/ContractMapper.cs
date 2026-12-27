@@ -167,6 +167,12 @@ public static class ContractMapper
             Target = ToDto(evaluate.Target),
             Location = ToDtoOrNull(evaluate.Location),
         },
+        IrNaming naming => new IrNameStatementDto
+        {
+            Name = naming.Name,
+            Value = ToDto(naming.Value),
+            Location = ToDtoOrNull(naming.Location),
+        },
         IrChange change => new IrChangeStatementDto
         {
             Changes = [.. change.Changes.Select(c => new IrDataChangeDto { Target = ToDto(c.Target), Value = ToDto(c.Value) })],
@@ -201,6 +207,18 @@ public static class ContractMapper
             Value = ToDto(read.Value),
             Name = read.Name,
             Location = ToDtoOrNull(read.Location),
+        },
+        IrNamed named => new IrNamedDto
+        {
+            Type = named.Type.Name,
+            Name = named.Name,
+            Location = ToDtoOrNull(named.Location),
+        },
+        IrInstance instance => new IrNewDto
+        {
+            Type = instance.Type.Name,
+            Data = [.. instance.Data.Select(d => new IrGivenDataDto { Name = d.Name, Value = ToDto(d.Value) })],
+            Location = ToDtoOrNull(instance.Location),
         },
         IrOperator operation => new IrOperatorDto
         {

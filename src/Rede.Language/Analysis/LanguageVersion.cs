@@ -92,6 +92,12 @@ public enum LanguageFeature
 
     /// <summary>L015: <c>is</c>, and <c>itself</c> as a value.</summary>
     ChangingData,
+
+    /// <summary>L016: a type's name as a value, with or without data.</summary>
+    NewInstances,
+
+    /// <summary>L016: <c>evaluate name is value</c>. Before 0.2, any other naming is reported as <see cref="ChangingData"/>.</summary>
+    NamingValues,
 }
 
 public static class LanguageFeatures
@@ -116,6 +122,8 @@ public static class LanguageFeatures
         LanguageFeature.TextWithValues => "Putting a value in a string",
         LanguageFeature.Conditions => "A condition other than 'when initialized'",
         LanguageFeature.ChangingData => "Changing data with 'is'",
+        LanguageFeature.NewInstances => "Making an instance with its type's name",
+        LanguageFeature.NamingValues => "Naming a value with 'is'",
         _ => feature.ToString(),
     };
 

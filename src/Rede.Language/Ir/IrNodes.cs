@@ -195,6 +195,12 @@ public sealed record IrInput(string Name, RedeType Type, SourceLocation? Locatio
 public sealed record IrRead(IrExpression Value, string Name, RedeType Type, SourceLocation? Location) : IrExpression(Type, Location);
 
 /// <summary>
+/// <c>name is value</c> (S-NEW-1), for a name that the operation doesn't have yet. <see cref="IrNamed"/> uses it from the next
+/// statement on. A context is shared with its other names, and anything else is copied (S-DATA-3).
+/// </summary>
+public sealed record IrNaming(string Name, IrExpression Value, SourceLocation? Location) : IrStatement(Location);
+
+/// <summary>
 /// <c>target is value</c> (S-DATA-2). Every value is worked out, and then the targets are set from left to right.
 /// </summary>
 public sealed record IrChange(ImmutableArray<IrDataChange> Changes, SourceLocation? Location) : IrStatement(Location);
@@ -204,6 +210,18 @@ public sealed record IrChange(ImmutableArray<IrDataChange> Changes, SourceLocati
 /// in <c>segment(start)(x) is 5</c>, the <c>x</c> of the <c>start</c> that is inside <c>segment</c>. The value has its type.
 /// </summary>
 public sealed record IrDataChange(IrExpression Target, IrExpression Value);
+
+/// <summary>A value that the operation has named with an earlier <see cref="IrNaming"/>. As a target, it is the named value itself.</summary>
+public sealed record IrNamed(string Name, RedeType Type, SourceLocation? Location) : IrExpression(Type, Location);
+
+/// <summary>
+/// G-VAL-5: a new context or record (S-NEW-1). Each of its data has its given value, or else its default (S-STATE-1). The
+/// values are worked out in the order written, before the instance is made.
+/// </summary>
+public sealed record IrInstance(RedeType Type, ImmutableArray<IrGivenData> Data, SourceLocation? Location) : IrExpression(Type, Location);
+
+/// <summary>A value for one of the data of an <see cref="IrInstance"/>. The name is the field's, and <c>itself</c> for the primary value.</summary>
+public sealed record IrGivenData(string Name, IrExpression Value);
 
 /// <summary>What an <see cref="IrOperator"/> does (S-NUM-2).</summary>
 public enum IrOperatorKind

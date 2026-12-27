@@ -8,6 +8,7 @@ namespace Rede.Language.Diagnostics;
 public static class DiagnosticDescriptors
 {
     private static DiagnosticDescriptor Error(string code, string format) => new(code, DiagnosticSeverity.Error, format);
+    private static DiagnosticDescriptor Warning(string code, string format) => new(code, DiagnosticSeverity.Warning, format);
 
     // ---- RL0xxx: lexical ----
     public static readonly DiagnosticDescriptor UnexpectedCharacter = Error("RL0001", "Unexpected character '{0}'.");
@@ -53,7 +54,7 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor PrimaryValueMismatch = Error("RL2011", "{0} can't be used as '{1}', {2}{3}.");  // G-VAL-2
     public static readonly DiagnosticDescriptor EvaluateRequiresContext = Error("RL2012", "Only contexts can be evaluated, but this is {0}{1}."); // G-EVAL-1
     public static readonly DiagnosticDescriptor InitializedWithParameters = Error("RL2013", "'{0}' has parameters, so it can't occur 'when initialized'; an application can't be started with contexts yet."); // G-OP-3
-    public static readonly DiagnosticDescriptor UnknownInput = Error("RL2014", "'{0}' is not an input context of '{1}'; only the names in its parameters can be used.");  // G-VAL-4
+    public static readonly DiagnosticDescriptor UnknownInput = Error("RL2014", "'{0}' isn't an input context of '{1}', a name given earlier in its logic, or a type.");  // G-VAL-4, G-VAL-5, G-IS-2
 
     public static readonly DiagnosticDescriptor ReservedTypeName = Error("RL2015", "'{0}' is kept for a later number type, so it can't be declared.");  // G-NAME-2
     public static readonly DiagnosticDescriptor ReservedTypeUsed = Error("RL2016", "'{0}' isn't a type yet; use 'Num', which holds any number.");       // G-NAME-2
@@ -70,6 +71,12 @@ public static class DiagnosticDescriptors
 
     public static readonly DiagnosticDescriptor ValueCountMismatch = Error("RL2023", "Every name needs one value, and '{{ }}' goes around them only if there are several, but here are {0} name(s) and {1} value(s)."); // G-IS-1
     public static readonly DiagnosticDescriptor MisplacedItself = Error("RL2024", "'itself' as a value is what a name holds before it changes, so it can be used only where one name gets a new value, as in 'count is itself + 1'."); // G-IS-1
+
+    public static readonly DiagnosticDescriptor NameTakenByDeclaration = Error("RL2025", "'{0}' is already the name of {1}, so it can't name a value."); // G-IS-2
+    public static readonly DiagnosticDescriptor DuplicateData = Error("RL2026", "'{0}' is given more than once.");                                     // G-VAL-5
+    public static readonly DiagnosticDescriptor MisplacedPrimaryValue = Error("RL2027", "Only the first value can go without a name, since it is the primary value; name the others, as in 'Order [5, price[3]]'."); // G-VAL-5
+    public static readonly DiagnosticDescriptor UnusedName = Warning("RL2028", "'{0}' is named but never used.");                                       // G-IS-2
+    public static readonly DiagnosticDescriptor NameAlreadyGiven = Error("RL2029", "'{0}' is already a name in '{1}', so 'evaluate' can't give it again; change it in a statement of its own, and then evaluate it."); // G-IS-2
 
     // ---- RL3xxx: capabilities ----
     public static readonly DiagnosticDescriptor DuplicateCapability = Error("RL3001", "Capability '{0}' is included more than once.");

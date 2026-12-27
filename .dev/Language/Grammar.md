@@ -403,7 +403,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   operation-rest        = "operation" , condition , [ "?" , logic ] , "." ;
   condition             = parameters | qualifications | parameters , qualifications ;
   logic                 = statement , { "," , statement } ;
-  statement             = evaluate-statement | change-statement ;
+  statement             = evaluate-statement | change-statement | naming-statement ;
   ```
 - **Meaning:** Declares an **operation**: procedural logic and a prescription of *when* it occurs. Its parts are its name, an optional description (which names the types of the contexts it requires, [G-OP-2](#g-op-2)), its parameters, its qualifications ([G-OP-3](#g-op-3)), and, after `?`, its logic: statements separated by commas. The parameters and qualifications are the operation's **evaluation condition**: they say when it occurs. Parameters or `when initialized` are required, since an operation without a condition could never occur. An operation without logic has no `?` and ends with `.` directly; one declared in a capability is *external*, with its logic supplied per target by a binding. Whitespace and line breaks inside the declaration have no meaning; punctuation decides its structure.
 - **Semantics:** [S-INIT-1](Semantics.md#s-init-1), [S-EVAL-1](Semantics.md#s-eval-1), [S-CAP-1](Semantics.md#s-cap-1), [S-ERR-1](Semantics.md#s-err-1)
@@ -424,7 +424,6 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `Hello :: operation? evaluate "Hello" as Console Message.`: nothing says when it occurs (RL1011).
   - `Hello :: operation when initialized? "Hello" as Console Message.`: the logic needs a statement such as `evaluate` (RL1008).
 - **Produces:** `IrOperation`: description, parameters, qualifications, body (statements), whether it is external, and what it depends on
-- **In 0.2:** a statement may also name a value ([G-IS-2](#g-is-2)).
 - **Feature:** [L002](../Features/FeatureMap.html#L002)
 - **Since:** 0.1
 - **Status:** Implemented
@@ -522,9 +521,9 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 
 - **Syntax:**
   ```ebnf
-  evaluate-statement = "evaluate" , ( value | contexts-together ) ;
+  evaluate-statement = "evaluate" , ( value | contexts-together | naming-statement ) ;
   ```
-- **Meaning:** Tells the runtime to perform the operations qualified by the context that `value` produces, or by several contexts together ([G-VAL-3](#g-val-3)), and waits for them to finish before the current operation continues. It is the only way procedural code causes operations to occur.
+- **Meaning:** Tells the runtime to perform the operations qualified by the context that `value` produces, or by several contexts together ([G-VAL-3](#g-val-3)), and waits for them to finish before the current operation continues. It is the only way procedural code causes operations to occur. Since 0.2, `evaluate name is value` names a context and evaluates it ([G-IS-2](#g-is-2)).
 - **Semantics:** [S-EVAL-1](Semantics.md#s-eval-1), [S-EVAL-2](Semantics.md#s-eval-2), [S-ORD-1](Semantics.md#s-ord-1), [S-CONC-1](Semantics.md#s-conc-1), [S-TERM-1](Semantics.md#s-term-1)
 - **Constraints:**
   - Only contexts can be evaluated (**RL2012**); use `as` ([G-VAL-2](#g-val-2)) to treat a value as a context.
@@ -533,12 +532,12 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   ```rede
   evaluate "Hello World!" as Console Message.
   evaluate message.
+  evaluate order is Order.
   ```
   The second evaluates an input context called `message` ([G-VAL-4](#g-val-4)).
 - **Invalid examples:**
   - `evaluate "Hello".`: a `String` is not a context (RL2012).
 - **Produces:** `IrEvaluate`
-- **In 0.2:** `evaluate` also accepts `name is value` ([G-IS-2](#g-is-2)), which names a context and evaluates it.
 - **Feature:** [L003](../Features/FeatureMap.html#L003)
 - **Since:** 0.1
 - **Status:** Implemented (the book's `\evaluate`, which doesn't wait, comes later)
@@ -557,7 +556,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Meaning:** Gives a new value to data of a context or record. The name alone stands for the primary value. `details` name several data of the same thing, which take the values in `{ }` in order. In a value, `itself` is what the target holds now.
 - **Semantics:** [S-DATA-2](Semantics.md#s-data-2), [S-DATA-3](Semantics.md#s-data-3)
 - **Constraints:**
-  - The name must be one that the operation already has: a parameter or a named value. Otherwise it is an error (**RL2014**), until [G-IS-2](#g-is-2) is built.
+  - The name must be one that the operation already has: a parameter or a named value. Otherwise the statement is [G-IS-2](#g-is-2).
   - The value must suit the type of what is changed (**RL2011**). A context changed by its name alone must have a primary value (**RL2010**).
   - There must be as many values as names, and `{ }` only with several names (**RL2023**). A name appears once (**RL2005**).
   - Only a name or its details can be changed (**RL1016**).
@@ -568,7 +567,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `order(total) is "ten"` (RL2011)
   - `position(x, y) is {1}`: two names, one value (RL2023).
   - `score + 1 is 5` (RL1016)
-- **Produces:** `IrChange` (each target as the `IrRead` of its place, and its value)
+- **Produces:** `IrChange` (each target as the `IrRead` of its place, or the `IrNamed` itself, and its value)
 - **Feature:** [L015](../Features/FeatureMap.html#L015)
 - **Since:** 0.2
 - **Status:** Implemented
@@ -585,18 +584,19 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Meaning:** Gives a value a name for the rest of the operation, if the operation doesn't have that name yet. The name keeps the type of its first value. As part of `evaluate`, it names a context and evaluates it.
 - **Semantics:** [S-NEW-1](Semantics.md#s-new-1)
 - **Constraints:**
-  - The name can't be that of a declaration or a built-in type (new code).
+  - The name can't be that of a declaration or a built-in type (**RL2025**), and in `evaluate` it must be new (**RL2029**).
   - The name can be used only after its statement (**RL2014**).
-  - A name that is never used is a warning (new code), since it is probably a misspelling. A name in an `evaluate` counts as used.
+  - A name that is never used is a warning (**RL2028**), since it is probably a misspelling. Changing a named number, text or record doesn't use it. A name in an `evaluate` counts as used.
+  - It needs language 0.2 (**RL9002**).
 - **Valid examples:** `total is price * count`, `greeting is "Hello"`, `evaluate order is Order [price[5]]`
 - **Invalid examples:**
-  - `Score is 5`, where `Score` is declared.
+  - `Score is 5`, where `Score` is declared (RL2025).
   - `total is 5` and then `total is "five"` (RL2011)
-- **Produces:** assigned when implemented
+- **Produces:** `IrNaming`; each use of the name is an `IrNamed`
 - **Feature:** [L016](../Features/FeatureMap.html#L016)
 - **Since:** 0.2
-- **Status:** Specified
-- **Conformance:** none yet
+- **Status:** Implemented
+- **Conformance:** `named-values`, `named-values-errors`
 
 ---
 
@@ -683,9 +683,9 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   ```ebnf
   input = name ;
   ```
-- **Meaning:** In an operation's logic, the name of one of its parameters ([G-OP-2](#g-op-2)) is the context that the operation was given for it. Its type is the parameter's type.
+- **Meaning:** In an operation's logic, the name of one of its parameters ([G-OP-2](#g-op-2)) is the context that the operation was given for it. Its type is the parameter's type. Since 0.2, the name may also be a value that the operation has named ([G-IS-2](#g-is-2)) or a type ([G-VAL-5](#g-val-5)). An operation's own names are looked for first.
 - **Semantics:** [S-INPUT-1](Semantics.md#s-input-1)
-- **Constraints:** The name must match one of the operation's own parameters exactly (**RL2014**). The name of a declaration, or of another operation's parameter, isn't a value.
+- **Constraints:** The name must match one of the operation's own names or a type exactly (**RL2014**). The name of an operation, or of another operation's parameter, isn't a value. In 0.1, neither is a type (**RL9002**).
 - **Valid examples:**
   ```rede
   Say Together :: Console Message with Console Message : operation <a, b>?
@@ -694,9 +694,8 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   ```
 - **Invalid examples:**
   - `operation <message>? evaluate massage.`: no parameter has that name (RL2014).
-  - `evaluate Console Message.`: a context's type, not an input context (RL2014).
-- **Produces:** `IrInput` (the parameter's name and type)
-- **In 0.2:** the name may also be a value that the operation has named ([G-IS-2](#g-is-2)) or a type ([G-VAL-5](#g-val-5)). An operation's own names are looked for first.
+  - `evaluate Write Console Message.`: an operation can't be evaluated (RL2014).
+- **Produces:** `IrInput` (the parameter's name and type), or `IrNamed` for a named value
 - **Feature:** [L003](../Features/FeatureMap.html#L003)
 - **Since:** 0.1
 - **Status:** Implemented
@@ -711,23 +710,24 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   instance = name , [ "[" , [ given , { "," , given } ] , "]" ] ;
   given = value | name , "[" , value , "]" ;
   ```
-- **Meaning:** The name of a context, record or built-in type makes a new instance of it. Square brackets give some of its data instead of their defaults. A value without a name is the primary value.
+- **Meaning:** The name of a context, record or built-in type makes a new instance of it. Square brackets give some of its data instead of their defaults. A value without a name is the primary value. A built-in type takes no brackets, since its value can be written by itself.
 - **Semantics:** [S-NEW-1](Semantics.md#s-new-1)
 - **Constraints:**
   - The name must be a declared type or a built-in type (**RL2014**).
-  - Each name in the brackets must be data of the type, and be given once (new code).
-  - The primary value comes first and is given at most once (new code). The type must have one (**RL2010**).
+  - Each name in the brackets must be data of the type (**RL2017**), and be given once (**RL2026**).
+  - The primary value comes first and is given at most once (**RL2027**). The type must have one (**RL2010**).
   - Each value must suit its data (**RL2011**).
+  - It needs language 0.2 (**RL9002**).
   - If `name[ ]` could be both data of the type and an instance, it is the data.
 - **Valid examples:** `Order`, `Order [quantity[3], price[5]]`, `Log Message ["Ready", level[2]]`, `Point [x[1]]`, `Num`
 - **Invalid examples:**
-  - `Order [weight[3]]`: no such data.
+  - `Order [weight[3]]`: no such data (RL2017).
   - `Order [5]`, where `Order` has no primary value (RL2010)
-- **Produces:** assigned when implemented
+- **Produces:** `IrInstance` (its type, and the data given); `IrLiteral` for a built-in type
 - **Feature:** [L016](../Features/FeatureMap.html#L016)
 - **Since:** 0.2
-- **Status:** Specified
-- **Conformance:** none yet
+- **Status:** Implemented
+- **Conformance:** `named-values`, `named-values-errors`
 
 ### G-VAL-6
 
@@ -781,7 +781,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Produces:** `IrOperator` and `IrNegative`, with the type of the left side. Parentheses only decide the structure. `-` directly before a number is part of its `IrLiteral`.
 - **Feature:** [L013](../Features/FeatureMap.html#L013)
 - **Since:** 0.2
-- **Status:** Implemented, except for instances
+- **Status:** Implemented
 - **Conformance:** `arithmetic`, `arithmetic-errors`, `text-with-values`
 
 ### G-VAL-8

@@ -132,6 +132,13 @@ public class ValueBindingTests
     [InlineData("evaluate \"7\" to Score")]
     [InlineData("evaluate visitor(visits) to Text")]
     [InlineData("score is 5")]
+    [InlineData("total is 5")]
+    [InlineData("evaluate other is Score")]
+    [InlineData("evaluate other is 5 as Score")]
+    [InlineData("evaluate other is \"a\"")]
+    [InlineData("evaluate Score")]
+    [InlineData("evaluate Score [5]")]
+    [InlineData("evaluate Visitor [visits[5]]")]
     [InlineData("visitor(visits) is 5")]
     [InlineData("score is massage + 1")]
     [InlineData("evaluate itself")]
@@ -388,6 +395,85 @@ public class ValueBindingTests
         Assert.Contains("\"kind\":\"change\",\"changes\":[{\"target\":{\"kind\":\"read\"", json);
     }
 
+    // ---- L016: new instances and named values ----
+
+    [Theory]
+    [InlineData("evaluate Score", "evaluate (new Score)")]
+    [InlineData("evaluate Score []", "evaluate (new Score)")]
+    [InlineData("evaluate Score [7]", "evaluate (new Score (itself (literal Num 7)))")]
+    [InlineData("evaluate Score [score + 1]",
+        "evaluate (new Score (itself (read itself : Num (operator add : Score (input score : Score, literal Num 1)))))")]
+    [InlineData("evaluate Visitor [visits[2]]", "evaluate (new Visitor (visits (literal Num 2)))")]
+    [InlineData("evaluate Segment [finish[Point [y[2], x[1]]]]",
+        "evaluate (new Segment (finish (new Point (y (literal Num 2), x (literal Num 1)))))")]
+    [InlineData("evaluate Num to Text", "evaluate (as Text (convert : String (literal Num 0)))")]
+    [InlineData("evaluate String as Text", "evaluate (as Text (literal String \"\"))")]
+    public void Makes_instances(string logic, string expected) => AssertBinds(logic, expected);
+
+    [Theory]
+    [InlineData("total is 5, evaluate total as Score", "name total (literal Num 5); evaluate (as Score (named total : Num))")]
+    [InlineData("total is 5, total is itself + 1, evaluate total as Score",
+        "name total (literal Num 5); change (named total : Num, operator add : Num (named total : Num, literal Num 1)); evaluate (as Score (named total : Num))")]
+    [InlineData("other is score, other is 5",
+        "name other (input score : Score); change (read itself : Num (named other : Score), literal Num 5)")]
+    [InlineData("start is segment(start), start(x) is 5, evaluate start(x) as Score",
+        "name start (read start : Point (input segment : Segment)); change (read x : Num (named start : Point), literal Num 5); evaluate (as Score (read x : Num (named start : Point)))")]
+    [InlineData("evaluate other is Score [3], evaluate other",
+        "name other (new Score (itself (literal Num 3))); evaluate (named other : Score); evaluate (named other : Score)")]
+    public void Names_values(string logic, string expected) => AssertBinds(logic, expected);
+
+    [Theory]
+    [InlineData("evaluate total as Score, total is 5", "RL2014", "'total' isn't an input context of 'Try', a name given earlier in its logic, or a type.")]
+    [InlineData("total is total + 1", "RL2014", "'total' isn't an input context of 'Try', a name given earlier in its logic, or a type.")]
+    [InlineData("total is 5, total is \"five\", evaluate total as Score", "RL2011", "A String can't be used as 'total', which is a Num.")]
+    [InlineData("Score is 5", "RL2025", "'Score' is already the name of a type, so it can't name a value.")]
+    [InlineData("Num is 5", "RL2025", "'Num' is already the name of a type, so it can't name a value.")]
+    [InlineData("Try is 5", "RL2025", "'Try' is already the name of an operation, so it can't name a value.")]
+    [InlineData("Int is 5", "RL2025", "'Int' is already the name of a later number type, so it can't name a value.")]
+    [InlineData("Visitor(visits) is 5", "RL2009", "'Visitor' is a type, but a value that the operation has is required here.")]
+    [InlineData("total is {5}", "RL2023",
+        "Every name needs one value, and '{ }' goes around them only if there are several, but here are 1 name(s) and 1 value(s).")]
+    [InlineData("evaluate score is Score", "RL2029",
+        "'score' is already a name in 'Try', so 'evaluate' can't give it again; change it in a statement of its own, and then evaluate it.")]
+    [InlineData("evaluate visitor(visits) is 5", "RL1016", "Expected a name before 'is', with its details if needed, such as 'order(total)'; nothing else can be changed.")]
+    [InlineData("evaluate total is 5", "RL2012", "Only contexts can be evaluated, but this is a Num; use 'as' to treat a value as a context.")]
+    [InlineData("evaluate Visitor [weight[3]]", "RL2017", "The context 'Visitor' has no data called 'weight'; it has 'first name', 'visits'.")]
+    [InlineData("evaluate Visitor [visits[3], visits[4]]", "RL2026", "'visits' is given more than once.")]
+    [InlineData("evaluate Visitor [visits[]]", "RL2023",
+        "Every name needs one value, and '{ }' goes around them only if there are several, but here are 1 name(s) and 0 value(s).")]
+    [InlineData("evaluate Visitor [visits[\"a\"]]", "RL2011", "A String can't be used as 'visits', which is a Num.")]
+    [InlineData("evaluate Visitor [3]", "RL2010", "'Visitor' has no primary value, so its data must be named, as in 'Visitor [first name[…]]'.")]
+    [InlineData("evaluate Score [\"a\"]", "RL2011", "A String can't be used as 'Score', whose primary value is a Num.")]
+    [InlineData("evaluate Score [1, 2]", "RL2027",
+        "Only the first value can go without a name, since it is the primary value; name the others, as in 'Order [5, price[3]]'.")]
+    [InlineData("evaluate score [1]", "RL2009", "'score' is a value, but a type is required here.")]
+    [InlineData("evaluate Other [1]", "RL2014", "'Other' isn't an input context of 'Try', a name given earlier in its logic, or a type.")]
+    [InlineData("evaluate Num [1] as Score", "RL2010", "'Num' has no primary value, so it takes nothing in '[ ]'; write the value by itself.")]
+    public void Explains_mistakes_in_instances_and_names(string logic, string code, string message) => AssertMessage(logic, code, message);
+
+    [Theory]
+    [InlineData("total is 5")]
+    [InlineData("total is 5, total is itself + 1")]
+    [InlineData("start is segment(start), start(x) is 5")]
+    public void An_unused_name_is_a_warning(string logic)
+    {
+        var result = Analyze(logic);
+
+        var warning = Assert.Single(result.Diagnostics);
+        Assert.Equal("RL2028", warning.Code);
+        Assert.False(result.HasErrors);
+        Assert.True(result.Program.IsComplete);
+    }
+
+    [Fact]
+    public void Serializes_names_and_instances()
+    {
+        var json = JsonSerializer.Serialize(ContractMapper.ToDto(Analyze("evaluate other is Score [3]").Program), RedeJson.Compact.IrProgramDto);
+
+        Assert.Contains("\"kind\":\"name\",\"name\":\"other\",\"value\":{\"kind\":\"new\",\"data\":[{\"name\":\"itself\",\"value\":{\"kind\":\"literal\"", json);
+        Assert.Contains("\"target\":{\"kind\":\"named\",\"name\":\"other\",\"type\":\"$app:Score\"", json);
+    }
+
     // ---- L010: conditions ----
 
     [Theory]
@@ -422,7 +508,7 @@ public class ValueBindingTests
     [InlineData("when text < \"b\"", "RL2022", "'<' can't compare the context 'Text' with a String; text can only be compared with '='.")]
     [InlineData("when segment = 1", "RL2010", "'Segment' has no primary value, so it can't be compared.")]
     [InlineData("when segment(start) = 1", "RL2010", "'Point' has no primary value, so it can't be compared.")]
-    [InlineData("when other = 1", "RL2014", "'other' is not an input context of 'Try'; only the names in its parameters can be used.")]
+    [InlineData("when other = 1", "RL2014", "'other' isn't an input context of 'Try', a name given earlier in its logic, or a type.")]
     [InlineData("when score / 0 = 1", "RL2019", "This always divides by zero.")]
     public void Explains_mistakes_in_conditions(string qualifications, string code, string message)
     {

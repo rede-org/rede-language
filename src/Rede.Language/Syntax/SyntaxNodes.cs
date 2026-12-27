@@ -325,6 +325,16 @@ public sealed class EvaluateStatementSyntax(Token evaluateKeyword, ExpressionSyn
     public override IEnumerable<Token> DescendantTokens() => Target.DescendantTokens().Prepend(EvaluateKeyword);
 }
 
+/// <summary>G-IS-2: <c>evaluate name is value</c>, which names a context and evaluates it.</summary>
+public sealed class EvaluateNamedStatementSyntax(Token evaluateKeyword, ChangeStatementSyntax naming) : StatementSyntax
+{
+    public Token EvaluateKeyword { get; } = evaluateKeyword;
+
+    /// <summary>The name and its value. The binder refuses any other target.</summary>
+    public ChangeStatementSyntax Naming { get; } = naming;
+    public override IEnumerable<Token> DescendantTokens() => Naming.DescendantTokens().Prepend(EvaluateKeyword);
+}
+
 /// <summary>A value. <paramref name="parts"/> are the values directly inside it.</summary>
 public abstract class ExpressionSyntax(params ReadOnlySpan<ExpressionSyntax> parts) : SyntaxNode
 {
@@ -353,6 +363,24 @@ public sealed class StringLiteralSyntax(Token literal) : ExpressionSyntax
     public bool IsTerminated => !TokenFacts.IsUnclosedString(Literal);
 
     public override IEnumerable<Token> DescendantTokens() => [Literal];
+}
+
+/// <summary>
+/// G-VAL-5: <c>Type [value, name[value]]</c>, a new instance with some of its data. A type's name alone is an
+/// <see cref="InputExpressionSyntax"/>, and <c>name[value]</c> for one of the data looks like an instance until it is bound.
+/// </summary>
+public sealed class InstanceExpressionSyntax(
+    InputExpressionSyntax name, Token openBracket, ImmutableArray<ExpressionSyntax> values, ImmutableArray<Token> separators, Token closeBracket)
+    : ExpressionSyntax(values.AsSpan())
+{
+    public InputExpressionSyntax Name { get; } = name;
+    public Token OpenBracket { get; } = openBracket;
+    public ImmutableArray<ExpressionSyntax> Values { get; } = values;
+    public ImmutableArray<Token> Separators { get; } = separators;
+    public Token CloseBracket { get; } = closeBracket;
+
+    public override IEnumerable<Token> DescendantTokens() =>
+        Name.DescendantTokens().Append(OpenBracket).Concat(Separated(Values, Separators)).Append(CloseBracket);
 }
 
 /// <summary>G-IS-1: <c>itself</c> as a value, which is what the data that is changed holds before the change.</summary>

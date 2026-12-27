@@ -227,8 +227,8 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Kind:** symbol (paired)
 - **Spelling:** `[` opens, `]` closes
 - **Token:** `TokenKind.OpenBracket`, `TokenKind.CloseBracket`
-- **Meaning:** Enclose a **stand-in**: a value that takes the place of another in specific circumstances. After a data name, the stand-in is the data value's default.
-- **Used in:** [G-DATA-4](Grammar.md#g-data-4)
+- **Meaning:** Enclose a **stand-in**: a value that takes the place of another in specific circumstances. After a data name, the stand-in is the data value's default. Since 0.2, they also enclose the data given to a new instance: `Order [price[5]]`.
+- **Used in:** [G-DATA-4](Grammar.md#g-data-4), [G-VAL-5](Grammar.md#g-val-5)
 - **Example:** `context x[-1], y[-1].`
 - **Since:** 0.1
 - **Status:** Implemented
@@ -238,8 +238,8 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Kind:** keyword
 - **Spelling:** `is`
 - **Token:** `TokenKind.IsKeyword`
-- **Meaning:** Gives data a new value.
-- **Used in:** [G-IS-1](Grammar.md#g-is-1)
+- **Meaning:** Gives data a new value, or gives a value a name.
+- **Used in:** [G-IS-1](Grammar.md#g-is-1), [G-IS-2](Grammar.md#g-is-2)
 - **Example:** `order(total) is order(quantity) * order(price)`
 - **Since:** 0.2
 - **Status:** Implemented
@@ -423,14 +423,3 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Example:** `Long Message :: a String : context.` A longer name may contain one.
 - **Since:** 0.2
 - **Status:** Implemented
-
----
-
-## Added in 0.2
-
-Specified, and not built yet. Each becomes an entry of its own when it is. `is`, `to` and `not` are already keywords in 0.2, so that no name can use them.
-
-| Spelling | Kind | Meaning | Used in |
-|---|---|---|---|
-| `is` | keyword | Also names a value | [G-IS-2](Grammar.md#g-is-2) |
-

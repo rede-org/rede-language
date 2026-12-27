@@ -394,14 +394,26 @@ internal sealed class ProgramBinder(
         var body = ImmutableArray.CreateBuilder<IrStatement>();
         foreach (var statement in syntax.Statements)
         {
-            if (statement is EvaluateStatementSyntax { EvaluateKeyword.IsMissing: false } evaluate)
+            switch (statement)
             {
-                body.Add(BindEvaluate(evaluate, scope));
+                case EvaluateStatementSyntax { EvaluateKeyword.IsMissing: false } evaluate:
+                    body.Add(BindEvaluate(evaluate, scope));
+                    break;
+
+                case EvaluateNamedStatementSyntax evaluate:
+                    body.AddRange(BindEvaluateNamed(evaluate, scope));
+                    break;
+
+                case ChangeStatementSyntax change when BindChange(change, scope) is { } bound:
+                    body.Add(bound);
+                    break;
             }
-            else if (statement is ChangeStatementSyntax change && BindChange(change, scope) is { } bound)
-            {
-                body.Add(bound);
-            }
+        }
+
+        // G-IS-2: a name that nothing uses is probably a misspelling of another.
+        foreach (var name in scope.Names.Values.Where(n => !n.IsUsed && !n.Type.IsError))
+        {
+            diagnostics.Report(DiagnosticDescriptors.UnusedName, name.Location, name.Name);
         }
 
         return new IrOperation(
@@ -420,12 +432,97 @@ internal sealed class ProgramBinder(
     private sealed record LogicScope(
         SourceText Source, LanguageVersion LanguageVersion, string Operation, IReadOnlyList<IrParameter> Parameters, List<IrSymbolId> DependsOn)
     {
+        /// <summary>G-IS-2: the values the operation has named so far.</summary>
+        public Dictionary<string, NamedValue> Names { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>Names that were used without existing. One that is given later was used too early, and isn't also unused.</summary>
+        public HashSet<string> UnknownNames { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>Whether this is one of the operation's own names: an input context or a named value.</summary>
+        public bool HasName(string name) => Names.ContainsKey(name) || Parameters.Any(p => p.Name == name);
+
         /// <summary>G-IS-1: what <c>itself</c> is in the value that is being bound; null where it means nothing.</summary>
         public IrExpression? Itself { get; init; }
     }
 
-    /// <summary>G-IS-1: gives data of a context or record new values (S-DATA-2). Null if that isn't valid, which is reported.</summary>
-    private IrChange? BindChange(ChangeStatementSyntax change, LogicScope scope)
+    /// <summary>G-IS-2: a value that an operation has named.</summary>
+    private sealed class NamedValue(string name, RedeType type, SourceLocation location)
+    {
+        public string Name { get; } = name;
+        public RedeType Type { get; } = type;
+        public SourceLocation Location { get; } = location;
+        public bool IsUsed { get; set; }
+    }
+
+    /// <summary>G-IS-2: <c>evaluate name is value</c>, which is the same as naming a context and then evaluating it.</summary>
+    private IEnumerable<IrStatement> BindEvaluateNamed(EvaluateNamedStatementSyntax evaluate, LogicScope scope)
+    {
+        var location = new SourceLocation(scope.Source, evaluate.Span);
+        if (!RequireFeature(LanguageFeature.NamingValues, scope.LanguageVersion, location) || evaluate.Naming.Target is MissingExpressionSyntax)
+        {
+            return [];
+        }
+
+        var targetLocation = new SourceLocation(scope.Source, evaluate.Naming.Target.Span);
+        if (evaluate.Naming.Target is not InputExpressionSyntax { Name.Text: var name })
+        {
+            diagnostics.Report(DiagnosticDescriptors.ExpectedTarget, targetLocation);
+            return [];
+        }
+
+        if (scope.HasName(name))
+        {
+            diagnostics.Report(DiagnosticDescriptors.NameAlreadyGiven, targetLocation, name, scope.Operation);
+            return [];
+        }
+
+        if (BindNaming(evaluate.Naming, name, scope) is not { } naming)
+        {
+            return [];
+        }
+
+        if (scope.Names.TryGetValue(name, out var named))
+        {
+            named.IsUsed = true;
+        }
+
+        CheckEvaluated(naming.Value.Type, evaluate.Naming.Value, scope);
+        return [naming, new IrEvaluate(new IrNamed(name, naming.Value.Type, targetLocation), location)];
+    }
+
+    /// <summary>
+    /// G-IS-2: gives a value a name, from the next statement on (S-NEW-1). Null if that isn't valid, which is reported.
+    /// </summary>
+    private IrNaming? BindNaming(ChangeStatementSyntax statement, string name, LogicScope scope)
+    {
+        var location = new SourceLocation(scope.Source, statement.Span);
+        var nameLocation = new SourceLocation(scope.Source, statement.Target.Span);
+        var value = statement.Value is ValuesExpressionSyntax ? new IrErrorExpression(location) : BindExpression(statement.Value, scope);
+        if (statement.Value is ValuesExpressionSyntax several)
+        {
+            diagnostics.Report(DiagnosticDescriptors.ValueCountMismatch, location, 1, several.Values.Length);
+        }
+
+        var owner = _byName.TryGetValue(name, out var symbol) ? (symbol is DataTypeSymbol ? "a type" : "an operation")
+            : RedeType.TryGetBuiltIn(name, out _) ? "a type"
+            : RedeType.ReservedNames.Contains(name) ? "a later number type"
+            : null;
+        if (owner is not null)
+        {
+            diagnostics.Report(DiagnosticDescriptors.NameTakenByDeclaration, nameLocation, name, owner);
+            return null;
+        }
+
+        // Even without a valid value, the name exists, so that using it isn't another mistake.
+        scope.Names.Add(name, new NamedValue(name, value.Type, nameLocation) { IsUsed = scope.UnknownNames.Contains(name) });
+        return new IrNaming(name, value, location);
+    }
+
+    /// <summary>
+    /// G-IS-1: gives data of a context or record new values (S-DATA-2), or G-IS-2: names a value, if the target is a name that
+    /// the operation doesn't have yet. Null if neither is valid, which is reported.
+    /// </summary>
+    private IrStatement? BindChange(ChangeStatementSyntax change, LogicScope scope)
     {
         var location = new SourceLocation(scope.Source, change.Span);
         if (!RequireFeature(LanguageFeature.ChangingData, scope.LanguageVersion, location))
@@ -433,7 +530,26 @@ internal sealed class ProgramBinder(
             return null;
         }
 
+        if (change.Target is InputExpressionSyntax { Name.Text: var newName } && !scope.HasName(newName))
+        {
+            return BindNaming(change, newName, scope);
+        }
+
+        if (RootOf(change.Target) is { } name && !scope.HasName(name.Name.Text) && FindType(name.Name.Text) is not null)
+        {
+            diagnostics.Report(DiagnosticDescriptors.ContextRequired, new SourceLocation(scope.Source, name.Span), name.Name.Text, "a type", "a value that the operation has");
+            return null;
+        }
+
+        // Changing a number, text or record that the operation named doesn't use it. A context may have other names.
+        var root = scope.Names.GetValueOrDefault(RootOf(change.Target)?.Name.Text ?? "");
+        var wasUsed = root?.IsUsed;
         var targets = BindTargets(change.Target, scope);
+        if (root is not null && !IsContext(root.Type))
+        {
+            root.IsUsed = wasUsed == true;
+        }
+
         var values = change.Value is ValuesExpressionSyntax several ? several.Values : [change.Value];
         var isCountValid = targets.Count == values.Length && targets.Count > 1 == change.Value is ValuesExpressionSyntax;
         if (!isCountValid && change.Target is not MissingExpressionSyntax)
@@ -447,11 +563,20 @@ internal sealed class ProgramBinder(
         {
             var target = isCountValid ? targets[i].Place : new IrErrorExpression(location);
             var value = BindExpression(values[i], scope with { Itself = targets.Count > 1 ? null : target });
-            changes.Add(new IrDataChange(target, isCountValid ? Suit(value, target.Type, targets[i].Written, scope) : value));
+            changes.Add(new IrDataChange(target, isCountValid ? Suit(value, target.Type, targets[i].Written) : value));
         }
 
         return isCountValid ? new IrChange(changes.ToImmutable(), location) : null;
     }
+
+    /// <summary>The name that a target begins with.</summary>
+    private static InputExpressionSyntax? RootOf(ExpressionSyntax target) => target switch
+    {
+        InputExpressionSyntax name => name,
+        DetailExpressionSyntax detail => RootOf(detail.Value),
+        DetailsExpressionSyntax details => RootOf(details.Value),
+        _ => null,
+    };
 
     /// <summary>
     /// The data that a target names, each as the expression that reads it, and as it is written. A context's own name stands
@@ -462,6 +587,10 @@ internal sealed class ProgramBinder(
         var location = new SourceLocation(scope.Source, target.Span);
         switch (target)
         {
+            // A named number, text or record is itself what changes.
+            case InputExpressionSyntax name when scope.Names.TryGetValue(name.Name.Text, out var named) && !IsContext(named.Type):
+                return [(new IrNamed(named.Name, named.Type, location), named.Name)];
+
             case InputExpressionSyntax name:
                 var input = BindInput(name, scope);
                 if (input.Type.IsError)
@@ -515,7 +644,7 @@ internal sealed class ProgramBinder(
     /// The value as one of type <paramref name="needed"/>, reading its primary value if that is what suits (S-DATA-1). If
     /// neither does, that is reported, where <paramref name="target"/> is what the value is for.
     /// </summary>
-    private IrExpression Suit(IrExpression value, RedeType needed, string target, LogicScope scope)
+    private IrExpression Suit(IrExpression value, RedeType needed, string target, bool isPrimary = false)
     {
         var read = ReadPrimary(value, needed);
         if (!RedeType.IsAssignable(read.Type, needed))
@@ -524,7 +653,8 @@ internal sealed class ProgramBinder(
                 : !needed.IsBuiltIn && PrimaryOf(needed) is { } primary && RedeType.IsAssignable(ReadPrimary(value, primary.Type).Type, primary.Type)
                     ? $"; use 'as {_typesById[needed.Name].Name}'"
                 : "";
-            diagnostics.Report(DiagnosticDescriptors.PrimaryValueMismatch, value.Location, Capitalize(Describe(value.Type)), target, $"which is {Describe(needed)}", hint);
+            diagnostics.Report(DiagnosticDescriptors.PrimaryValueMismatch, value.Location, Capitalize(Describe(value.Type)), target,
+                $"{(isPrimary ? "whose primary value is" : "which is")} {Describe(needed)}", hint);
         }
 
         return read;
@@ -600,16 +730,20 @@ internal sealed class ProgramBinder(
     private IrExpression BindEvaluated(ExpressionSyntax expression, LogicScope scope)
     {
         var value = BindExpression(expression, scope);
-        if (!value.Type.IsError && !IsContext(value.Type))
+        CheckEvaluated(value.Type, expression, scope);
+        return value;
+    }
+
+    private void CheckEvaluated(RedeType type, ExpressionSyntax expression, LogicScope scope)
+    {
+        if (!type.IsError && !IsContext(type))
         {
-            var hint = !value.Type.IsBuiltIn ? ""
+            var hint = !type.IsBuiltIn ? ""
                 : expression is BinaryExpressionSyntax { Right: AsExpressionSyntax } ? "; 'as' applies first, so put what comes before it in parentheses"
                 : "; use 'as' to treat a value as a context";
             diagnostics.Report(
-                DiagnosticDescriptors.EvaluateRequiresContext, new SourceLocation(scope.Source, expression.Span), Describe(value.Type), hint);
+                DiagnosticDescriptors.EvaluateRequiresContext, new SourceLocation(scope.Source, expression.Span), Describe(type), hint);
         }
-
-        return value;
     }
 
     private IrExpression BindExpression(ExpressionSyntax expression, LogicScope scope)
@@ -647,6 +781,9 @@ internal sealed class ProgramBinder(
 
             case InputExpressionSyntax input:
                 return BindInput(input, scope);
+
+            case InstanceExpressionSyntax instance:
+                return BindInstance(instance, location, scope);
 
             case ItselfExpressionSyntax:
                 if (scope.Itself is null && RequireFeature(LanguageFeature.ChangingData, scope.LanguageVersion, location))
@@ -846,7 +983,10 @@ internal sealed class ProgramBinder(
     private string DescribeWithPrimary(RedeType type) =>
         Describe(type) + (PrimaryOf(type) is { } primary ? $", whose primary value is {Describe(primary.Type)}" : "");
 
-    /// <summary>G-VAL-4: only the operation's own parameters can be named, not a declaration or another operation's.</summary>
+    /// <summary>
+    /// G-VAL-4: a name is one of the operation's own (an input context, or a value it has named), or else a type, which makes
+    /// a new instance (G-VAL-5).
+    /// </summary>
     private IrExpression BindInput(InputExpressionSyntax input, LogicScope scope)
     {
         var location = new SourceLocation(scope.Source, input.Span);
@@ -855,14 +995,160 @@ internal sealed class ProgramBinder(
             return new IrInput(parameter.Name, parameter.Type, location);
         }
 
-        // Before 0.2, 'score to Text' is one name.
-        if (input.Name.Words.Skip(1).Any(w => w.Text == "to") && !RequireFeature(LanguageFeature.Converting, scope.LanguageVersion, location))
+        if (scope.Names.TryGetValue(input.Name.Text, out var named))
+        {
+            named.IsUsed = true;
+            return new IrNamed(named.Name, named.Type, location);
+        }
+
+        if (FindType(input.Name.Text) is { } type)
+        {
+            return BindNew(type, [], location, scope);
+        }
+
+        // Before 0.2, 'score to Text' and 'order is Order' are names.
+        foreach (var word in input.Name.Words.Skip(1))
+        {
+            LanguageFeature? feature = word.Text switch
+            {
+                "to" => LanguageFeature.Converting,
+                "is" => LanguageFeature.NamingValues,
+                _ => null,
+            };
+            if (feature is { } needed && !RequireFeature(needed, scope.LanguageVersion, location))
+            {
+                return new IrErrorExpression(location);
+            }
+        }
+
+        scope.UnknownNames.Add(input.Name.Text);
+        diagnostics.Report(DiagnosticDescriptors.UnknownInput, location, input.Name.Text, scope.Operation);
+        return new IrErrorExpression(location);
+    }
+
+    /// <summary>The declared or built-in type with this name, if there is one.</summary>
+    private RedeType? FindType(string name) =>
+        RedeType.TryGetBuiltIn(name, out var builtIn) ? builtIn
+        : _byName.TryGetValue(name, out var symbol) && symbol is DataTypeSymbol type ? type.Type
+        : null;
+
+    /// <summary>G-VAL-5: a new instance with the given data. An operation's own name is never a type here.</summary>
+    private IrExpression BindInstance(InstanceExpressionSyntax instance, SourceLocation location, LogicScope scope)
+    {
+        var name = instance.Name.Name.Text;
+        var type = scope.HasName(name) ? null : FindType(name);
+        if (type is not null)
+        {
+            return BindNew(type, instance.Values, location, scope);
+        }
+
+        if (RequireFeature(LanguageFeature.NewInstances, scope.LanguageVersion, location))
+        {
+            var nameLocation = new SourceLocation(scope.Source, instance.Name.Span);
+            if (scope.HasName(name) || _byName.ContainsKey(name))
+            {
+                diagnostics.Report(DiagnosticDescriptors.ContextRequired, nameLocation, name, scope.HasName(name) ? "a value" : "an operation", "a type");
+            }
+            else
+            {
+                diagnostics.Report(DiagnosticDescriptors.UnknownInput, nameLocation, name, scope.Operation);
+            }
+        }
+
+        return new IrErrorExpression(location);
+    }
+
+    private IrExpression BindNew(RedeType type, ImmutableArray<ExpressionSyntax> given, SourceLocation location, LogicScope scope)
+    {
+        if (!RequireFeature(LanguageFeature.NewInstances, scope.LanguageVersion, location))
         {
             return new IrErrorExpression(location);
         }
 
-        diagnostics.Report(DiagnosticDescriptors.UnknownInput, location, input.Name.Text, scope.Operation);
-        return new IrErrorExpression(location);
+        if (type.IsBuiltIn)
+        {
+            if (!given.IsEmpty)
+            {
+                diagnostics.Report(DiagnosticDescriptors.NoPrimaryValue, location, type.Name, "it takes nothing in '[ ]'; write the value by itself");
+            }
+
+            return new IrLiteral(type, type.BuiltInDefault!, location);
+        }
+
+        var symbol = _typesById[type.Name];
+        if (!scope.DependsOn.Contains(symbol.Id))
+        {
+            scope.DependsOn.Add(symbol.Id);
+        }
+
+        var fields = FieldsOf(type);
+        var data = ImmutableArray.CreateBuilder<IrGivenData>();
+        for (var i = 0; i < given.Length; i++)
+        {
+            if (BindGiven(given[i], i, fields, symbol, scope) is not { } bound)
+            {
+                continue;
+            }
+
+            if (data.Any(d => d.Name == bound.Name))
+            {
+                diagnostics.Report(DiagnosticDescriptors.DuplicateData, new SourceLocation(scope.Source, given[i].Span), bound.Name);
+                continue;
+            }
+
+            data.Add(bound);
+        }
+
+        return new IrInstance(type, data.ToImmutable(), location);
+    }
+
+    /// <summary>
+    /// One of the values in an instance's brackets: <c>name[value]</c> if the type has data with that name, and otherwise the
+    /// primary value, which has to be the first. Null if it is neither, which is reported.
+    /// </summary>
+    private IrGivenData? BindGiven(ExpressionSyntax given, int index, ImmutableArray<IrField> fields, DataTypeSymbol symbol, LogicScope scope)
+    {
+        var location = new SourceLocation(scope.Source, given.Span);
+        if (given is InstanceExpressionSyntax { Name.Name: var name } instance)
+        {
+            if (fields.FirstOrDefault(f => !f.IsPrimary && f.Name == name.Text) is { } field)
+            {
+                if (instance.Values is not [var only])
+                {
+                    if (!instance.CloseBracket.IsMissing)
+                    {
+                        diagnostics.Report(DiagnosticDescriptors.ValueCountMismatch, location, 1, instance.Values.Length);
+                    }
+
+                    return null;
+                }
+
+                return new IrGivenData(field.Name, Suit(BindExpression(only, scope), field.Type, field.Name));
+            }
+
+            if (!scope.HasName(name.Text) && !_byName.ContainsKey(name.Text) && FindType(name.Text) is null)
+            {
+                ReportUnknownData(name, symbol.Type, scope, "without a name");
+                return null;
+            }
+        }
+
+        var value = BindExpression(given, scope);
+        if (index > 0)
+        {
+            diagnostics.Report(DiagnosticDescriptors.MisplacedPrimaryValue, location);
+            return null;
+        }
+
+        if (fields.FirstOrDefault(f => f.IsPrimary) is not { } primary)
+        {
+            diagnostics.Report(DiagnosticDescriptors.NoPrimaryValue, location, symbol.Name, fields.IsEmpty
+                ? "it takes nothing in '[ ]'"
+                : $"its data must be named, as in '{symbol.Name} [{fields[0].Name}[…]]'");
+            return null;
+        }
+
+        return new IrGivenData(primary.Name, Suit(value, primary.Type, symbol.Name, isPrimary: true));
     }
 
     /// <summary>G-VAL-6: <c>value(name)</c> is the data called <c>name</c>, never the primary value.</summary>
@@ -892,13 +1178,13 @@ internal sealed class ProgramBinder(
         return new IrErrorExpression(location);
     }
 
-    private void ReportUnknownData(NameSyntax name, RedeType type, LogicScope scope)
+    private void ReportUnknownData(NameSyntax name, RedeType type, LogicScope scope, string primaryUse = "without parentheses")
     {
         var fields = FieldsOf(type);
         var names = fields.Where(f => !f.IsPrimary).Select(f => $"'{f.Name}'").ToList();
         var has = names.Count > 0 ? $"it has {string.Join(", ", names)}"
             : fields.IsEmpty ? "it has none"
-            : "it has only a primary value, which is used without parentheses";
+            : $"it has only a primary value, which is used {primaryUse}";
         diagnostics.Report(
             DiagnosticDescriptors.UnknownData, new SourceLocation(scope.Source, name.Span), Capitalize(Describe(type)), name.Text, has);
     }

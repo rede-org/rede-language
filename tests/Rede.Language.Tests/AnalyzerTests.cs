@@ -724,7 +724,6 @@ public class OperationBindingTests
     [Theory]
     [InlineData("Show :: a Console Message : operation <m>? evaluate n.", "RL2014")]
     [InlineData("Show :: a Console Message : operation <m>? evaluate M.", "RL2014")]
-    [InlineData("Show :: a Console Message : operation <m>? evaluate Console Message.", "RL2014")]
     [InlineData("Show :: a Console Message : operation <m, n>? evaluate n.", "RL2002")]
     [InlineData("Show :: a Console Message : operation <m>? evaluate m", "RL1001")]
     [InlineData("Show :: a Console Message : operation <m>? evaluate\nNext :: a String : context.", "RL1009")]

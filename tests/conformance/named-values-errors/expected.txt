@@ -1,0 +1,68 @@
+main.rede(6,14): error RL2014: 'total' isn't an input context of 'Too Early', a name given earlier in its logic, or a type.
+main.rede(12,14): error RL2011: A String can't be used as 'total', which is a Num.
+main.rede(17,5): error RL2025: 'Score' is already the name of a type, so it can't name a value.
+main.rede(21,14): error RL2029: 'score' is already a name in 'Given Name', so 'evaluate' can't give it again; change it in a statement of its own, and then evaluate it.
+main.rede(25,21): error RL2017: The context 'Order' has no data called 'weight'; it has 'price', 'quantity'.
+main.rede(26,31): error RL2026: 'price' is given more than once.
+main.rede(30,21): error RL2010: 'Order' has no primary value, so its data must be named, as in 'Order [price[…]]'.
+main.rede(31,24): error RL2027: Only the first value can go without a name, since it is the primary value; name the others, as in 'Order [5, price[3]]'.
+main.rede(35,5): warning RL2028: 'totl' is named but never used.
+program (language 0.2, partial)
+  document main.rede ($app)
+  context $app:Order "Num, Num"
+    field price : Num, default 0
+    field quantity : Num, default 0
+  context $app:Score "a Num of points"
+    field itself : Num (primary), default 0
+  operation $app:Too Early
+    depends on $app:Score
+    when initialized
+    body
+      evaluate
+        as $app:Score
+          error
+      name total
+        literal Num 5
+  operation $app:Other Type
+    depends on $app:Score
+    when initialized
+    body
+      name total
+        literal Num 5
+      change
+        named total : Num
+        literal String "five"
+      evaluate
+        as $app:Score
+          named total : Num
+  operation $app:Taken Name
+    when initialized
+  operation $app:Given Name "a Score"
+    depends on $app:Score
+    parameter score : $app:Score
+  operation $app:Wrong Data
+    depends on $app:Order
+    when initialized
+    body
+      evaluate
+        new $app:Order
+      evaluate
+        new $app:Order
+          price
+            literal Num 3
+  operation $app:Unnamed Values
+    depends on $app:Order, $app:Score
+    when initialized
+    body
+      evaluate
+        new $app:Order
+      evaluate
+        new $app:Score
+          itself
+            literal Num 5
+  operation $app:Never Used
+    when initialized
+    body
+      name totl
+        literal Num 5
+8 error(s), 1 warning(s)
