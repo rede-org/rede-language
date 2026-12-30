@@ -30,7 +30,7 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor ExpectedName = Error("RL1010", "Expected a name but found {0}.");                                          // G-NAME-1
     public static readonly DiagnosticDescriptor ExpectedEvaluationCondition = Error("RL1011", "Expected an evaluation condition after 'operation' (parameters such as '<message>', or 'when initialized') but found {0}."); // G-OP-1
 
-    public static readonly DiagnosticDescriptor ValueTooDeep = Error("RL1012", "This value has more than {0} parts inside each other, which is too many. Work out some of them separately."); // G-VAL-6
+    public static readonly DiagnosticDescriptor ValueTooDeep = Error("RL1012", "This value has more than {0} parts inside each other, which is too many. Work out some of them separately."); // G-VAL-6, G-VAL-7
 
     // ---- RL2xxx: semantics ----
     public static readonly DiagnosticDescriptor DuplicateName = Error("RL2001", "'{0}' is already declared ({1}).");                                       // G-NAME-1
@@ -42,7 +42,7 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor RecursiveRecord = Error("RL2007", "Record '{0}' contains itself ({1}).");                                  // G-DATA-2
     public static readonly DiagnosticDescriptor UnknownName = Error("RL2008", "No context or record named '{0}' is declared.");                            // G-NAME-1, G-VAL-2
     public static readonly DiagnosticDescriptor ContextRequired = Error("RL2009", "'{0}' is {1}, but {2} is required here.");                      // G-OP-2, G-VAL-2
-    public static readonly DiagnosticDescriptor NoPrimaryValue = Error("RL2010", "'{0}' has no primary value, so {1} can't be used as it.");           // G-VAL-2
+    public static readonly DiagnosticDescriptor NoPrimaryValue = Error("RL2010", "'{0}' has no primary value, so {1}.");                               // G-VAL-2, G-VAL-7
     public static readonly DiagnosticDescriptor PrimaryValueMismatch = Error("RL2011", "{0} can't be used as '{1}', whose primary value is {2}.");     // G-VAL-2
     public static readonly DiagnosticDescriptor EvaluateRequiresContext = Error("RL2012", "Only contexts can be evaluated, but this is {0}{1}."); // G-EVAL-1
     public static readonly DiagnosticDescriptor InitializedWithParameters = Error("RL2013", "'{0}' has parameters, so it can't occur 'when initialized'; an application can't be started with contexts yet."); // G-OP-3
@@ -52,6 +52,9 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor ReservedTypeUsed = Error("RL2016", "'{0}' isn't a type yet; use 'Num', which holds any number.");       // G-NAME-2
 
     public static readonly DiagnosticDescriptor UnknownData = Error("RL2017", "{0} has no data called '{1}'; {2}.");                                     // G-VAL-6
+
+    public static readonly DiagnosticDescriptor OperandMismatch = Error("RL2018", "'{0}' works with numbers, but {1} is {2}.");                          // G-VAL-7
+    public static readonly DiagnosticDescriptor DivisionByZero = Error("RL2019", "This always divides by zero.");                                       // G-VAL-7
 
     // ---- RL3xxx: capabilities ----
     public static readonly DiagnosticDescriptor DuplicateCapability = Error("RL3001", "Capability '{0}' is included more than once.");

@@ -1,0 +1,62 @@
+program (language 0.2, complete)
+  document main.rede ($app)
+  context $app:Score "a Num of points"
+    field itself : Num (primary), default 0
+  context $app:Bonus "a Num, and a String for why"
+    field itself : Num (primary), default 0
+    field reason : String, default ""
+  context $app:Position "Num, Num"
+    field x : Num, default 0
+    field y : Num, default 0
+  operation $app:Add Bonus "adds a Bonus to a Score"
+    depends on $app:Bonus, $app:Score
+    parameter bonus : $app:Bonus
+    parameter score : $app:Score
+    body
+      evaluate
+        operator add : $app:Score
+          input score : $app:Score
+          read itself : Num
+            operator multiply : $app:Bonus
+              input bonus : $app:Bonus
+              literal Num 2
+  operation $app:Half "Bonus"
+    depends on $app:Bonus
+    parameter bonus : $app:Bonus
+    body
+      evaluate
+        operator subtract : $app:Bonus
+          operator subtract : $app:Bonus
+            operator divide : $app:Bonus
+              input bonus : $app:Bonus
+              literal Num 2
+            literal Num 1
+          literal Num 0.5
+      evaluate
+        operator divide : $app:Bonus
+          operator subtract : $app:Bonus
+            input bonus : $app:Bonus
+            read itself : Num
+              operator remainder : $app:Bonus
+                input bonus : $app:Bonus
+                literal Num 2
+          literal Num 2
+  operation $app:Distance "takes a Position"
+    depends on $app:Position, $app:Score
+    parameter position : $app:Position
+    body
+      evaluate
+        as $app:Score
+          operator add : Num
+            read x : Num
+              input position : $app:Position
+            read y : Num
+              input position : $app:Position
+      evaluate
+        operator add : $app:Score
+          as $app:Score
+            negative : Num
+              read x : Num
+                input position : $app:Position
+          literal Num 1
+0 error(s), 0 warning(s)

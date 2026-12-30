@@ -113,7 +113,11 @@ internal sealed class Lexer
             case ']': return Fixed(TokenKind.CloseBracket, 1);
             case '(': return Fixed(TokenKind.OpenParenthesis, 1);
             case ')': return Fixed(TokenKind.CloseParenthesis, 1);
+            case '+': return Fixed(TokenKind.Plus, 1);
             case '-': return Fixed(TokenKind.Minus, 1);
+            case '*': return Fixed(TokenKind.Asterisk, 1);
+            case '/': return Fixed(TokenKind.Slash, 1);
+            case '%': return Fixed(TokenKind.Percent, 1);
             case '?': return Fixed(TokenKind.Question, 1);
             case '<': return Fixed(TokenKind.LessThan, 1);
             case '>': return Fixed(TokenKind.GreaterThan, 1);

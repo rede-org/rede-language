@@ -177,6 +177,27 @@ public sealed record IrInput(string Name, RedeType Type, SourceLocation? Locatio
 /// </summary>
 public sealed record IrRead(IrExpression Value, string Name, RedeType Type, SourceLocation? Location) : IrExpression(Type, Location);
 
+/// <summary>What an <see cref="IrOperator"/> does (S-NUM-2).</summary>
+public enum IrOperatorKind
+{
+    Add,
+    Subtract,
+    Multiply,
+    Divide,
+    Remainder,
+}
+
+/// <summary>
+/// <c>left operator right</c> (S-NUM-2). The right side is always a <c>Num</c>. The type is the left side's (S-NUM-3): if that
+/// is a context or record, the operator works on its primary value, and the result is a new instance with the left side's
+/// other data.
+/// </summary>
+public sealed record IrOperator(IrOperatorKind Operator, IrExpression Left, IrExpression Right, SourceLocation? Location)
+    : IrExpression(Left.Type, Location);
+
+/// <summary><c>-value</c> (S-NUM-2), with the type of the value, in the same way as <see cref="IrOperator"/>. A written <c>-1</c> is a literal instead.</summary>
+public sealed record IrNegative(IrExpression Value, SourceLocation? Location) : IrExpression(Value.Type, Location);
+
 /// <summary><c>value as Type</c> (G-VAL-2): a new instance of the context or record <see cref="Context"/> whose primary value is <see cref="Value"/>.</summary>
 public sealed record IrAs(IrExpression Value, IrSymbolId Context, SourceLocation? Location)
     : IrExpression(RedeType.Named(Context.ToString()), Location);

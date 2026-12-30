@@ -284,10 +284,10 @@ public class LexerTests
     [Fact]
     public void Double_slash_is_not_a_comment()
     {
-        var (_, diagnostics) = Lex("// not a comment");
+        var (tokens, diagnostics) = Lex("// a comment");
 
-        Assert.NotEmpty(diagnostics);
-        Assert.All(diagnostics, d => Assert.Equal("RL0001", d.Code));
+        Assert.Empty(diagnostics);
+        Assert.Equal([TokenKind.Slash, TokenKind.Slash, TokenKind.Word], tokens.Take(3).Select(t => t.Kind));
     }
 
     [Fact]

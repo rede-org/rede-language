@@ -238,9 +238,9 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Kind:** symbol (paired)
 - **Spelling:** `(` opens, `)` closes
 - **Token:** `TokenKind.OpenParenthesis`, `TokenKind.CloseParenthesis`
-- **Meaning:** After a value, they enclose the name of a **detail**: one of the data inside that context or record.
-- **Used in:** [G-VAL-6](Grammar.md#g-val-6)
-- **Example:** `segment(start)(x)`, `visitor (first name)`
+- **Meaning:** After a value, they enclose the name of a **detail**: one of the data inside that context or record. Anywhere else, they enclose a value that is worked out first.
+- **Used in:** [G-VAL-6](Grammar.md#g-val-6), [G-VAL-7](Grammar.md#g-val-7)
+- **Example:** `segment(start)(x)`, `visitor (first name)`, `(1 + 2) as Score`
 - **Since:** 0.2
 - **Status:** Implemented
 
@@ -249,12 +249,23 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Kind:** symbol
 - **Spelling:** `-`
 - **Token:** `TokenKind.Minus`
-- **Meaning:** Makes the number that follows it negative.
-- **Used in:** [G-DATA-4](Grammar.md#g-data-4)
-- **Example:** `itself[-1]`
+- **Meaning:** Makes what follows it negative. Since 0.2 it also subtracts, between two values.
+- **Used in:** [G-DATA-4](Grammar.md#g-data-4), [G-VAL-7](Grammar.md#g-val-7)
+- **Example:** `itself[-1]`, `score - 1`
 - **Since:** 0.1
 - **Status:** Implemented
-- **Notes:** The sign is a separate symbol, not part of the number, so that `-` can later serve other purposes (such as subtraction) without ambiguity.
+- **Notes:** The sign is a separate symbol, not part of the number, so `score -1` subtracts.
+
+### Arithmetic operators
+
+- **Kind:** symbol
+- **Spelling:** `+`, `*`, `/`, `%`, and `-` above
+- **Token:** `TokenKind.Plus`, `TokenKind.Asterisk`, `TokenKind.Slash`, `TokenKind.Percent`
+- **Meaning:** Add, multiply and divide two numbers. `%` gives what is left over after dividing a whole number of times.
+- **Used in:** [G-VAL-7](Grammar.md#g-val-7)
+- **Example:** `score + bonus * 2`
+- **Since:** 0.2
+- **Status:** Implemented
 
 ### Question mark
 
@@ -357,9 +368,8 @@ Specified, and not built yet. Each becomes an entry of its own when it is. `is`,
 | `is` | keyword | Changes data, or names a value | [G-IS-1](Grammar.md#g-is-1), [G-IS-2](Grammar.md#g-is-2) |
 | `to` | keyword | Converts a value | [G-VAL-8](Grammar.md#g-val-8) |
 | `not` | keyword | Reverses a condition | [G-OP-4](Grammar.md#g-op-4) |
-| `+` `-` `*` `/` `%` | symbol | Arithmetic. `+` also joins text. | [G-VAL-7](Grammar.md#g-val-7) |
+| `+` | symbol | Also joins text | [G-VAL-7](Grammar.md#g-val-7) |
 | `=` `<` `>` `<=` `>=` | symbol | Compare two values | [G-OP-4](Grammar.md#g-op-4) |
-| `( )` | symbol | Also grouping | [G-VAL-7](Grammar.md#g-val-7) |
 | `{ }` | symbol | Several values for several data | [G-IS-1](Grammar.md#g-is-1) |
 | `\( )` | symbol | A value inside text | [G-LEX-5](Grammar.md#g-lex-5) |
 | `itself` | keyword | Also the value being replaced | [G-IS-1](Grammar.md#g-is-1) |

@@ -110,6 +110,9 @@ public class ValueBindingTests
     [Theory]
     [InlineData("evaluate visitor(first name) as Text")]
     [InlineData("evaluate score as Bonus")]
+    [InlineData("evaluate score + massage")]
+    [InlineData("evaluate -score")]
+    [InlineData("evaluate (score)")]
     public void A_0_1_program_is_told_which_version_a_value_needs(string logic) =>
         Assert.Equal(["RL9002"], Analyze(logic, "0.1").Diagnostics.Select(d => d.Code));
 
@@ -123,6 +126,80 @@ public class ValueBindingTests
 
         Assert.Equal(["RL2017"], Analyze(Parser.MaxValueDepth - 1).Diagnostics.Select(d => d.Code));
         Assert.Equal(["RL1012", "RL2017"], Analyze(100_000).Diagnostics.Select(d => d.Code).Order());
+    }
+
+    [Theory]
+    [InlineData("(", "score", ")")]
+    [InlineData("score + (", "score", ")")]
+    [InlineData("(-", "score", ")")]
+    [InlineData("", "score", " + score")]
+    [InlineData("", "score", " * 2")]
+    [InlineData("", "score", " as Score")]
+    public void No_value_can_use_up_the_stack(string before, string value, string after)
+    {
+        string Repeat(int count) =>
+            $"evaluate {string.Concat(Enumerable.Repeat(before, count))}{value}{string.Concat(Enumerable.Repeat(after, count))}";
+
+        AssertReports(Repeat(40));
+        AssertReports(Repeat(20_000), "RL1012");
+    }
+
+    // ---- L013: arithmetic ----
+
+    [Theory]
+    [InlineData("score + 1", "operator add : Score (input score : Score, literal Num 1)")]
+    [InlineData("score - bonus", "operator subtract : Score (input score : Score, read itself : Num (input bonus : Bonus))")]
+    [InlineData("score + bonus * 2", "operator add : Score (input score : Score, read itself : Num (operator multiply : Bonus (input bonus : Bonus, literal Num 2)))")]
+    [InlineData("score - 1 - 2", "operator subtract : Score (operator subtract : Score (input score : Score, literal Num 1), literal Num 2)")]
+    [InlineData("score / 2 % 3", "operator remainder : Score (operator divide : Score (input score : Score, literal Num 2), literal Num 3)")]
+    [InlineData("(1 + 2) as Score", "as Score (operator add : Num (literal Num 1, literal Num 2))")]
+    [InlineData("score + 2 as Bonus", "operator add : Score (input score : Score, read itself : Num (as Bonus (literal Num 2)))")]
+    [InlineData("score as Bonus as Score", "as Score (read itself : Num (as Bonus (read itself : Num (input score : Score))))")]
+    [InlineData("-score", "negative : Score (input score : Score)")]
+    [InlineData("-(1) as Score", "as Score (negative : Num (literal Num 1))")]
+    [InlineData("score - -1", "operator subtract : Score (input score : Score, literal Num -1)")]
+    [InlineData("score-1", "operator subtract : Score (input score : Score, literal Num 1)")]
+    [InlineData("-segment(start)(x) as Score", "as Score (negative : Num (read x : Num (read start : Point (input segment : Segment))))")]
+    [InlineData("(score)", "input score : Score")]
+    public void Calculates(string value, string expected) => AssertBinds("evaluate " + value, $"evaluate ({expected})");
+
+    [Theory]
+    [InlineData("score / 0", "RL2019")]
+    [InlineData("score % (-0.0)", "RL2019")]
+    [InlineData("score / score")]
+    [InlineData("score + \"2\"", "RL2018")]
+    [InlineData("text * 2", "RL2018")]
+    [InlineData("\"a\" * \"b\"", "RL2018", "RL2018")]
+    [InlineData("score + segment(start)", "RL2010")]
+    [InlineData("nested + 1", "RL2018")]                        // a Points, which holds a Num: one step only
+    [InlineData("-text", "RL2018")]
+    [InlineData("1 + 2", "RL2012")]
+    [InlineData("1 + score", "RL2012")]
+    [InlineData("score + massage", "RL2014")]
+    [InlineData("score + ", "RL1009")]
+    [InlineData("score - - - 1", "RL1009")]
+    [InlineData("(score + 1", "RL1001")]
+    [InlineData("()", "RL1009")]
+    public void Reports_mistakes_in_arithmetic(string value, params string[] codes) => AssertReports("evaluate " + value, codes);
+
+    [Fact]
+    public void Explains_mistakes_in_arithmetic()
+    {
+        AssertMessage("evaluate segment + 1", "RL2010", "'Segment' has no primary value, so '+' can't be used with it.");
+        AssertMessage("evaluate visitor + 1", "RL2010",
+            "'Visitor' has no primary value, so '+' can't be used with it; name one of its data instead, such as 'visitor(visits)'.");
+        AssertMessage("evaluate score * text", "RL2018",
+            "'*' works with numbers, but its right side is the context 'Text', whose primary value is a String.");
+        AssertMessage("evaluate 1 + 2 as Score", "RL2012",
+            "Only contexts can be evaluated, but this is a Num; 'as' applies first, so put what comes before it in parentheses.");
+    }
+
+    [Fact]
+    public void Serializes_arithmetic()
+    {
+        var json = JsonSerializer.Serialize(ContractMapper.ToDto(Analyze("evaluate -score / 2").Program), RedeJson.Compact.IrProgramDto);
+
+        Assert.Contains("\"kind\":\"operator\",\"operator\":\"divide\",\"left\":{\"kind\":\"negative\",\"value\":{\"kind\":\"input\"", json);
     }
 
     [Fact]

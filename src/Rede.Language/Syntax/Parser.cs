@@ -25,6 +25,9 @@ internal sealed class Parser
     private readonly Token[] _tokens;
     private int _position;
     private int _lastErrorPosition = -1;
+
+    /// <summary>How many groups in parentheses are open, each of which is a level of recursion.</summary>
+    private int _openGroups;
     private int _noDeclarationBefore; // tokens before this index are known not to start a declaration
 
     public Parser(SourceText source, LanguageVersion languageVersion, DiagnosticBag diagnostics)
@@ -450,22 +453,71 @@ internal sealed class Parser
         return new OperableExpressionSyntax(lessThan, contexts.ToImmutable(), separators.ToImmutable(), greaterThan);
     }
 
-    /// <summary>
-    /// G-VAL-1, G-VAL-2, G-VAL-4, G-VAL-6: a literal, with <c>-</c> before a negative number, or the name of an input
-    /// context, followed by any details, and optionally by <c>as Type Name</c>.
-    /// </summary>
+    // G-VAL-7: the operators, from the one that applies last to the one that applies first.
+
+    /// <summary><c>product { ( + | - ) product }</c></summary>
     private ExpressionSyntax ParseExpression()
     {
-        ExpressionSyntax value = Current.Kind switch
+        var left = ParseProduct();
+        while (Current.Kind is TokenKind.Plus or TokenKind.Minus && !IsTooDeep(left))
         {
-            TokenKind.String => new StringLiteralSyntax(NextToken()),
-            TokenKind.Number => new NumberLiteralSyntax(NextToken()),
-            TokenKind.Minus => new NegativeExpressionSyntax(NextToken(), Current.Kind == TokenKind.Number ? new NumberLiteralSyntax(NextToken()) : MissingValue()),
-            // The next declaration's name isn't a value: the value and the period before it are missing.
-            TokenKind.Word when !AtDeclarationStart() => new InputExpressionSyntax(ParseName(DiagnosticDescriptors.ExpectedName)),
-            _ => MissingValue(),
-        };
+            left = ParseRight(left, ParseProduct);
+        }
 
+        return left;
+    }
+
+    /// <summary><c>converted { ( * | / | % ) converted }</c></summary>
+    private ExpressionSyntax ParseProduct()
+    {
+        var left = ParseConverted();
+        while (Current.Kind is TokenKind.Asterisk or TokenKind.Slash or TokenKind.Percent && !IsTooDeep(left))
+        {
+            left = ParseRight(left, ParseConverted);
+        }
+
+        return left;
+    }
+
+    private BinaryExpressionSyntax ParseRight(ExpressionSyntax left, Func<ExpressionSyntax> parse)
+    {
+        var operatorToken = NextToken();
+        var right = parse();
+        IsTooDeep(right);
+        return new BinaryExpressionSyntax(left, operatorToken, right);
+    }
+
+    /// <summary>G-VAL-2: <c>signed { as Type Name }</c></summary>
+    private ExpressionSyntax ParseConverted()
+    {
+        var value = ParseSigned();
+        while (Current.Kind == TokenKind.AsKeyword && !IsTooDeep(value))
+        {
+            var asKeyword = NextToken();
+            value = new AsExpressionSyntax(value, asKeyword, ParseName(DiagnosticDescriptors.ExpectedName));
+        }
+
+        return value;
+    }
+
+    /// <summary><c>[ - ] detailed</c></summary>
+    private ExpressionSyntax ParseSigned()
+    {
+        if (Current.Kind != TokenKind.Minus)
+        {
+            return ParseDetailed();
+        }
+
+        var minus = NextToken();
+        var value = ParseDetailed();
+        IsTooDeep(value);
+        return new NegativeExpressionSyntax(minus, value);
+    }
+
+    /// <summary>G-VAL-6: <c>basic { ( name ) }</c>, a value followed by any details.</summary>
+    private ExpressionSyntax ParseDetailed()
+    {
+        var value = ParseBasicValue();
         while (Current.Kind == TokenKind.OpenParenthesis && !IsTooDeep(value))
         {
             var open = NextToken();
@@ -473,13 +525,39 @@ internal sealed class Parser
             value = new DetailExpressionSyntax(value, open, name, Match(TokenKind.CloseParenthesis));
         }
 
-        if (Current.Kind == TokenKind.AsKeyword)
-        {
-            var asKeyword = NextToken();
-            value = new AsExpressionSyntax(value, asKeyword, ParseName(DiagnosticDescriptors.ExpectedName));
-        }
-
         return value;
+    }
+
+    /// <summary>G-VAL-1, G-VAL-4: a literal, the name of an input context, or a value in parentheses.</summary>
+    private ExpressionSyntax ParseBasicValue()
+    {
+        switch (Current.Kind)
+        {
+            case TokenKind.String:
+                return new StringLiteralSyntax(NextToken());
+
+            case TokenKind.Number:
+                return new NumberLiteralSyntax(NextToken());
+
+            // The next declaration's name isn't a value: the value and the period before it are missing.
+            case TokenKind.Word when !AtDeclarationStart():
+                return new InputExpressionSyntax(ParseName(DiagnosticDescriptors.ExpectedName));
+
+            case TokenKind.OpenParenthesis when _openGroups < MaxValueDepth:
+                var open = NextToken();
+                _openGroups++;
+                var value = ParseExpression();
+                _openGroups--;
+                IsTooDeep(value);
+                return new ParenthesizedExpressionSyntax(open, value, Match(TokenKind.CloseParenthesis));
+
+            case TokenKind.OpenParenthesis:
+                ReportTooDeep();
+                return new MissingExpressionSyntax(Current.FullSpan.Start);
+
+            default:
+                return MissingValue();
+        }
     }
 
     /// <summary>Whether <paramref name="value"/> can't become part of another one, reporting it if so.</summary>
@@ -490,8 +568,16 @@ internal sealed class Parser
             return false;
         }
 
-        Report(DiagnosticDescriptors.ValueTooDeep, Current.Span, MaxValueDepth);
+        ReportTooDeep();
         return true;
+    }
+
+    /// <summary>Reports a value that is nested too deeply, and skips the rest of it without further errors.</summary>
+    private void ReportTooDeep()
+    {
+        Report(DiagnosticDescriptors.ValueTooDeep, Current.Span, MaxValueDepth);
+        SkipTokensUntil(() => Current.Kind is TokenKind.Period or TokenKind.EndOfFile || AtDeclarationStart());
+        _lastErrorPosition = Current.Span.Start;
     }
 
     private MissingExpressionSyntax MissingValue()

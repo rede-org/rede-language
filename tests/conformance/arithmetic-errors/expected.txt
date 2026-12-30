@@ -1,0 +1,59 @@
+main.rede(7,14): error RL2010: 'Order' has no primary value, so '+' can't be used with it; name one of its data instead, such as 'order(total)'.
+main.rede(8,14): error RL2010: 'Started' has no primary value, so '+' can't be used with it.
+main.rede(12,22): error RL2018: '*' works with numbers, but its right side is a String.
+main.rede(16,14): error RL2019: This always divides by zero.
+main.rede(17,14): error RL2019: This always divides by zero.
+main.rede(21,14): error RL2012: Only contexts can be evaluated, but this is a Num; 'as' applies first, so put what comes before it in parentheses.
+main.rede(25,21): error RL1009: Expected a value (such as a string, a number or an input context) but found '.'.
+program (language 0.2, partial)
+  document main.rede ($app)
+  context $app:Score "a Num of points"
+    field itself : Num (primary), default 0
+  context $app:Order "a String and a Num"
+    field name : String, default ""
+    field total : Num, default 0
+  context $app:Started ""
+  operation $app:No Primary Value "Order and Started"
+    depends on $app:Order, $app:Started
+    parameter order : $app:Order
+    parameter started : $app:Started
+    body
+      evaluate
+        error
+      evaluate
+        error
+  operation $app:Mixed "a Score"
+    depends on $app:Score
+    parameter score : $app:Score
+    body
+      evaluate
+        error
+  operation $app:Zero "a Score"
+    depends on $app:Score
+    parameter score : $app:Score
+    body
+      evaluate
+        operator divide : $app:Score
+          input score : $app:Score
+          literal Num 0
+      evaluate
+        operator remainder : $app:Score
+          input score : $app:Score
+          literal Num 0
+  operation $app:Forgotten Parentheses
+    depends on $app:Score
+    when initialized
+    body
+      evaluate
+        operator add : Num
+          literal Num 1
+          read itself : Num
+            as $app:Score
+              literal Num 2
+  operation $app:One Side "a Score"
+    depends on $app:Score
+    parameter score : $app:Score
+    body
+      evaluate
+        error
+7 error(s), 0 warning(s)

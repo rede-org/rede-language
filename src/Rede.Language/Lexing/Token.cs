@@ -80,14 +80,26 @@ public enum TokenKind
     /// <summary><c>]</c> closes a stand-in.</summary>
     CloseBracket,
 
-    /// <summary><c>(</c> opens a detail (G-VAL-6).</summary>
+    /// <summary><c>(</c> opens a detail (G-VAL-6) or a group (G-VAL-7).</summary>
     OpenParenthesis,
 
     /// <summary><c>)</c> closes what <c>(</c> opened.</summary>
     CloseParenthesis,
 
-    /// <summary><c>-</c> makes the number that follows it negative.</summary>
+    /// <summary><c>+</c> adds (G-VAL-7).</summary>
+    Plus,
+
+    /// <summary><c>-</c> subtracts, or makes what follows it negative (G-VAL-7).</summary>
     Minus,
+
+    /// <summary><c>*</c> multiplies.</summary>
+    Asterisk,
+
+    /// <summary><c>/</c> divides.</summary>
+    Slash,
+
+    /// <summary><c>%</c> gives what is left over after dividing.</summary>
+    Percent,
 
     /// <summary>A word inside a declaration's description (G-DATA-2). Only these are matched against type names.</summary>
     DescriptionWord,
@@ -242,7 +254,11 @@ public static class TokenFacts
         TokenKind.CloseBracket => "']'",
         TokenKind.OpenParenthesis => "'('",
         TokenKind.CloseParenthesis => "')'",
+        TokenKind.Plus => "'+'",
         TokenKind.Minus => "'-'",
+        TokenKind.Asterisk => "'*'",
+        TokenKind.Slash => "'/'",
+        TokenKind.Percent => "'%'",
         TokenKind.DescriptionWord or TokenKind.DescriptionSymbol => "description text",
         _ => kind.ToString(),
     };

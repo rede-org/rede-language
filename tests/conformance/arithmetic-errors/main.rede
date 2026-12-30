@@ -1,0 +1,25 @@
+Score :: a Num of points : context.
+Order :: a String and a Num : context name, total.
+Started :: context.
+
+`RL2010: an Order isn't a number, though it has one.`
+No Primary Value :: Order and Started : operation <order, started>?
+    evaluate order + 1,
+    evaluate started + 1.
+
+`RL2018: text and numbers don't mix.`
+Mixed :: a Score : operation <score>?
+    evaluate score * "2".
+
+`RL2019: a written 0 always divides by zero.`
+Zero :: a Score : operation <score>?
+    evaluate score / 0,
+    evaluate score % 0.
+
+`RL2012: 'as' applies first, so these are a Num.`
+Forgotten Parentheses :: operation when initialized?
+    evaluate 1 + 2 as Score.
+
+`RL1009: an operator needs a value on each side.`
+One Side :: a Score : operation <score>?
+    evaluate score +.

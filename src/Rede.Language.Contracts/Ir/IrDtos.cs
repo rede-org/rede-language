@@ -206,6 +206,8 @@ public sealed record IrEvaluateStatementDto : IrStatementDto
 [JsonDerivedType(typeof(IrLiteralDto), "literal")]
 [JsonDerivedType(typeof(IrInputDto), "input")]
 [JsonDerivedType(typeof(IrReadDto), "read")]
+[JsonDerivedType(typeof(IrOperatorDto), "operator")]
+[JsonDerivedType(typeof(IrNegativeDto), "negative")]
 [JsonDerivedType(typeof(IrAsDto), "as")]
 [JsonDerivedType(typeof(IrOperableDto), "operable")]
 [JsonDerivedType(typeof(IrErrorExpressionDto), "error")]
@@ -247,6 +249,32 @@ public sealed record IrReadDto : IrExpressionDto
 
     /// <summary>The field's name; <c>itself</c> for the primary value.</summary>
     public required string Name { get; init; }
+}
+
+/// <summary>
+/// Two values and an operator (semantics S-NUM-2). The type is that of <see cref="Left"/> (S-NUM-3). If it is a context or
+/// record, the operator works on its primary value, and the result is a new instance of it whose other data are copied from
+/// <see cref="Left"/>, which doesn't change.
+/// </summary>
+public sealed record IrOperatorDto : IrExpressionDto
+{
+    /// <summary><c>add</c>, <c>subtract</c>, <c>multiply</c>, <c>divide</c> or <c>remainder</c>.</summary>
+    public required string Operator { get; init; }
+
+    /// <summary>Worked out first.</summary>
+    public required IrExpressionDto Left { get; init; }
+
+    /// <summary>Always a <c>Num</c>.</summary>
+    public required IrExpressionDto Right { get; init; }
+}
+
+/// <summary>
+/// The negative of a value (semantics S-NUM-2), whose type it keeps in the same way as <see cref="IrOperatorDto"/>.
+/// A written negative number is a literal instead.
+/// </summary>
+public sealed record IrNegativeDto : IrExpressionDto
+{
+    public required IrExpressionDto Value { get; init; }
 }
 
 /// <summary><c>value as Type</c>: a new instance of a context or record whose primary value is <see cref="Value"/>.</summary>

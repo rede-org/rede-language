@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L013: Arithmetic (in design)</title>
+<title>L013: Arithmetic</title>
 <link rel="stylesheet" href="features.css">
 </head>
 <body>
 <main>
 <header>
   <h1>L013 · Arithmetic</h1>
-  <p>Stage: <b>in design</b>, for language 0.2. The design is settled, and nothing here is built yet.</p>
+  <p>Stage: <b>implemented</b>, since language 0.2 and IR version 1.</p>
   <p class="small">Builds on <a href="FeatureMap.html#L008">L008</a> and <a href="FeatureMap.html#L014">L014</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
@@ -43,9 +43,9 @@
   <h3>What is reported</h3>
   <div class="scroll"><table>
     <tr><th>Written</th><th>Why it is an error</th></tr>
-    <tr><td><code>a / 0</code>, <code>a % 0</code></td><td>Always divides by zero (new code)</td></tr>
+    <tr><td><code>a / 0</code>, <code>a % 0</code></td><td>Always divides by zero (<code>RL2019</code>)</td></tr>
     <tr><td><code>order + 1</code></td><td><code>Order</code> has no primary value (<code>RL2010</code>). The message suggests naming the data.</td></tr>
-    <tr><td><code>score * "2"</code></td><td>Text and numbers don't mix (new code). For <code>+</code>, the message suggests <code>to String</code>.</td></tr>
+    <tr><td><code>score * "2"</code></td><td>Text and numbers don't mix (<code>RL2018</code>)</td></tr>
     <tr><td><code>evaluate 1 + 2 as Score</code></td><td>The left side is a <code>Num</code>, so the result is too (<code>RL2012</code>). The message suggests parentheses.</td></tr>
   </table></div>
 </section>
@@ -62,11 +62,35 @@
 
 <section id="how-it-works">
   <h2>How it works</h2>
-  <p>The lexer gains <code>+</code>, <code>*</code>, <code>/</code>, <code>%</code>, <code>(</code> and <code>)</code>. The IR gains one kind for an operator with two sides and one for a negative. Where a context is used as a number, the IR says so as a separate step, so the compiler and the runtime never have to work it out. Both need to add the new kinds.</p>
+  <p>The parser has one method for each step of the order, and the last to apply comes first. Parentheses leave no trace in the IR, since the structure already shows the order. This is <code>score + bonus * 2</code>, without its places in the source:</p>
+<pre><code>{ "kind": "operator", "operator": "add", "type": "$app:Score",
+  "left": { "kind": "input", "name": "score", "type": "$app:Score" },
+  "right": { "kind": "read", "name": "itself", "type": "Num",
+    "value": { "kind": "operator", "operator": "multiply", "type": "$app:Bonus",
+      "left": { "kind": "input", "name": "bonus", "type": "$app:Bonus" },
+      "right": { "kind": "literal", "value": "2", "type": "Num" } } } }</code></pre>
+  <ul>
+    <li><b>An <code>operator</code> is</b> <code>add</code>, <code>subtract</code>, <code>multiply</code>, <code>divide</code> or <code>remainder</code>. A <code>negative</code> has one <code>value</code>.</li>
+    <li><b>Its type is the left side's.</b> For a <code>Num</code>, that is all there is to it. For a context or record, the runtime copies the left side and gives the copy the result as its primary value.</li>
+    <li><b>The right side is always a <code>Num</code>.</b> If it was a context, the IR has a <code>read</code> there.</li>
+    <li><b>The checker doesn't calculate.</b> It refuses only a written <code>0</code> after <code>/</code> or <code>%</code>, and not <code>1 - 1</code>.</li>
+  </ul>
 </section>
 
 <section id="record">
   <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>Order of the operators</td><td><code>ParseExpression</code> and what it calls, in <code>Syntax/Parser.cs</code></td></tr>
+    <tr><td>Checking both sides</td><td><code>BindBinary</code>, <code>BindNegative</code> and <code>IsNumeric</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>What they become</td><td><code>IrOperator</code> and <code>IrNegative</code> in <code>Ir/IrNodes.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance cases:</b> <code>arithmetic</code> and <code>arithmetic-errors</code>.</li>
+    <li><b>Unit tests:</b> <code>ValueBindingTests</code>.</li>
+  </ul>
   <h3>Known limits</h3>
   <ul>
     <li><b>A program can't respond to a division by zero.</b> It stops. The book's <code>where</code> and <code>Num?</code>, a number that may be missing, will give it a way to.</li>
