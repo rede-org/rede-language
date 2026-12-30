@@ -1,0 +1,55 @@
+program (language 0.2, complete)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Segment "from one Point to another Point"
+    depends on $app:Point
+    field start : $app:Point, default from $app:Point
+    field finish : $app:Point, default from $app:Point
+  context $app:Visitor "a String and a Num"
+    field first name : String, default ""
+    field visits : Num, default 0
+  context $app:Score "a Num of points"
+    field itself : Num (primary), default 0
+  context $app:High Score "the best result as a Num, and a String for whose it is"
+    field itself : Num (primary), default 0
+    field player : String, default ""
+  record $app:Point "Num, Num"
+    field x : Num, default 0
+    field y : Num, default 0
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Show Segment "takes the start of a Segment"
+    depends on $app:Segment, $app:Score
+    parameter segment : $app:Segment
+    body
+      evaluate
+        as $app:Score
+          read x : Num
+            read start : $app:Point
+              input segment : $app:Segment
+      evaluate
+        as $app:Score
+          read y : Num
+            read finish : $app:Point
+              input segment : $app:Segment
+  operation $app:Greet "greets a Visitor"
+    depends on $app:Visitor, rede.console:Console Message
+    parameter visitor : $app:Visitor
+    body
+      evaluate
+        as rede.console:Console Message
+          read first name : String
+            input visitor : $app:Visitor
+  operation $app:Keep Best "keeps a Score"
+    depends on $app:Score, $app:High Score
+    parameter score : $app:Score
+    body
+      evaluate
+        as $app:High Score
+          read itself : Num
+            input score : $app:Score
+0 error(s), 0 warning(s)

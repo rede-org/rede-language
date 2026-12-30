@@ -140,6 +140,10 @@ public static class IrPrinter
             case IrInput input:
                 builder.Append("input ").Append(input.Name).Append(" : ").AppendLine(input.Type.ToString());
                 break;
+            case IrRead read:
+                builder.Append("read ").Append(read.Name).Append(" : ").AppendLine(read.Type.ToString());
+                PrintExpression(builder, read.Value, depth + 1);
+                break;
             case IrAs asExpression:
                 builder.Append("as ").AppendLine(asExpression.Context.ToString());
                 PrintExpression(builder, asExpression.Value, depth + 1);
