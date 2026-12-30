@@ -1,0 +1,49 @@
+program (language 0.2, complete)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Order "a Num of items, a Num for the price of each and a Num for the total"
+    field quantity : Num, default 0
+    field price : Num, default 0
+    field total : Num, default 0
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Total Order "works out the total of an Order"
+    depends on $app:Order
+    parameter order : $app:Order
+    body
+      change
+        read total : Num
+          input order : $app:Order
+        operator multiply : Num
+          read quantity : Num
+            input order : $app:Order
+          read price : Num
+            input order : $app:Order
+  operation $app:Start
+    depends on $app:Order, rede.console:Console Message
+    when initialized
+    body
+      name order
+        new $app:Order
+          quantity
+            literal Num 3
+          price
+            literal Num 5
+      evaluate
+        named order : $app:Order
+      evaluate
+        as rede.console:Console Message
+          text
+            convert : String
+              read quantity : Num
+                named order : $app:Order
+            literal String " items cost "
+            convert : String
+              read total : Num
+                named order : $app:Order
+            literal String "."
+0 error(s), 0 warning(s)

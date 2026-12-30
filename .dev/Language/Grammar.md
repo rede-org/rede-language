@@ -37,7 +37,6 @@ One section per rule. The heading is the rule's **ID** and name. IDs are `G-<ARE
 | **Feature** | The feature it belongs to in the [feature map](../Features/FeatureMap.html) |
 | **Since** | Language version that introduced it |
 | **Status** | `Draft`, `Specified` or `Implemented` |
-| **In 0.2** | What the next language version changes. It isn't built yet. |
 | **Conformance** | Conformance case(s) covering it, under `tests/conformance/` |
 
 Group rules by area: lexical structure first, then top-down: program structure, names, declarations (contexts and records, operations, behaviors, compositions, capability aliasing), conditions ("when"), ordering, procedural statements, expressions.
