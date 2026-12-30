@@ -484,7 +484,10 @@ internal sealed class Parser
         is TokenKind.String or TokenKind.StringStart or TokenKind.Number or TokenKind.ItselfKeyword or TokenKind.Minus or TokenKind.OpenParenthesis
         || (Current.Kind == TokenKind.Word && !AtDeclarationStart());
 
-    /// <summary>A statement of operation logic: <c>evaluate value</c> (G-EVAL-1) or <c>target is value</c> (G-IS-1).</summary>
+    /// <summary>
+    /// A statement of operation logic: <c>evaluate value</c> (G-EVAL-1), <c>target is value</c> (G-IS-1, G-IS-2), or both in
+    /// one: <c>evaluate name is value</c> (G-IS-2).
+    /// </summary>
     private StatementSyntax ParseStatement()
     {
         if (Current.Kind != TokenKind.EvaluateKeyword && FindIs() is { } isPosition)
@@ -495,15 +498,21 @@ internal sealed class Parser
         var evaluate = Current.Kind == TokenKind.EvaluateKeyword
             ? NextToken()
             : Missing(TokenKind.EvaluateKeyword, DiagnosticDescriptors.ExpectedStatement);
+        if (!evaluate.IsMissing && FindIs(isAfterEvaluate: true) is { } nameEnd)
+        {
+            return new EvaluateNamedStatementSyntax(evaluate, ParseChange(nameEnd));
+        }
+
         return new EvaluateStatementSyntax(evaluate, Current.Kind == TokenKind.LessThan ? ParseOperable() : ParseExpression());
     }
 
     /// <summary>
     /// Where this statement's <c>is</c> is, if it has one after something else. It then can't be any other statement, whatever
     /// is wrong with the rest. In a program of an older version <c>is</c> is a word, which becomes the keyword here so that
-    /// the binder can say which version it needs.
+    /// the binder can say which version it needs. Only after <c>evaluate</c> can it really be part of a name, unless no name
+    /// could be followed by what comes next.
     /// </summary>
-    private int? FindIs()
+    private int? FindIs(bool isAfterEvaluate = false)
     {
         var open = 0;
         for (var position = _position; position < _tokens.Length; position++)
@@ -526,7 +535,8 @@ internal sealed class Parser
                 case TokenKind.IsKeyword when open <= 0 && position > _position:
                     return position;
 
-                case TokenKind.Word when token.Text == "is" && open <= 0 && position > _position:
+                case TokenKind.Word when token.Text == "is" && open <= 0 && position > _position
+                    && (!isAfterEvaluate || _tokens[position + 1].Kind is TokenKind.String or TokenKind.StringStart or TokenKind.Number):
                     _tokens[position] = token with { Kind = TokenKind.IsKeyword };
                     return position;
             }
@@ -739,7 +749,8 @@ internal sealed class Parser
 
             // The next declaration's name isn't a value: the value and the period before it are missing.
             case TokenKind.Word when !AtDeclarationStart():
-                return new InputExpressionSyntax(ParseName(DiagnosticDescriptors.ExpectedName));
+                var input = new InputExpressionSyntax(ParseName(DiagnosticDescriptors.ExpectedName));
+                return Current.Kind == TokenKind.OpenBracket ? ParseInstance(input) : input;
 
             case TokenKind.OpenParenthesis when _openGroups < MaxValueDepth:
                 var open = NextToken();
@@ -756,6 +767,38 @@ internal sealed class Parser
             default:
                 return MissingValue();
         }
+    }
+
+    /// <summary>G-VAL-5: <c>Type [ [ given { , given } ] ]</c>, where a given is <c>value</c> or <c>name [ value ]</c>.</summary>
+    private ExpressionSyntax ParseInstance(InputExpressionSyntax name)
+    {
+        if (_openGroups >= MaxValueDepth)
+        {
+            ReportTooDeep();
+            return name;
+        }
+
+        var open = NextToken();
+        var values = ImmutableArray.CreateBuilder<ExpressionSyntax>();
+        var separators = ImmutableArray.CreateBuilder<Token>();
+        _openGroups++;
+        if (Current.Kind != TokenKind.CloseBracket)
+        {
+            values.Add(ParseExpression());
+            while (Current.Kind == TokenKind.Comma)
+            {
+                separators.Add(NextToken());
+                values.Add(ParseExpression());
+            }
+        }
+
+        _openGroups--;
+        foreach (var value in values)
+        {
+            IsTooDeep(value);
+        }
+
+        return new InstanceExpressionSyntax(name, open, values.ToImmutable(), separators.ToImmutable(), Match(TokenKind.CloseBracket));
     }
 
     /// <summary>G-LEX-5: a string with values in it. The lexer gives each one an end, even when the source doesn't.</summary>

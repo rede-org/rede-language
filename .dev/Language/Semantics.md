@@ -14,7 +14,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 | [S-DATA-1](#s-data-1) | Reading a context or record gives its current data. |
 | [S-DATA-2](#s-data-2) | `is` changes the context itself, and everyone who has it sees that. |
 | [S-DATA-3](#s-data-3) | Records, numbers and text are copied. Contexts are shared. |
-| [S-NEW-1](#s-new-1) | A type's name makes a new instance, and a named value lasts until its operation ends. *(0.2)* |
+| [S-NEW-1](#s-new-1) | A type's name makes a new instance, and a named value lasts until its operation ends. |
 | [S-NUM-2](#s-num-2) | Arithmetic is exact, except that endless quotients keep 34 digits. |
 | [S-NUM-3](#s-num-3) | Arithmetic on a context gives a new one, with its other data copied. |
 | [S-TEXT-1](#s-text-1) | Text can contain values, written the same way on every target. |
@@ -63,10 +63,9 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 - **Rule:** A new instance starts with every data value at its default: the stand-in if one is written, and otherwise the default of its type. `Num` ([S-NUM-1](#s-num-1)) defaults to `0` and `String` to `""`. A record defaults to an instance with all of its own values at their defaults. There is no null.
 - **Example:** With `Position :: Num, Num : context x[-1], y.`, a new `Position` has `x` at `-1` and `y` at `0`.
-- **Details:** Records can't contain themselves, so working out a default always ends.
+- **Details:** Records can't contain themselves, so working out a default always ends. Since 0.2, an instance can be made with other values than its defaults ([S-NEW-1](#s-new-1)).
 - **Analyzer:** Records each field's default in the IR. A field without one there takes its record type's default. Rejects a stand-in that doesn't suit the type (`RL2006`).
 - **Not decided:** Whether a type for "possibly no value" will exist.
-- **In 0.2:** an instance can be made with other values than its defaults ([S-NEW-1](#s-new-1)).
 - **Feature:** [L001](../Features/FeatureMap.html#L001) · **Grammar:** [G-DATA-3](Grammar.md#g-data-3), [G-DATA-4](Grammar.md#g-data-4) · **Since:** 0.1
 
 ### S-NUM-1
@@ -120,7 +119,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Details:** The given values are worked out in the order written, before the instance is created. Each time an operation occurs it has names of its own, even when it causes itself. In `evaluate name is value`, the name is given before the evaluation begins.
 - **Analyzer:** Rejects a use before the name exists (`RL2014`), and a later value of another type (`RL2011`).
 - **Not decided:** How long a context lives once nothing can reach it. A program can't tell.
-- **Feature:** [L016](../Features/FeatureMap.html#L016) · **Grammar:** [G-VAL-5](Grammar.md#g-val-5), [G-IS-2](Grammar.md#g-is-2) · **Since:** 0.2, specified and not built yet
+- **Feature:** [L016](../Features/FeatureMap.html#L016) · **Grammar:** [G-VAL-5](Grammar.md#g-val-5), [G-IS-2](Grammar.md#g-is-2) · **Since:** 0.2
 
 ---
 
@@ -248,7 +247,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Example:** `Say Together :: Console Message with Console Message : operation <a, b>? evaluate a, evaluate b.` occurs when two messages are evaluated together. It evaluates the first alone, waits for everything that causes, and then evaluates the second alone.
 - **Details:** An input can be used any number of times, or not at all. Evaluating it follows the same rules as evaluating any context, so an operation that requires only a `Console Message` and evaluates it causes itself, without end ([S-TERM-1](#s-term-1)). In `evaluate <a, a>`, the one instance counts as two contexts, and both parameters are given it.
 - **Why:** Other operations have to see the context that was evaluated, and not one that only looks like it. The difference shows as soon as one is changed.
-- **Analyzer:** Records each use with the parameter's name and type (IR kind `input`). Rejects a name that isn't one of the operation's parameters (`RL2014`).
+- **Analyzer:** Records each use with the parameter's name and type (IR kind `input`). Rejects a name that is neither the operation's own nor a type (`RL2014`).
 - **Feature:** [L003](../Features/FeatureMap.html#L003) · **Grammar:** [G-VAL-4](Grammar.md#g-val-4), [G-OP-2](Grammar.md#g-op-2) · **Since:** 0.1
 
 ---

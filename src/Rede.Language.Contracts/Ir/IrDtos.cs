@@ -207,6 +207,7 @@ public sealed record IrOrderingDto
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(IrEvaluateStatementDto), "evaluate")]
+[JsonDerivedType(typeof(IrNameStatementDto), "name")]
 [JsonDerivedType(typeof(IrChangeStatementDto), "change")]
 public abstract record IrStatementDto
 {
@@ -223,7 +224,19 @@ public sealed record IrEvaluateStatementDto : IrStatementDto
 }
 
 /// <summary>
-/// Gives data of contexts and records new values (semantics S-DATA-2). Every value is worked out first, in order, and then the
+/// Gives a value a name that <see cref="IrNamedDto"/> uses, from the next statement to the end of the operation (semantics
+/// S-NEW-1). An operation gives each name once, and none is also a parameter. The name of a context is that context, and
+/// anything else is copied (S-DATA-3).
+/// </summary>
+public sealed record IrNameStatementDto : IrStatementDto
+{
+    public required string Name { get; init; }
+
+    public required IrExpressionDto Value { get; init; }
+}
+
+/// <summary>
+/// Gives data of contexts and records, or named values, new values (semantics S-DATA-2). Every value is worked out first, in order, and then the
 /// targets are set in order.
 /// </summary>
 public sealed record IrChangeStatementDto : IrStatementDto
@@ -236,7 +249,8 @@ public sealed record IrDataChangeDto
 {
     /// <summary>
     /// The expression that reads the place, and what it reads is set instead: with <c>read</c> x of <c>read</c> start of an
-    /// input, the <c>x</c> of the <c>start</c> that is inside the input, not of a copy.
+    /// input, the <c>x</c> of the <c>start</c> that is inside the input, not of a copy. A <c>named</c> alone is a number, text
+    /// or record that the operation has named, which is replaced.
     /// </summary>
     public required IrExpressionDto Target { get; init; }
 
@@ -248,6 +262,8 @@ public sealed record IrDataChangeDto
 [JsonDerivedType(typeof(IrLiteralDto), "literal")]
 [JsonDerivedType(typeof(IrInputDto), "input")]
 [JsonDerivedType(typeof(IrReadDto), "read")]
+[JsonDerivedType(typeof(IrNamedDto), "named")]
+[JsonDerivedType(typeof(IrNewDto), "new")]
 [JsonDerivedType(typeof(IrOperatorDto), "operator")]
 [JsonDerivedType(typeof(IrNegativeDto), "negative")]
 [JsonDerivedType(typeof(IrConvertDto), "convert")]
@@ -293,6 +309,30 @@ public sealed record IrReadDto : IrExpressionDto
 
     /// <summary>The field's name; <c>itself</c> for the primary value.</summary>
     public required string Name { get; init; }
+}
+
+/// <summary>A value that the operation named in an earlier <see cref="IrNameStatementDto"/>.</summary>
+public sealed record IrNamedDto : IrExpressionDto
+{
+    public required string Name { get; init; }
+}
+
+/// <summary>
+/// A new instance of a context or record (semantics S-NEW-1). The given values are worked out in order, and then the instance
+/// is made. Data that isn't given has its field's default.
+/// </summary>
+public sealed record IrNewDto : IrExpressionDto
+{
+    public required IReadOnlyList<IrGivenDataDto> Data { get; init; }
+}
+
+/// <summary>A value for one of the data of a new instance.</summary>
+public sealed record IrGivenDataDto
+{
+    /// <summary>The field's name; <c>itself</c> for the primary value.</summary>
+    public required string Name { get; init; }
+
+    public required IrExpressionDto Value { get; init; }
 }
 
 /// <summary>

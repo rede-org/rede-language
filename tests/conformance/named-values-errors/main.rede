@@ -1,0 +1,35 @@
+Order :: Num, Num : context price, quantity.
+Score :: a Num of points : context.
+
+`RL2014: a name can be used only after its statement.`
+Too Early :: operation when initialized?
+    evaluate total as Score,
+    total is 5.
+
+`RL2011: a name keeps its type.`
+Other Type :: operation when initialized?
+    total is 5,
+    total is "five",
+    evaluate total as Score.
+
+`RL2025: the name of a type can't name a value.`
+Taken Name :: operation when initialized?
+    Score is 5.
+
+`RL2029: evaluate only gives new names.`
+Given Name :: a Score : operation <score>?
+    evaluate score is Score [2].
+
+`RL2017 and RL2026: data the type has, each once.`
+Wrong Data :: operation when initialized?
+    evaluate Order [weight[3]],
+    evaluate Order [price[3], price[4]].
+
+`RL2010 and RL2027: a value without a name is the primary value.`
+Unnamed Values :: operation when initialized?
+    evaluate Order [5],
+    evaluate Score [5, 6].
+
+`RL2028: probably a misspelling, so this is a warning.`
+Never Used :: operation when initialized?
+    totl is 5.

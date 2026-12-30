@@ -1,0 +1,98 @@
+program (language 0.2, complete)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Order "Num, Num, Num"
+    field price : Num, default 0
+    field quantity : Num, default 1 (stand-in)
+    field total : Num, default 0
+  context $app:Log Message "a String and a Num"
+    field itself : String (primary), default ""
+    field level : Num, default 1 (stand-in)
+  context $app:Marker "a Point"
+    depends on $app:Point
+    field place : $app:Point, default from $app:Point
+  record $app:Point "Num, Num"
+    field x : Num, default 0
+    field y : Num, default 0
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Total Order "works out the total of an Order"
+    depends on $app:Order
+    parameter order : $app:Order
+    body
+      change
+        read total : Num
+          input order : $app:Order
+        operator multiply : Num
+          read price : Num
+            input order : $app:Order
+          read quantity : Num
+            input order : $app:Order
+  operation $app:Start
+    depends on $app:Order, rede.console:Console Message
+    when initialized
+    body
+      name order
+        new $app:Order
+          price
+            literal Num 5
+          quantity
+            literal Num 3
+      evaluate
+        named order : $app:Order
+      evaluate
+        as rede.console:Console Message
+          text
+            literal String "The total is "
+            convert : String
+              read total : Num
+                named order : $app:Order
+            literal String "."
+  operation $app:Make Instances
+    depends on $app:Order, $app:Log Message, $app:Marker, $app:Point
+    when initialized
+    body
+      evaluate
+        new $app:Order
+      evaluate
+        new $app:Log Message
+          itself
+            literal String "Ready"
+          level
+            literal Num 2
+      evaluate
+        new $app:Marker
+          place
+            new $app:Point
+              x
+                literal Num 1
+  operation $app:Count
+    depends on rede.console:Console Message
+    when initialized
+    body
+      name count
+        literal Num 0
+      name copy
+        named count : Num
+      change
+        named count : Num
+        operator add : Num
+          named count : Num
+          literal Num 1
+      name greeting
+        literal String "Hello"
+      evaluate
+        as rede.console:Console Message
+          text
+            named greeting : String
+            literal String ", "
+            convert : String
+              named count : Num
+            literal String " and "
+            convert : String
+              named copy : Num
+0 error(s), 0 warning(s)

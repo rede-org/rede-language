@@ -28,7 +28,7 @@
         evaluate "Hello World!" as Console Message.</code></pre>
   <ul>
     <li><b>The literal</b>, <code>"Hello World!"</code>, is a <code>String</code>. A number works the same way (<a href="FeatureMap.html#L008">L008</a>). Text stays on one line, and <code>\"</code>, <code>\\</code>, <code>\n</code> and <code>\t</code> stand for a quote, a backslash, a new line and a tab.</li>
-    <li><b><code>as Console Message</code></b> makes a new <code>Console Message</code> whose primary value is that text. Any other data it has starts at its default.</li>
+    <li><b><code>as Console Message</code></b> makes a new <code>Console Message</code> whose primary value is that text. Any other data it has starts at its default. An instance can also be made with other data, and be named (<a href="FeatureMap.html#L016">L016</a>).</li>
     <li><b><code>evaluate</code></b> makes every operation that requires a <code>Console Message</code> occur, and waits for all of them. If there are none, nothing happens, and that isn't an error.</li>
   </ul>
   <h3 id="input-contexts">Using an operation's input contexts</h3>
@@ -59,7 +59,7 @@ Hello :: operation when initialized?
     <tr><td><code>"Hello" as Write Console Message</code></td><td class="tight"><code>RL2009</code></td><td>Text can't become an operation, nor in language 0.1 a record (<a href="FeatureMap.html#L008">L008</a>).</td></tr>
     <tr><td><code>"Hello" as Started</code></td><td class="tight"><code>RL2010</code></td><td><code>Started</code> holds no data, so there is nowhere to put the text.</td></tr>
     <tr><td><code>"Hello" as Count</code></td><td class="tight"><code>RL2011</code></td><td><code>Count</code>'s primary value is a <code>Num</code>.</td></tr>
-    <tr><td><code>evaluate massage</code></td><td class="tight"><code>RL2014</code></td><td>The operation has no parameter with that name. The name of a declared context isn't accepted either.</td></tr>
+    <tr><td><code>evaluate massage</code></td><td class="tight"><code>RL2014</code></td><td>The operation has no such name, and there is no such type. A type's name makes a new instance (<a href="FeatureMap.html#L016">L016</a>).</td></tr>
     <tr><td><code>message as Count</code></td><td class="tight"><code>RL2011</code></td><td><code>message</code> holds text, and <code>Count</code> needs a number. A context that holds a number would do (<a href="FeatureMap.html#L014">L014</a>).</td></tr>
   </table></div>
   <p>A missing part is a syntax error: the statement (<code>RL1008</code>), the value (<code>RL1009</code>), or the name after <code>as</code> (<code>RL1010</code>). So is text that isn't closed (<code>RL0002</code>) or has an unknown escape (<code>RL0003</code>). One mistake is one error, even when text that isn't closed takes the statement's <code>.</code> with it.</p>
@@ -140,8 +140,6 @@ Hello :: operation when initialized?
 
   <h3>Known limits</h3>
   <ul>
-    <li><b><code>as</code> sets only the primary value.</b> Other data can't be given values yet.</li>
-    <li><b>A new context can't be named.</b> The operation that makes one can use it only in that statement.</li>
     <li><b>Rede.Compiler and Rede.Net don't support input contexts yet.</b> Until they do, a program that uses them passes the check but can't run.</li>
   </ul>
 
