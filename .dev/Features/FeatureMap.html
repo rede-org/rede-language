@@ -101,6 +101,15 @@
     <tr><td>Compositions and operables</td><td>Groups of contexts as values and declared types. L007 is the first small part.</td><td>5</td></tr>
     <tr><td>Contracts and context identifiers</td><td>Abstracting over contexts, and telling instances apart</td><td>6</td></tr>
   </table></div>
+
+  <h3>Deferred: a warning when <code>as</code> has no effect</h3>
+  <p>A program can use <code>as</code> to give a value a type, and lose that type in the same statement without being told. With <code>Some Number :: a Num : context.</code>, <code>n</code> is a <code>Num</code> after either of these:</p>
+  <ul>
+    <li><b><code>n is 7 as Some Number</code>, when <code>n</code> is already a <code>Num</code>.</b> A name keeps its type, so only the <code>7</code> is used (<a href="#L016">L016</a>).</li>
+    <li><b><code>n is 3 + 4 as Some Number</code>.</b> <code>as</code> applies before <code>+</code>, and the left side decides the type of the result (<a href="#L013">L013</a>). <code>(3 + 4) as Some Number</code> keeps it.</li>
+  </ul>
+  <p>Only the warning is planned. The order of <code>as</code>, <code>+</code> and <code>is</code> stays as it is.</p>
+  <p class="small">To settle: how to tell the second case from converting one side on purpose, as in <code>preceding message + number to String</code>, which must not be reported.</p>
 </section>
 
 <section id="open">
