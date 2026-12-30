@@ -1,0 +1,20 @@
+Score :: a Num of points : context.
+Segment :: Num, Num : context start, finish.
+
+`RL2021: 7 is already what a Score holds.`
+Nothing To Convert :: operation when initialized?
+    evaluate 7 to Score,
+    evaluate "7" to String as Console Message.
+
+`RL2020: text might not be a number, and a Segment isn't one.`
+No Conversion :: a Segment : operation <segment>?
+    evaluate "7" to Score,
+    evaluate segment to Console Message.
+
+`RL2011: 'as' never converts. The message suggests 'to'.`
+As Instead :: a Score : operation <score>?
+    evaluate score as Console Message.
+
+`RL2010: a Segment has no primary value.`
+No Primary Value :: a Score : operation <score>?
+    evaluate score to Segment.

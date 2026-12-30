@@ -233,6 +233,17 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Since:** 0.1
 - **Status:** Implemented
 
+### `to`
+
+- **Kind:** keyword
+- **Spelling:** `to`
+- **Token:** `TokenKind.ToKeyword`
+- **Meaning:** Converts a number to text, on its own or as the primary value of a new context or record.
+- **Used in:** [G-VAL-8](Grammar.md#g-val-8)
+- **Example:** `score to Console Message`
+- **Since:** 0.2
+- **Status:** Implemented
+
 ### Parentheses
 
 - **Kind:** symbol (paired)
@@ -366,7 +377,6 @@ Specified, and not built yet. Each becomes an entry of its own when it is. `is`,
 | Spelling | Kind | Meaning | Used in |
 |---|---|---|---|
 | `is` | keyword | Changes data, or names a value | [G-IS-1](Grammar.md#g-is-1), [G-IS-2](Grammar.md#g-is-2) |
-| `to` | keyword | Converts a value | [G-VAL-8](Grammar.md#g-val-8) |
 | `not` | keyword | Reverses a condition | [G-OP-4](Grammar.md#g-op-4) |
 | `+` | symbol | Also joins text | [G-VAL-7](Grammar.md#g-val-7) |
 | `=` `<` `>` `<=` `>=` | symbol | Compare two values | [G-OP-4](Grammar.md#g-op-4) |

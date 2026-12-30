@@ -1,0 +1,51 @@
+main.rede(6,14): error RL2021: A Num doesn't need converting to 'Score'; use 'as Score'.
+main.rede(7,14): error RL2021: A String doesn't need converting to 'String'; leave out 'to String'.
+main.rede(11,14): error RL2020: A String can't be converted to 'Score'; only a number can be converted, and only to text.
+main.rede(12,14): error RL2020: The context 'Segment' can't be converted to 'Console Message'; only a number can be converted, and only to text.
+main.rede(16,14): error RL2011: The context 'Score' can't be used as 'Console Message', whose primary value is a String; use 'to Console Message' to convert it.
+main.rede(20,23): error RL2010: 'Segment' has no primary value, so nothing can be converted to it.
+program (language 0.2, partial)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Score "a Num of points"
+    field itself : Num (primary), default 0
+  context $app:Segment "Num, Num"
+    field start : Num, default 0
+    field finish : Num, default 0
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Nothing To Convert
+    depends on $app:Score, rede.console:Console Message
+    when initialized
+    body
+      evaluate
+        error
+      evaluate
+        as rede.console:Console Message
+          error
+  operation $app:No Conversion "a Segment"
+    depends on $app:Segment, $app:Score, rede.console:Console Message
+    parameter segment : $app:Segment
+    body
+      evaluate
+        error
+      evaluate
+        error
+  operation $app:As Instead "a Score"
+    depends on $app:Score, rede.console:Console Message
+    parameter score : $app:Score
+    body
+      evaluate
+        as rede.console:Console Message
+          input score : $app:Score
+  operation $app:No Primary Value "a Score"
+    depends on $app:Score, $app:Segment
+    parameter score : $app:Score
+    body
+      evaluate
+        error
+6 error(s), 0 warning(s)

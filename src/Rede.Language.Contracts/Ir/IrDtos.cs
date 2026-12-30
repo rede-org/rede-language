@@ -208,6 +208,7 @@ public sealed record IrEvaluateStatementDto : IrStatementDto
 [JsonDerivedType(typeof(IrReadDto), "read")]
 [JsonDerivedType(typeof(IrOperatorDto), "operator")]
 [JsonDerivedType(typeof(IrNegativeDto), "negative")]
+[JsonDerivedType(typeof(IrConvertDto), "convert")]
 [JsonDerivedType(typeof(IrAsDto), "as")]
 [JsonDerivedType(typeof(IrOperableDto), "operable")]
 [JsonDerivedType(typeof(IrErrorExpressionDto), "error")]
@@ -274,6 +275,16 @@ public sealed record IrOperatorDto : IrExpressionDto
 /// </summary>
 public sealed record IrNegativeDto : IrExpressionDto
 {
+    public required IrExpressionDto Value { get; init; }
+}
+
+/// <summary>
+/// A <c>Num</c> as the text it is written as (semantics S-TO-1). The type is <c>String</c>, the only one that anything can be
+/// converted to so far. Converting to a context or record is an <see cref="IrAsDto"/> around this.
+/// </summary>
+public sealed record IrConvertDto : IrExpressionDto
+{
+    /// <summary>Always a <c>Num</c>.</summary>
     public required IrExpressionDto Value { get; init; }
 }
 

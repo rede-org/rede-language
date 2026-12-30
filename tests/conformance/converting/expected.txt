@@ -1,0 +1,47 @@
+program (language 0.2, complete)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Score "a Num of points"
+    field itself : Num (primary), default 0
+  context $app:Note "a Label"
+    depends on $app:Label
+    field itself : $app:Label (primary), default from $app:Label
+  record $app:Label "a String"
+    field itself : String (primary), default ""
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Show Score "shows a Score"
+    depends on $app:Score, rede.console:Console Message
+    parameter score : $app:Score
+    body
+      evaluate
+        as rede.console:Console Message
+          convert : String
+            read itself : Num
+              input score : $app:Score
+      evaluate
+        as rede.console:Console Message
+          convert : String
+            read itself : Num
+              operator multiply : $app:Score
+                input score : $app:Score
+                literal Num 2
+      evaluate
+        as rede.console:Console Message
+          convert : String
+            literal Num -2.5
+  operation $app:Take Note "notes a Score"
+    depends on $app:Score, $app:Label, $app:Note
+    parameter score : $app:Score
+    body
+      evaluate
+        as $app:Note
+          as $app:Label
+            convert : String
+              read itself : Num
+                input score : $app:Score
+0 error(s), 0 warning(s)

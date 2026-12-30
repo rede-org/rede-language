@@ -633,6 +633,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Valid examples:** `"Hello World!" as Console Message`, given a context `Console Message :: a String of text to show in the console : context.`, `7 as Points`, given `Points :: Num : record.`, and `score as Points`, given `Score :: Num : context.`
 - **Invalid examples:**
   - `"Hello" as Console message`: names match exactly (RL2008).
+  - `7 as Console Message`: `as` never converts, so use `to` (RL2011).
   - `"Hello" as Count` where `Count :: Num : context.` (RL2011).
   - `started as Count`, where `started` is an input context without data (RL2011).
 - **Produces:** `IrAs` (the value, and the type's symbol id)
@@ -776,7 +777,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Produces:** `IrOperator` and `IrNegative`, with the type of the left side. Parentheses only decide the structure. `-` directly before a number is part of its `IrLiteral`.
 - **Feature:** [L013](../Features/FeatureMap.html#L013)
 - **Since:** 0.2
-- **Status:** Implemented, except for `to`, joining text, instances and `itself`
+- **Status:** Implemented, except for joining text, instances and `itself`
 - **Conformance:** `arithmetic`, `arithmetic-errors`
 
 ### G-VAL-8
@@ -790,14 +791,15 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Meaning:** Turns a number into text. The name is `String`, or a context or record whose primary value is a `String`, which gives a new instance of it.
 - **Semantics:** [S-TO-1](Semantics.md#s-to-1)
 - **Constraints:**
-  - The value must be a `Num`, or a context or record whose primary value is one. No other conversion exists yet (new code).
-  - If nothing needs converting, it is an error (new code) whose message suggests `as`.
+  - The value must be a `Num`, or a context or record whose primary value is one. No other conversion exists yet (**RL2020**).
+  - If nothing needs converting, it is an error (**RL2021**) whose message suggests `as`.
+  - The name must be `String` or a declared context or record (**RL2008**, **RL2009**). If declared, it must have a primary value (**RL2010**).
 - **Valid examples:** `7 to String`, `score to Console Message`
 - **Invalid examples:**
-  - `7 to Score`: use `as`.
-  - `"7" to Score`: text might not be a number.
-- **Produces:** assigned when implemented
+  - `7 to Score`: use `as` (RL2021).
+  - `"7" to Score`: text might not be a number (RL2020).
+- **Produces:** `IrConvert` (the number), inside an `IrAs` if the name is a context or record
 - **Feature:** [L018](../Features/FeatureMap.html#L018)
 - **Since:** 0.2
-- **Status:** Specified
-- **Conformance:** none yet
+- **Status:** Implemented
+- **Conformance:** `converting`, `converting-errors`

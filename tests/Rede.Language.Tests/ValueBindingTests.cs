@@ -113,6 +113,10 @@ public class ValueBindingTests
     [InlineData("evaluate score + massage")]
     [InlineData("evaluate -score")]
     [InlineData("evaluate (score)")]
+    [InlineData("evaluate score to Text")]
+    [InlineData("evaluate 7 to Text")]
+    [InlineData("evaluate \"7\" to Score")]
+    [InlineData("evaluate visitor(visits) to Text")]
     public void A_0_1_program_is_told_which_version_a_value_needs(string logic) =>
         Assert.Equal(["RL9002"], Analyze(logic, "0.1").Diagnostics.Select(d => d.Code));
 
@@ -200,6 +204,39 @@ public class ValueBindingTests
         var json = JsonSerializer.Serialize(ContractMapper.ToDto(Analyze("evaluate -score / 2").Program), RedeJson.Compact.IrProgramDto);
 
         Assert.Contains("\"kind\":\"operator\",\"operator\":\"divide\",\"left\":{\"kind\":\"negative\",\"value\":{\"kind\":\"input\"", json);
+    }
+
+    // ---- L018: converting ----
+
+    [Theory]
+    [InlineData("7 to Text", "as Text (convert : String (literal Num 7))")]
+    [InlineData("7 to String as Text", "as Text (convert : String (literal Num 7))")]
+    [InlineData("score to Text", "as Text (convert : String (read itself : Num (input score : Score)))")]
+    [InlineData("(score + 1) to Text", "as Text (convert : String (read itself : Num (operator add : Score (input score : Score, literal Num 1))))")]
+    [InlineData("score + 1 as Bonus", "operator add : Score (input score : Score, read itself : Num (as Bonus (literal Num 1)))")]
+    public void Converts(string value, string expected) => AssertBinds("evaluate " + value, $"evaluate ({expected})");
+
+    [Theory]
+    [InlineData("7 to Score", "RL2021", "A Num doesn't need converting to 'Score'; use 'as Score'.")]
+    [InlineData("bonus to Score", "RL2021", "The context 'Bonus' doesn't need converting to 'Score'; use 'as Score'.")]
+    [InlineData("score to Num as Score", "RL2021", "The context 'Score' doesn't need converting to 'Num'; leave out 'to Num'.")]
+    [InlineData("\"7\" to Score", "RL2020", "A String can't be converted to 'Score'; only a number can be converted, and only to text.")]
+    [InlineData("segment to Text", "RL2020", "The context 'Segment' can't be converted to 'Text'; only a number can be converted, and only to text.")]
+    [InlineData("score to Segment", "RL2010", "'Segment' has no primary value, so nothing can be converted to it.")]
+    [InlineData("score to text", "RL2008", "No context or record named 'text' is declared.")]
+    [InlineData("score to Try", "RL2009", "'Try' is an operation, but a context or record is required here.")]
+    [InlineData("7 as Text", "RL2011", "A Num can't be used as 'Text', whose primary value is a String; use 'to Text' to convert it.")]
+    [InlineData("score as Text", "RL2011", "The context 'Score' can't be used as 'Text', whose primary value is a String; use 'to Text' to convert it.")]
+    [InlineData("7 to String", "RL2012", "Only contexts can be evaluated, but this is a String; use 'as' to treat a value as a context.")]
+    [InlineData("7 to", "RL1010", "Expected a name but found '.'.")]
+    public void Explains_mistakes_in_converting(string value, string code, string message) => AssertMessage("evaluate " + value, code, message);
+
+    [Fact]
+    public void Serializes_conversions()
+    {
+        var json = JsonSerializer.Serialize(ContractMapper.ToDto(Analyze("evaluate 7 to Text").Program), RedeJson.Compact.IrProgramDto);
+
+        Assert.Contains("\"kind\":\"as\",\"value\":{\"kind\":\"convert\",\"value\":{\"kind\":\"literal\"", json);
     }
 
     [Fact]

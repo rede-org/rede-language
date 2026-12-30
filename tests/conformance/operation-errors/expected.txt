@@ -36,6 +36,7 @@ program (language 0.1, partial)
       evaluate
         error
   operation $app:Record Target
+    depends on $app:Point
     when initialized
     body
       evaluate

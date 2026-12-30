@@ -153,6 +153,10 @@ public static class IrPrinter
                 builder.Append("negative : ").AppendLine(negative.Type.ToString());
                 PrintExpression(builder, negative.Value, depth + 1);
                 break;
+            case IrConvert convert:
+                builder.Append("convert : ").AppendLine(convert.Type.ToString());
+                PrintExpression(builder, convert.Value, depth + 1);
+                break;
             case IrAs asExpression:
                 builder.Append("as ").AppendLine(asExpression.Context.ToString());
                 PrintExpression(builder, asExpression.Value, depth + 1);

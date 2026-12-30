@@ -475,6 +475,9 @@ internal sealed class ProgramBinder(
             case AsExpressionSyntax asExpression:
                 return BindAs(asExpression, scope);
 
+            case ToExpressionSyntax to:
+                return BindTo(to, location, scope);
+
             default:
                 return new IrErrorExpression(location);
         }
@@ -544,12 +547,12 @@ internal sealed class ProgramBinder(
             return false;
         }
 
-        var primary = PrimaryOf(value.Type);
-        if (value.Type == RedeType.Num || primary?.Type == RedeType.Num)
+        if (HoldsNumber(value.Type))
         {
             return true;
         }
 
+        var primary = PrimaryOf(value.Type);
         var location = new SourceLocation(scope.Source, syntax.Span);
         if (primary?.Type.IsError == true)
         {
@@ -577,6 +580,12 @@ internal sealed class ProgramBinder(
         if (scope.Parameters.FirstOrDefault(p => p.Name == input.Name.Text) is { } parameter)
         {
             return new IrInput(parameter.Name, parameter.Type, location);
+        }
+
+        // Before 0.2, 'score to Text' is one name.
+        if (input.Name.Words.Skip(1).Any(w => w.Text == "to") && !RequireFeature(LanguageFeature.Converting, scope.LanguageVersion, location))
+        {
+            return new IrErrorExpression(location);
         }
 
         diagnostics.Report(DiagnosticDescriptors.UnknownInput, location, input.Name.Text, scope.Operation);
@@ -632,6 +641,92 @@ internal sealed class ProgramBinder(
             ? new IrRead(value, primary.Name, primary.Type, value.Location)
             : value;
 
+    /// <summary>The context or record that a value becomes, which the operation then depends on. Null if there is none, which is reported.</summary>
+    private DataTypeSymbol? BindTargetType(NameSyntax name, LogicScope scope)
+    {
+        var location = new SourceLocation(scope.Source, name.Span);
+        if (!_byName.TryGetValue(name.Text, out var symbol))
+        {
+            diagnostics.Report(DiagnosticDescriptors.UnknownName, location, name.Text);
+            return null;
+        }
+
+        if (symbol is not DataTypeSymbol target)
+        {
+            diagnostics.Report(DiagnosticDescriptors.ContextRequired, location, name.Text, "an operation", "a context or record");
+            return null;
+        }
+
+        if (!scope.DependsOn.Contains(target.Id))
+        {
+            scope.DependsOn.Add(target.Id);
+        }
+
+        return target;
+    }
+
+    /// <summary>
+    /// G-VAL-8: <c>value to Type</c> turns a number into text, which is then the primary value of a new <c>Type</c> unless
+    /// that is <c>String</c> itself.
+    /// </summary>
+    private IrExpression BindTo(ToExpressionSyntax expression, SourceLocation location, LogicScope scope)
+    {
+        if (!RequireFeature(LanguageFeature.Converting, scope.LanguageVersion, location))
+        {
+            return new IrErrorExpression(location);
+        }
+
+        var value = BindExpression(expression.Value, scope);
+        if (expression.Target.IsMissing)
+        {
+            return new IrErrorExpression(location);
+        }
+
+        var targetName = expression.Target.Text;
+        DataTypeSymbol? target = null;
+        if (!RedeType.TryGetBuiltIn(targetName, out var needed))
+        {
+            target = BindTargetType(expression.Target, scope);
+            if (target is null || value.Type.IsError)
+            {
+                return new IrErrorExpression(location);
+            }
+
+            if (PrimaryOf(target.Type) is not { } primary)
+            {
+                diagnostics.Report(
+                    DiagnosticDescriptors.NoPrimaryValue, new SourceLocation(scope.Source, expression.Target.Span), targetName, "nothing can be converted to it");
+                return new IrErrorExpression(location);
+            }
+
+            needed = primary.Type;
+        }
+
+        if (value.Type.IsError || needed.IsError)
+        {
+            return new IrErrorExpression(location);
+        }
+
+        if (RedeType.IsAssignable(ReadPrimary(value, needed).Type, needed))
+        {
+            diagnostics.Report(DiagnosticDescriptors.NothingToConvert, location, Capitalize(Describe(value.Type)), targetName,
+                target is null ? $"leave out 'to {targetName}'" : $"use 'as {targetName}'");
+            return new IrErrorExpression(location);
+        }
+
+        var number = ReadPrimary(value, RedeType.Num);
+        if (number.Type != RedeType.Num || needed != RedeType.String)
+        {
+            diagnostics.Report(DiagnosticDescriptors.NoConversion, location, Capitalize(Describe(value.Type)), targetName);
+            return new IrErrorExpression(location);
+        }
+
+        var text = new IrConvert(number, needed, location);
+        return target is null ? text : new IrAs(text, target.Id, location);
+    }
+
+    private bool HoldsNumber(RedeType type) => type == RedeType.Num || PrimaryOf(type)?.Type == RedeType.Num;
+
     /// <summary>
     /// G-VAL-2: <c>value as Type</c> needs a declared context or record with a primary value that the value suits.
     /// </summary>
@@ -644,28 +739,16 @@ internal sealed class ProgramBinder(
             return new IrErrorExpression(location);
         }
 
-        var targetName = expression.Target.Text;
+        if (BindTargetType(expression.Target, scope) is not { } target)
+        {
+            return new IrErrorExpression(location);
+        }
+
+        var targetName = target.Name;
         var targetLocation = new SourceLocation(scope.Source, expression.Target.Span);
-        if (!_byName.TryGetValue(targetName, out var symbol))
-        {
-            diagnostics.Report(DiagnosticDescriptors.UnknownName, targetLocation, targetName);
-            return new IrErrorExpression(location);
-        }
-
-        if (symbol is not DataTypeSymbol target)
-        {
-            diagnostics.Report(DiagnosticDescriptors.ContextRequired, targetLocation, targetName, "an operation", "a context or record");
-            return new IrErrorExpression(location);
-        }
-
         if (target.IsRecord && !RequireFeature(LanguageFeature.AsRecord, scope.LanguageVersion, targetLocation))
         {
             return new IrErrorExpression(location);
-        }
-
-        if (!scope.DependsOn.Contains(target.Id))
-        {
-            scope.DependsOn.Add(target.Id);
         }
 
         if (!value.Type.IsError)
@@ -681,7 +764,9 @@ internal sealed class ProgramBinder(
             }
             else if (!RedeType.IsAssignable(value.Type, primary.Type))
             {
-                diagnostics.Report(DiagnosticDescriptors.PrimaryValueMismatch, location, Capitalize(Describe(value.Type)), targetName, Describe(primary.Type));
+                diagnostics.Report(DiagnosticDescriptors.PrimaryValueMismatch, location, Capitalize(Describe(value.Type)), targetName, Describe(primary.Type),
+                    primary.Type == RedeType.String && HoldsNumber(value.Type)
+                        && LanguageFeatures.IsAvailable(LanguageFeature.Converting, scope.LanguageVersion) ? $"; use 'to {targetName}' to convert it" : "");
             }
         }
 

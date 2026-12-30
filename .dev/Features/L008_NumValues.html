@@ -37,7 +37,7 @@ Start :: operation when initialized?
   <div class="scroll"><table>
     <tr><th>Written</th><th>Why it is an error</th></tr>
     <tr><td><code>evaluate 7</code></td><td>A number isn't a context (<code>RL2012</code>). The message suggests <code>as</code>.</td></tr>
-    <tr><td><code>7 as Console Message</code></td><td><code>Console Message</code> holds text (<code>RL2011</code>). </td></tr>
+    <tr><td><code>7 as Console Message</code></td><td><code>Console Message</code> holds text (<code>RL2011</code>). The message suggests <code>to</code> (<a href="FeatureMap.html#L018">L018</a>).</td></tr>
     <tr><td><code>Count :: an Int : context.</code></td><td><code>Int</code> isn't a type yet (<code>RL2016</code>). The message suggests <code>Num</code>.</td></tr>
     <tr><td><code>Long :: a String : context.</code></td><td><code>Byte</code>, <code>Short</code>, <code>Int</code>, <code>Long</code> and <code>Float</code> are kept for later types, so none of them can be declared (<code>RL2015</code>). Longer names, such as <code>Long Message</code>, are fine.</td></tr>
     <tr><td>Any of this in a 0.1 program</td><td>The message names the version it needs (<code>RL9002</code>).</td></tr>

@@ -81,6 +81,7 @@ public class LosslessSyntaxTests
     [InlineData("A :: operation when x? evaluate as. B :: operation <> when initialized.")]
     [InlineData("A :: a B : operation <b>? evaluate b ( first  name ) (x)`c`(itself) as C, evaluate b(, evaluate b(1).")]
     [InlineData("A :: a B : operation <b>? evaluate - b * ( 2 `c` + b )(x) % 3 as C, evaluate (b + , evaluate ((b) - .")]
+    [InlineData("A :: a B : operation <b>? evaluate 1 to String to C as D, evaluate \"a\" to, evaluate b to B.")]
     [InlineData("A :: operation when initialized? evaluate \"unterminated\n B :: context.")]
     public void Reproduces_the_source_exactly(string text) => AssertLossless(text);
 
