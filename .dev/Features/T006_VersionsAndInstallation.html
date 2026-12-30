@@ -31,7 +31,7 @@
     <tr><td>Project file</td><td><code>1</code></td><td>Its format breaks</td></tr>
     <tr><td>Capability file</td><td><code>1</code></td><td>Its format breaks</td></tr>
   </table></div>
-  <p>The tool and the language have three parts: major, minor and patch. A language version without a patch, such as <code>0.2</code>, is still read as <code>0.2.0</code>, but the tool always writes three parts. The versions of the formats are single numbers, since only a change that breaks readers raises them.</p>
+  <p>The tool and the language have three parts: major, minor and patch. A language version is always written in full, so <code>0.2</code> is refused (<code>RL9001</code>, or <code>RL3004</code> in a capability). The versions of the formats are single numbers, since only a change that breaks readers raises them.</p>
   <h3>A release</h3>
   <p>Pushing a tag such as <code>v0.2.0</code> runs the tests, builds one self-contained program for each platform, and creates a GitHub release. Platforms are Windows x64, Linux x64 and macOS on Apple silicon. A tag with a <code>-</code> makes a prerelease. No release has been made yet.</p>
   <p>With it goes <code>release-index.json</code>, which lists every release with its versions, downloads and SHA-256 hashes.</p>

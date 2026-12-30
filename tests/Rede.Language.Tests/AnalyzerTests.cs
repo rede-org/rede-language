@@ -138,22 +138,9 @@ public class AnalyzerTests
     }
 
     [Theory]
-    [InlineData("0.1", "0.1.0")]
-    [InlineData("0.2", "0.2.0")]
-    [InlineData("0.2.0", "0.2.0")]
-    public void A_version_without_a_patch_is_the_same_as_patch_0(string written, string version)
-    {
-        Assert.True(LanguageVersion.TryParse(written, out var parsed));
-        Assert.True(parsed.IsSupported);
-
-        var result = AnalyzeWithCapability(written, written);
-        Assert.DoesNotContain(result.Diagnostics, d => d.Code is "RL3004" or "RL9001");
-        Assert.Equal(version, ContractMapper.ToDto(result.Program).LanguageVersion);
-    }
-
-    [Theory]
-    [InlineData("9.9")]
+    [InlineData("9.9.9")]
     [InlineData("0.2.1")]
+    [InlineData("0.2")]
     [InlineData("0")]
     [InlineData("0.2.")]
     [InlineData("0.2.0.0")]
@@ -196,7 +183,8 @@ public class AnalyzerTests
     }
 
     [Theory]
-    [InlineData("9.9")]
+    [InlineData("9.9.9")]
+    [InlineData("0.1")]
     [InlineData("soon")]
     public void A_capability_that_needs_a_version_the_tool_lacks_is_named(string version)
     {

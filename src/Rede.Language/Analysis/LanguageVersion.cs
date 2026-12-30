@@ -20,7 +20,7 @@ public readonly record struct LanguageVersion(int Major, int Minor, int Patch) :
 
     public bool IsSupported => Supported.Contains(this);
 
-    /// <summary>Parses <c>major.minor.patch</c>, or <c>latest</c>. Without a patch, it is 0: <c>0.2</c> is <c>0.2.0</c>.</summary>
+    /// <summary>Parses <c>major.minor.patch</c>, or <c>latest</c>.</summary>
     public static bool TryParse(string? text, out LanguageVersion version)
     {
         version = default;
@@ -37,11 +37,10 @@ public readonly record struct LanguageVersion(int Major, int Minor, int Patch) :
         }
 
         var parts = text.Split('.');
-        var patch = 0;
-        if (parts.Length is 2 or 3
+        if (parts.Length == 3
             && int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var major)
             && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var minor)
-            && (parts.Length == 2 || int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out patch)))
+            && int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out var patch))
         {
             version = new LanguageVersion(major, minor, patch);
             return true;
