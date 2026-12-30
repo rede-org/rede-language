@@ -1,4 +1,4 @@
 {
   "status": "active",
-  "description": "A 0.2 program uses a capability written for 0.1. 'to' is a keyword in the program, and still a word of a name in the capability."
+  "description": "A 0.2.0 program uses a capability written for 0.1.0. 'to' is a keyword in the program, and still a word of a name in the capability."
 }

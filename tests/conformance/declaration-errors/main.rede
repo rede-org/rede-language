@@ -17,7 +17,7 @@ Same :: Num and Num : context x, x.
 `RL2006: a stand-in must suit its type.`
 Ratio :: Num : context value["1.5"].
 
-`RL9002: a decimal point needs language 0.2.`
+`RL9002: a decimal point needs language 0.2.0.`
 Half :: Num : context value[0.5].
 
 `RL2007: records can't contain themselves.`

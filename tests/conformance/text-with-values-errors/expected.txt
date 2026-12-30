@@ -4,7 +4,7 @@ main.rede(14,24): error RL1009: Expected a value (such as a string, a number or 
 main.rede(15,29): error RL1001: Expected ')' but found '"'.
 main.rede(19,14): error RL0002: Unterminated string: a string must close with '"' on the same line.
 main.rede(22,37): error RL1013: A stand-in can't have values in it, since it is the same for every new instance.
-program (language 0.2, partial)
+program (language 0.2.0, partial)
   capability rede.console@0.1.0
   document ../_capabilities/console/console.rede (rede.console)
   document main.rede ($app)

@@ -5,9 +5,9 @@ main.rede(11,19): error RL2003: 'Some Num' is a context, and contexts can't be p
 main.rede(14,40): error RL2004: 'itself' can name only one data value.
 main.rede(15,34): error RL2005: 'x' is named more than once in 'Same'.
 main.rede(18,29): error RL2006: '"1.5"' can't stand in for 'value', which is a Num.
-main.rede(21,28): error RL9002: A number with a decimal point requires language version 0.2 or later.
+main.rede(21,28): error RL9002: A number with a decimal point requires language version 0.2.0 or later.
 main.rede(24,1): error RL2007: Record 'Node' contains itself (Node → Node).
-program (language 0.1, partial)
+program (language 0.1.0, partial)
   document main.rede ($app)
   context $app:Some Num "Num"
     field itself : Num (primary), default 0

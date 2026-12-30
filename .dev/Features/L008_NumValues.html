@@ -10,7 +10,7 @@
 <main>
 <header>
   <h1>L008 · <code>Num</code> values in statements</h1>
-  <p>Stage: <b>implemented</b>, since language 0.2 and IR version 1.</p>
+  <p>Stage: <b>implemented</b>, since language 0.2.0 and IR version 1.</p>
   <p class="small">Builds on <a href="FeatureMap.html#L001">L001</a> and <a href="FeatureMap.html#L003">L003</a>. Used by <a href="FeatureMap.html#L013">L013</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
@@ -40,7 +40,7 @@ Start :: operation when initialized?
     <tr><td><code>7 as Console Message</code></td><td><code>Console Message</code> holds text (<code>RL2011</code>). The message suggests <code>to</code> (<a href="FeatureMap.html#L018">L018</a>).</td></tr>
     <tr><td><code>Count :: an Int : context.</code></td><td><code>Int</code> isn't a type yet (<code>RL2016</code>). The message suggests <code>Num</code>.</td></tr>
     <tr><td><code>Long :: a String : context.</code></td><td><code>Byte</code>, <code>Short</code>, <code>Int</code>, <code>Long</code> and <code>Float</code> are kept for later types, so none of them can be declared (<code>RL2015</code>). Longer names, such as <code>Long Message</code>, are fine.</td></tr>
-    <tr><td>Any of this in a 0.1 program</td><td>The message names the version it needs (<code>RL9002</code>).</td></tr>
+    <tr><td>Any of this in a 0.1.0 program</td><td>The message names the version it needs (<code>RL9002</code>).</td></tr>
   </table></div>
 </section>
 
@@ -62,7 +62,7 @@ Start :: operation when initialized?
     <li><b>The checker keeps a number as text,</b> in its shortest form. It never calculates, so it needs no number type, and a number can have any size.</li>
     <li><b>In the IR, a number is a <code>literal</code></b> of type <code>Num</code>, with that text as its value. <code>-1</code> is one literal, not a negative and a number.</li>
     <li><b>A runtime needs an exact type.</b> A whole number and the position of the decimal point is enough. .NET's <code>decimal</code> isn't, since it stops at 28 digits.</li>
-    <li><b>The reserved names</b> are looked for in descriptions with the real types. A capability written for 0.1 can still declare one of them, and then its own type is found.</li>
+    <li><b>The reserved names</b> are looked for in descriptions with the real types. A capability written for 0.1.0 can still declare one of them, and then its own type is found.</li>
   </ul>
 </section>
 

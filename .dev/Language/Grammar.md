@@ -77,7 +77,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `// Not a comment`: `/` is not a Rede symbol (RL0001).
 - **Produces:** nothing in the IR; `SyntaxTriviaKind.Comment` trivia in the syntax tree
 - **Feature:** [L006](../Features/FeatureMap.html#L006)
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Conformance:** `comments`, `unterminated-comment`
 
@@ -91,14 +91,14 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   word-start   = ? a letter ? | "_" ;
   word-part    = ? a letter or digit ? | "_" ;
   ```
-- **Meaning:** Words are the building blocks of names and data names. A word that spells a [keyword](Glossary.md#keywords) is that keyword instead. Keywords are lowercase and case-sensitive, so `Context` is an ordinary word. `is`, `to` and `not` are keywords since 0.2. A program or capability written for 0.1 can still use them in names.
+- **Meaning:** Words are the building blocks of names and data names. A word that spells a [keyword](Glossary.md#keywords) is that keyword instead. Keywords are lowercase and case-sensitive, so `Context` is an ordinary word. `is`, `to` and `not` are keywords since 0.2.0. A program or capability written for 0.1.0 can still use them in names.
 - **Semantics:** none
 - **Constraints:** none beyond the syntax. A declared name that contains a keyword is an error at that keyword (**RL1001**). Any other character outside a description or comment is an error (**RL0001**).
 - **Valid examples:** `Position`, `x`, `_count2`, `Größe`
 - **Invalid examples:** `#tag` (`#` is not a Rede character: RL0001)
 - **Produces:** `TokenKind.Word`, or a keyword token
 - **Feature:** [L006](../Features/FeatureMap.html#L006)
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Conformance:** `context-declarations`, `capability-language-version`
 
@@ -113,12 +113,12 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   ```
 - **Meaning:** A number written directly in source. A period is part of a number only when it stands directly between two digits; every other period is the declaration terminator (outside descriptions, where periods are prose). The minus sign is not part of a number (see [G-DATA-4](#g-data-4)).
 - **Semantics:** [S-NUM-1](Semantics.md#s-num-1)
-- **Constraints:** none beyond the syntax. A number can have any number of digits. In language 0.1, one with a decimal point is an error (**RL9002**).
+- **Constraints:** none beyond the syntax. A number can have any number of digits. In language 0.1.0, one with a decimal point is an error (**RL9002**).
 - **Valid examples:** `1`, `42`, `2.5`. In `x[1].` the period after `]` ends the declaration.
 - **Invalid examples:** none at the lexical level; `1.` is the number `1` followed by a period.
 - **Produces:** `TokenKind.Number`
 - **Feature:** [L006](../Features/FeatureMap.html#L006)
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Conformance:** `context-declarations`, `declaration-errors`, `num-values`
 
@@ -141,7 +141,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Invalid examples:** `"Hello` (unclosed: RL0002), `"\q"` (RL0003)
 - **Produces:** `TokenKind.String`, whose value is the decoded text
 - **Feature:** [L003](../Features/FeatureMap.html#L003)
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Conformance:** `hello-world`, `operation-syntax-errors`
 
@@ -161,7 +161,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - A value is required (**RL1009**), and its `)` must be there (**RL1001**).
   - The whole string still ends on the line it began on (**RL0002**).
   - A stand-in in a declaration can't contain values (**RL1013**).
-  - It needs language 0.2 (**RL9002**).
+  - It needs language 0.2.0 (**RL9002**).
 - **Valid examples:** `"Total: \(price * count)"`, `"Hello \(visitor (first name))!"`
 - **Invalid examples:**
   - `"\()"` (RL1009)
@@ -169,7 +169,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `"\(segment)"`, where `Segment` has no primary value (RL2010)
 - **Produces:** `TokenKind.StringStart`, `StringMiddle` and `StringEnd`, and the `IrText` they become (its parts, each a `String`)
 - **Feature:** [L017](../Features/FeatureMap.html#L017)
-- **Since:** 0.2
+- **Since:** 0.2.0
 - **Status:** Implemented
 - **Conformance:** `text-with-values`, `text-with-values-errors`
 
@@ -199,7 +199,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Invalid examples:** `. Point :: Num : record.` (the leading `.` doesn't start a declaration: RL1002)
 - **Produces:** the program's declarations
 - **Feature:** [L006](../Features/FeatureMap.html#L006)
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented (behaviors, compositions and others will be added)
 - **Conformance:** `context-declarations`, `declaration-syntax-errors`
 
@@ -230,7 +230,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   The second declaration reuses the name (RL2001).
 - **Produces:** the declaration's symbol id, `<origin>:<name>` (e.g. `$app:Some Num`, where `$app` is the application)
 - **Feature:** [L006](../Features/FeatureMap.html#L006)
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Conformance:** `context-declarations`, `declaration-errors`
 
@@ -253,7 +253,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `Count :: an Int : context.`
 - **Produces:** nothing in the IR
 - **Feature:** [L008](../Features/FeatureMap.html#L008)
-- **Since:** 0.2
+- **Since:** 0.2.0
 - **Status:** Implemented
 - **Conformance:** `num-value-errors`
 
@@ -292,7 +292,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `Position :: Num, Num : context x, y` followed by another declaration: missing `.` (RL1001).
 - **Produces:** `IrDataType` in the IR's `contexts` or `records`
 - **Feature:** [L001](../Features/FeatureMap.html#L001)
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Conformance:** `context-declarations`, `declaration-errors`, `declaration-syntax-errors`
 
@@ -326,7 +326,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `Node :: a Node : record next.` (RL2007).
 - **Produces:** the types of the `IrDataType`'s fields; each field's `typeLocation`; the normalized `description` text
 - **Feature:** [L001](../Features/FeatureMap.html#L001)
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Conformance:** `context-declarations`, `declaration-errors`, `declaration-syntax-errors`
 
@@ -360,7 +360,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `Same :: Num and Num : context x, x.` (RL2005).
 - **Produces:** `IrField`s: name, type, whether it is the primary value, and location
 - **Feature:** [L001](../Features/FeatureMap.html#L001)
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Conformance:** `context-declarations`, `declaration-errors`
 
@@ -380,11 +380,11 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Valid examples:** `context itself[-1].`, `context x[-1], y[-1].`, `record count[3].`, `context text["Hello"].`, `context price[2.50].`
 - **Invalid examples:**
   - `Ratio :: Num : context value["1.5"].`: text isn't a `Num` (RL2006).
-  - `Half :: Num : context value[0.5].` in language 0.1: decimals came in 0.2 (RL9002), so `1.0` is refused there too.
+  - `Half :: Num : context value[0.5].` in language 0.1.0: decimals came in 0.2.0 (RL9002), so `1.0` is refused there too.
   - `context x[y].`: a stand-in needs a number (RL1005).
 - **Produces:** each `IrField`'s `default` and `isDefaultExplicit`
 - **Feature:** [L001](../Features/FeatureMap.html#L001)
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Conformance:** `context-declarations`, `declaration-errors`, `declaration-syntax-errors`, `num-values`
 
@@ -424,7 +424,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `Hello :: operation when initialized? "Hello" as Console Message.`: the logic needs a statement such as `evaluate` (RL1008).
 - **Produces:** `IrOperation`: description, parameters, qualifications, body (statements), whether it is external, and what it depends on
 - **Feature:** [L002](../Features/FeatureMap.html#L002)
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Conformance:** `hello-world`, `operation-errors`, `operation-syntax-errors`
 
@@ -453,7 +453,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `Place :: places a Point : operation <point>.` where `Point` is a record (RL2009).
 - **Produces:** the `IrOperation`'s `parameters` (name, type, locations)
 - **Feature:** [L002](../Features/FeatureMap.html#L002)
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Conformance:** `hello-world`, `operation-errors`
 
@@ -470,13 +470,13 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Semantics:** [S-INIT-1](Semantics.md#s-init-1), [S-INIT-2](Semantics.md#s-init-2)
 - **Constraints:**
   - `when` must be followed by `initialized` or a condition (**RL1007**).
-  - An operation with parameters can be qualified `when initialized` since 0.2 (**RL9002**). No two of the parameters can then have the same type (**RL2013**), because an application is started with at most one context of each type.
+  - An operation with parameters can be qualified `when initialized` since 0.2.0 (**RL9002**). No two of the parameters can then have the same type (**RL2013**), because an application is started with at most one context of each type.
   - Anything other than a qualification, `?` or `.` after the parameters is an error (**RL1006**).
 - **Valid examples:** `operation when initialized?`, `operation <settings> when initialized?`. A qualification may be repeated, and qualifications may be on separate lines.
 - **Invalid examples:** `operation <count> when?` (RL1007)
 - **Produces:** the `IrOperation`'s `qualifications` (`whenInitialized` or `condition`)
 - **Feature:** [L002](../Features/FeatureMap.html#L002), [L009](../Features/FeatureMap.html#L009)
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Conformance:** `hello-world`, `operation-errors`, `operation-syntax-errors`, `conditions`, `starting-with-contexts`, `starting-with-contexts-errors`
 
@@ -497,7 +497,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - Numbers can be compared in every way, and text only with `=`. Both sides must be the same kind (**RL2022**). A context or record stands for its primary value (**RL2010** if it has none).
   - A comparison is required (**RL1014**), and compares two values only (**RL1015**).
   - An operation needs parameters or `when initialized` as well (**RL1011**), or nothing would cause it.
-  - It needs language 0.2 (**RL9002**).
+  - It needs language 0.2.0 (**RL9002**).
 - **Valid examples:** `operation <count> when count > 0?`, `operation <number> when number % 3 = 0, when not number % 5 = 0?`
 - **Invalid examples:**
   - `when count`: a number isn't a condition (RL1014).
@@ -505,7 +505,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `when 0 < count < 5`: write two conditions (RL1015).
 - **Produces:** `IrCondition` (whether it is negated, the comparison, and both sides), one of the `IrOperation`'s `qualifications`
 - **Feature:** [L010](../Features/FeatureMap.html#L010)
-- **Since:** 0.2
+- **Since:** 0.2.0
 - **Status:** Implemented
 - **Conformance:** `conditions`, `conditions-errors`
 
@@ -521,7 +521,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   ```ebnf
   evaluate-statement = "evaluate" , ( value | contexts-together | naming-statement ) ;
   ```
-- **Meaning:** Tells the runtime to perform the operations qualified by the context that `value` produces, or by several contexts together ([G-VAL-3](#g-val-3)), and waits for them to finish before the current operation continues. It is the only way procedural code causes operations to occur. Since 0.2, `evaluate name is value` names a context and evaluates it ([G-IS-2](#g-is-2)).
+- **Meaning:** Tells the runtime to perform the operations qualified by the context that `value` produces, or by several contexts together ([G-VAL-3](#g-val-3)), and waits for them to finish before the current operation continues. It is the only way procedural code causes operations to occur. Since 0.2.0, `evaluate name is value` names a context and evaluates it ([G-IS-2](#g-is-2)).
 - **Semantics:** [S-EVAL-1](Semantics.md#s-eval-1), [S-EVAL-2](Semantics.md#s-eval-2), [S-ORD-1](Semantics.md#s-ord-1), [S-CONC-1](Semantics.md#s-conc-1), [S-TERM-1](Semantics.md#s-term-1)
 - **Constraints:**
   - Only contexts can be evaluated (**RL2012**); use `as` ([G-VAL-2](#g-val-2)) to treat a value as a context.
@@ -537,7 +537,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `evaluate "Hello".`: a `String` is not a context (RL2012).
 - **Produces:** `IrEvaluate`
 - **Feature:** [L003](../Features/FeatureMap.html#L003)
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented (the book's `\evaluate`, which doesn't wait, comes later)
 - **Conformance:** `hello-world`, `operation-errors`
 
@@ -559,7 +559,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - There must be as many values as names, and `{ }` only with several names (**RL2023**). A name appears once (**RL2005**).
   - Only a name or its details can be changed (**RL1016**).
   - `itself` can't be used when several data are changed at once, or outside of a change (**RL2024**).
-  - It needs language 0.2 (**RL9002**).
+  - It needs language 0.2.0 (**RL9002**).
 - **Valid examples:** `order(total) is order(quantity) * order(price)`, `score is score + 1`, `order(total) is itself + 1`, `position(x, y) is {1, 2}`
 - **Invalid examples:**
   - `order(total) is "ten"` (RL2011)
@@ -567,7 +567,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `score + 1 is 5` (RL1016)
 - **Produces:** `IrChange` (each target as the `IrRead` of its place, or the `IrNamed` itself, and its value)
 - **Feature:** [L015](../Features/FeatureMap.html#L015)
-- **Since:** 0.2
+- **Since:** 0.2.0
 - **Status:** Implemented
 - **Conformance:** `changing-data`, `changing-data-errors`
 
@@ -585,14 +585,14 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - The name can't be that of a declaration or a built-in type (**RL2025**), and in `evaluate` it must be new (**RL2029**).
   - The name can be used only after its statement (**RL2014**).
   - A name that is never used is a warning (**RL2028**), since it is probably a misspelling. Changing a named number, text or record doesn't use it. A name in an `evaluate` counts as used.
-  - It needs language 0.2 (**RL9002**).
+  - It needs language 0.2.0 (**RL9002**).
 - **Valid examples:** `total is price * count`, `greeting is "Hello"`, `evaluate order is Order [price[5]]`
 - **Invalid examples:**
   - `Score is 5`, where `Score` is declared (RL2025).
   - `total is 5` and then `total is "five"` (RL2011)
 - **Produces:** `IrNaming`; each use of the name is an `IrNamed`
 - **Feature:** [L016](../Features/FeatureMap.html#L016)
-- **Since:** 0.2
+- **Since:** 0.2.0
 - **Status:** Implemented
 - **Conformance:** `named-values`, `named-values-errors`
 
@@ -608,16 +608,16 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   ```ebnf
   literal = STRING | [ "-" ] , NUMBER ;
   ```
-- **Meaning:** A value written directly in source. It is a string ([G-LEX-4](#g-lex-4)), of the built-in type `String`, or since 0.2 a number ([G-LEX-3](#g-lex-3)), of the built-in type `Num`. `-` makes the number negative. The other form of value, `input`, is [G-VAL-4](#g-val-4).
+- **Meaning:** A value written directly in source. It is a string ([G-LEX-4](#g-lex-4)), of the built-in type `String`, or since 0.2.0 a number ([G-LEX-3](#g-lex-3)), of the built-in type `Num`. `-` makes the number negative. The other form of value, `input`, is [G-VAL-4](#g-val-4).
 - **Semantics:** [S-NUM-1](Semantics.md#s-num-1)
 - **Constraints:**
   - A value is required where one is expected (**RL1009**).
-  - A number needs language 0.2 (**RL9002**).
+  - A number needs language 0.2.0 (**RL9002**).
 - **Valid examples:** `"Hello World!"`, `7`, `-2.5`
 - **Invalid examples:** `evaluate as Console Message.` (no value: RL1009)
 - **Produces:** `IrLiteral` of type `String` or `Num`
 - **Feature:** [L003](../Features/FeatureMap.html#L003)
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Conformance:** `hello-world`, `operation-syntax-errors`, `num-values`
 
@@ -626,11 +626,11 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 **Treating a value as a context or record (`as`)**
 
 - **Syntax:** `value as name` (see [G-VAL-7](#g-val-7) for what comes first)
-- **Meaning:** Treats the value as an instance of the named **context**, or since 0.2 a **record**: the instance's primary value (`itself`) is the value, and its other data take their defaults. This happens before the instance is used, e.g. by `evaluate`.
+- **Meaning:** Treats the value as an instance of the named **context**, or since 0.2.0 a **record**: the instance's primary value (`itself`) is the value, and its other data take their defaults. This happens before the instance is used, e.g. by `evaluate`.
 - **Semantics:** [S-AS-1](Semantics.md#s-as-1)
 - **Constraints:**
-  - The name must match a declared context or record exactly (**RL2008**), and can't be that of an operation (**RL2009**). A record needs language 0.2 (**RL9002**), and still can't be evaluated (**RL2012**).
-  - The type must have a primary value (**RL2010**) whose type the value suits (**RL2011**): `"…" as Console Message` requires `Console Message` to adapt `String`, e.g. `Console Message :: a String … : context.` Since 0.2, a context or record suits it if its own primary value does ([S-DATA-1](Semantics.md#s-data-1)).
+  - The name must match a declared context or record exactly (**RL2008**), and can't be that of an operation (**RL2009**). A record needs language 0.2.0 (**RL9002**), and still can't be evaluated (**RL2012**).
+  - The type must have a primary value (**RL2010**) whose type the value suits (**RL2011**): `"…" as Console Message` requires `Console Message` to adapt `String`, e.g. `Console Message :: a String … : context.` Since 0.2.0, a context or record suits it if its own primary value does ([S-DATA-1](Semantics.md#s-data-1)).
   - A name is required after `as` (**RL1010**).
 - **Valid examples:** `"Hello World!" as Console Message`, given a context `Console Message :: a String of text to show in the console : context.`, `7 as Points`, given `Points :: Num : record.`, and `score as Points`, given `Score :: Num : context.`
 - **Invalid examples:**
@@ -640,7 +640,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `started as Count`, where `started` is an input context without data (RL2011).
 - **Produces:** `IrAs` (the value, and the type's symbol id)
 - **Feature:** [L003](../Features/FeatureMap.html#L003)
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Conformance:** `hello-world`, `operation-errors`, `num-values`, `num-value-errors`
 
@@ -669,7 +669,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `evaluate <>` (RL1009)
 - **Produces:** `IrOperable`, or just the context when there is only one
 - **Feature:** [L007](../Features/FeatureMap.html#L007)
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Conformance:** `several-contexts`, `operation-errors`, `operation-syntax-errors`
 
@@ -681,9 +681,9 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   ```ebnf
   input = name ;
   ```
-- **Meaning:** In an operation's logic, the name of one of its parameters ([G-OP-2](#g-op-2)) is the context that the operation was given for it. Its type is the parameter's type. Since 0.2, the name may also be a value that the operation has named ([G-IS-2](#g-is-2)) or a type ([G-VAL-5](#g-val-5)). An operation's own names are looked for first.
+- **Meaning:** In an operation's logic, the name of one of its parameters ([G-OP-2](#g-op-2)) is the context that the operation was given for it. Its type is the parameter's type. Since 0.2.0, the name may also be a value that the operation has named ([G-IS-2](#g-is-2)) or a type ([G-VAL-5](#g-val-5)). An operation's own names are looked for first.
 - **Semantics:** [S-INPUT-1](Semantics.md#s-input-1)
-- **Constraints:** The name must match one of the operation's own names or a type exactly (**RL2014**). The name of an operation, or of another operation's parameter, isn't a value. In 0.1, neither is a type (**RL9002**).
+- **Constraints:** The name must match one of the operation's own names or a type exactly (**RL2014**). The name of an operation, or of another operation's parameter, isn't a value. In 0.1.0, neither is a type (**RL9002**).
 - **Valid examples:**
   ```rede
   Say Together :: Console Message with Console Message : operation <a, b>?
@@ -695,7 +695,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `evaluate Write Console Message.`: an operation can't be evaluated (RL2014).
 - **Produces:** `IrInput` (the parameter's name and type), or `IrNamed` for a named value
 - **Feature:** [L003](../Features/FeatureMap.html#L003)
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Conformance:** `input-contexts`, `operation-errors`
 
@@ -715,7 +715,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - Each name in the brackets must be data of the type (**RL2017**), and be given once (**RL2026**).
   - The primary value comes first and is given at most once (**RL2027**). The type must have one (**RL2010**).
   - Each value must suit its data (**RL2011**).
-  - It needs language 0.2 (**RL9002**).
+  - It needs language 0.2.0 (**RL9002**).
   - If `name[ ]` could be both data of the type and an instance, it is the data.
 - **Valid examples:** `Order`, `Order [quantity[3], price[5]]`, `Log Message ["Ready", level[2]]`, `Point [x[1]]`, `Num`
 - **Invalid examples:**
@@ -723,7 +723,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `Order [5]`, where `Order` has no primary value (RL2010)
 - **Produces:** `IrInstance` (its type, and the data given); `IrLiteral` for a built-in type
 - **Feature:** [L016](../Features/FeatureMap.html#L016)
-- **Since:** 0.2
+- **Since:** 0.2.0
 - **Status:** Implemented
 - **Conformance:** `named-values`, `named-values-errors`
 
@@ -748,7 +748,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `segment()`: a name is needed (RL1010).
 - **Produces:** `IrRead` (the value, and the data's name). A primary value that is read is one too, with the name `itself`.
 - **Feature:** [L014](../Features/FeatureMap.html#L014)
-- **Since:** 0.2
+- **Since:** 0.2.0
 - **Status:** Implemented
 - **Conformance:** `reading-data`, `reading-data-errors`
 
@@ -778,7 +778,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `count / 0` (RL2019)
 - **Produces:** `IrOperator` and `IrNegative`, with the type of the left side. Parentheses only decide the structure. `-` directly before a number is part of its `IrLiteral`.
 - **Feature:** [L013](../Features/FeatureMap.html#L013)
-- **Since:** 0.2
+- **Since:** 0.2.0
 - **Status:** Implemented
 - **Conformance:** `arithmetic`, `arithmetic-errors`, `text-with-values`
 
@@ -802,6 +802,6 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `"7" to Score`: text might not be a number (RL2020).
 - **Produces:** `IrConvert` (the number), inside an `IrAs` if the name is a context or record
 - **Feature:** [L018](../Features/FeatureMap.html#L018)
-- **Since:** 0.2
+- **Since:** 0.2.0
 - **Status:** Implemented
 - **Conformance:** `converting`, `converting-errors`

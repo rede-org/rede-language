@@ -16,7 +16,7 @@ public sealed record ProjectManifestDto
 
     public int SchemaVersion { get; set; } = ContractVersions.ProjectManifest;
 
-    /// <summary>Language version to analyze against, e.g. <c>0.1</c>, or <c>latest</c>. Defaults to latest.</summary>
+    /// <summary>Language version to analyze against, e.g. <c>0.1.0</c>, or <c>latest</c>. Defaults to latest.</summary>
     public string? LanguageVersion { get; init; }
 
     /// <summary>

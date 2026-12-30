@@ -1,4 +1,4 @@
-program (language 0.1, complete)
+program (language 0.1.0, complete)
   capability rede.console@0.1.0
   document ../_capabilities/console/console.rede (rede.console)
   document main.rede ($app)

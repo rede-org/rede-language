@@ -123,7 +123,7 @@ public sealed record CapabilityPackageDto
     public required string Version { get; init; }
 
     /// <summary>
-    /// The Rede language version the declarations are written in, e.g. <c>0.1</c>, whatever version the program uses.
+    /// The Rede language version the declarations are written in, e.g. <c>0.1.0</c>, whatever version the program uses.
     /// Null means the program's.
     /// </summary>
     public string? LanguageVersion { get; init; }

@@ -54,7 +54,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Why:** If contexts could nest, the language would have to say whether an outer context reacts when an inner one changes, and whether evaluating one evaluates the other. Records give structure without those questions.
 - **Analyzer:** Rejects a context used as data (`RL2003`), a record as a parameter (`RL2009`), and evaluating anything but a context (`RL2012`).
 - **Not decided:** How long a context lives, and what reacts to a change.
-- **Feature:** [L001](../Features/FeatureMap.html#L001) · **Grammar:** [G-DATA-1](Grammar.md#g-data-1), [G-DATA-2](Grammar.md#g-data-2) · **Since:** 0.1
+- **Feature:** [L001](../Features/FeatureMap.html#L001) · **Grammar:** [G-DATA-1](Grammar.md#g-data-1), [G-DATA-2](Grammar.md#g-data-2) · **Since:** 0.1.0
 
 ### S-STATE-1
 
@@ -62,10 +62,10 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 - **Rule:** A new instance starts with every data value at its default: the stand-in if one is written, and otherwise the default of its type. `Num` ([S-NUM-1](#s-num-1)) defaults to `0` and `String` to `""`. A record defaults to an instance with all of its own values at their defaults. There is no null.
 - **Example:** With `Position :: Num, Num : context x[-1], y.`, a new `Position` has `x` at `-1` and `y` at `0`.
-- **Details:** Records can't contain themselves, so working out a default always ends. Since 0.2, an instance can be made with other values than its defaults ([S-NEW-1](#s-new-1)).
+- **Details:** Records can't contain themselves, so working out a default always ends. Since 0.2.0, an instance can be made with other values than its defaults ([S-NEW-1](#s-new-1)).
 - **Analyzer:** Records each field's default in the IR. A field without one there takes its record type's default. Rejects a stand-in that doesn't suit the type (`RL2006`).
 - **Not decided:** Whether a type for "possibly no value" will exist.
-- **Feature:** [L001](../Features/FeatureMap.html#L001) · **Grammar:** [G-DATA-3](Grammar.md#g-data-3), [G-DATA-4](Grammar.md#g-data-4) · **Since:** 0.1
+- **Feature:** [L001](../Features/FeatureMap.html#L001) · **Grammar:** [G-DATA-3](Grammar.md#g-data-3), [G-DATA-4](Grammar.md#g-data-4) · **Since:** 0.1.0
 
 ### S-NUM-1
 
@@ -76,7 +76,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Details:** A runtime may store numbers however it likes, as long as a program can't tell. Running out of memory is a failure of the runtime, not a result.
 - **Why:** An approximate number would make exact results inexact without saying so. A type for those can be added separately.
 - **Analyzer:** Records each number in the shortest form that keeps its value: `2.50` becomes `2.5`, and `1.0` becomes `1`.
-- **Feature:** [L008](../Features/FeatureMap.html#L008) · **Grammar:** [G-LEX-3](Grammar.md#g-lex-3), [G-VAL-1](Grammar.md#g-val-1) · **Since:** 0.2
+- **Feature:** [L008](../Features/FeatureMap.html#L008) · **Grammar:** [G-LEX-3](Grammar.md#g-lex-3), [G-VAL-1](Grammar.md#g-val-1) · **Since:** 0.2.0
 
 ### S-DATA-1
 
@@ -86,7 +86,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Example:** In `order(total) is 5, evaluate order(total) to Console Message`, the message is `5`.
 - **Details:** Reading never changes anything and never makes an operation occur. A record that is read is a copy ([S-DATA-3](#s-data-3)).
 - **Analyzer:** Finds the data by name, and records every read of a primary value as a read.
-- **Feature:** [L014](../Features/FeatureMap.html#L014) · **Grammar:** [G-VAL-6](Grammar.md#g-val-6) · **Since:** 0.2
+- **Feature:** [L014](../Features/FeatureMap.html#L014) · **Grammar:** [G-VAL-6](Grammar.md#g-val-6) · **Since:** 0.2.0
 
 ### S-DATA-2
 
@@ -97,7 +97,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Details:** With several targets, every value is worked out first, and then they are set from left to right. `itself` is the target's value before the change. A change doesn't make any operation occur. A name never moves to another context.
 - **Analyzer:** Rejects a value that doesn't suit the target (`RL2011`), and a context without a primary value changed by its name alone (`RL2010`).
 - **Not decided:** Whether something can react to a change. The book's behaviors do.
-- **Feature:** [L015](../Features/FeatureMap.html#L015) · **Grammar:** [G-IS-1](Grammar.md#g-is-1) · **Since:** 0.2
+- **Feature:** [L015](../Features/FeatureMap.html#L015) · **Grammar:** [G-IS-1](Grammar.md#g-is-1) · **Since:** 0.2.0
 
 ### S-DATA-3
 
@@ -107,7 +107,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Example:** After `segment(start) is other(start)`, `segment(start)(x) is 5` leaves `other` as it was.
 - **Details:** Records inside a record are copied with it. A runtime may avoid the actual copying, as long as a program can't tell.
 - **Analyzer:** Nothing. The type says which applies.
-- **Feature:** [L015](../Features/FeatureMap.html#L015) · **Grammar:** [G-IS-1](Grammar.md#g-is-1), [G-IS-2](Grammar.md#g-is-2) · **Since:** 0.2
+- **Feature:** [L015](../Features/FeatureMap.html#L015) · **Grammar:** [G-IS-1](Grammar.md#g-is-1), [G-IS-2](Grammar.md#g-is-2) · **Since:** 0.2.0
 
 ### S-NEW-1
 
@@ -118,7 +118,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Details:** The given values are worked out in the order written, before the instance is created. Each time an operation occurs it has names of its own, even when it causes itself. In `evaluate name is value`, the name is given before the evaluation begins.
 - **Analyzer:** Rejects a use before the name exists (`RL2014`), and a later value of another type (`RL2011`).
 - **Not decided:** How long a context lives once nothing can reach it. A program can't tell.
-- **Feature:** [L016](../Features/FeatureMap.html#L016) · **Grammar:** [G-VAL-5](Grammar.md#g-val-5), [G-IS-2](Grammar.md#g-is-2) · **Since:** 0.2
+- **Feature:** [L016](../Features/FeatureMap.html#L016) · **Grammar:** [G-VAL-5](Grammar.md#g-val-5), [G-IS-2](Grammar.md#g-is-2) · **Since:** 0.2.0
 
 ---
 
@@ -133,7 +133,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Details:** The left side is worked out before the right. `(a - a % b) / b` is the whole-number quotient, rounded down. The runtime chooses how it reports a division by zero, but must name the operation and, when known, the place in the source. In a condition, see [S-WHEN-1](#s-when-1).
 - **Analyzer:** Rejects dividing by a written `0` (`RL2019`).
 - **Not decided:** A way for a program to respond to a division by zero.
-- **Feature:** [L013](../Features/FeatureMap.html#L013) · **Grammar:** [G-VAL-7](Grammar.md#g-val-7) · **Since:** 0.2
+- **Feature:** [L013](../Features/FeatureMap.html#L013) · **Grammar:** [G-VAL-7](Grammar.md#g-val-7) · **Since:** 0.2.0
 
 ### S-NUM-3
 
@@ -143,7 +143,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Example:** If `score` is a `Score`, `evaluate score + 1` evaluates a new `Score`, and `score` is as it was.
 - **Details:** In `1 + score`, the left side is a `Num`, so the result is too. In `score + 1 + 2`, each step gives a new instance, and only the last can be noticed.
 - **Analyzer:** Records the type of every result, so a runtime never has to work it out.
-- **Feature:** [L013](../Features/FeatureMap.html#L013) · **Grammar:** [G-VAL-7](Grammar.md#g-val-7) · **Since:** 0.2
+- **Feature:** [L013](../Features/FeatureMap.html#L013) · **Grammar:** [G-VAL-7](Grammar.md#g-val-7) · **Since:** 0.2.0
 
 ### S-TEXT-1
 
@@ -154,7 +154,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Details:** A later change to a value doesn't change text already made. The language or region of the computer makes no difference.
 - **Analyzer:** Records the parts of the text in order, with each conversion from a number.
 - **Not decided:** Formats, such as a fixed number of digits.
-- **Feature:** [L017](../Features/FeatureMap.html#L017) · **Grammar:** [G-LEX-5](Grammar.md#g-lex-5), [G-VAL-7](Grammar.md#g-val-7) · **Since:** 0.2
+- **Feature:** [L017](../Features/FeatureMap.html#L017) · **Grammar:** [G-LEX-5](Grammar.md#g-lex-5), [G-VAL-7](Grammar.md#g-val-7) · **Since:** 0.2.0
 
 ### S-TO-1
 
@@ -164,7 +164,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Example:** `7 to Console Message` is a `Console Message` whose text is `7`.
 - **Details:** A context or record that is converted gives its primary value. It isn't changed.
 - **Analyzer:** Rejects any other conversion (`RL2020`), and one that isn't needed (`RL2021`).
-- **Feature:** [L018](../Features/FeatureMap.html#L018) · **Grammar:** [G-VAL-8](Grammar.md#g-val-8) · **Since:** 0.2
+- **Feature:** [L018](../Features/FeatureMap.html#L018) · **Grammar:** [G-VAL-8](Grammar.md#g-val-8) · **Since:** 0.2.0
 
 ---
 
@@ -178,7 +178,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Example:** `Output Hello World :: operation when initialized? evaluate "Hello World!" as Console Message.` occurs once, at startup.
 - **Details:** Several operations can be qualified this way, and their order follows [S-ORD-1](#s-ord-1). Repeating `when initialized` on one operation doesn't make it occur twice. A program without any does nothing.
 - **Analyzer:** Records the qualification.
-- **Feature:** [L002](../Features/FeatureMap.html#L002) · **Grammar:** [G-OP-3](Grammar.md#g-op-3) · **Since:** 0.1
+- **Feature:** [L002](../Features/FeatureMap.html#L002) · **Grammar:** [G-OP-3](Grammar.md#g-op-3) · **Since:** 0.1.0
 
 ### S-INIT-2
 
@@ -190,7 +190,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Why:** Several operations can then respond to different parts of what an application was started with. Conditions can keep them apart where they shouldn't overlap.
 - **Analyzer:** Records what each operation requires. Rejects an operation that is `when initialized` and requires two contexts of one type (`RL2013`).
 - **Not decided:** How the contexts are passed. That belongs to each runtime.
-- **Feature:** [L009](../Features/FeatureMap.html#L009) · **Grammar:** [G-OP-3](Grammar.md#g-op-3) · **Since:** 0.2
+- **Feature:** [L009](../Features/FeatureMap.html#L009) · **Grammar:** [G-OP-3](Grammar.md#g-op-3) · **Since:** 0.2.0
 
 ### S-EVAL-1
 
@@ -202,7 +202,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Why:** An operation says what it applies to and when. Adding one never means changing the code that causes it to occur.
 - **Analyzer:** Records what each operation requires and what each `evaluate` evaluates.
 - **Not decided:** An `evaluate` that doesn't wait (the book's `\evaluate`), and one that depends on whether another performed anything (`or`, `and`).
-- **Feature:** [L003](../Features/FeatureMap.html#L003) · **Grammar:** [G-EVAL-1](Grammar.md#g-eval-1), [G-OP-2](Grammar.md#g-op-2) · **Since:** 0.1
+- **Feature:** [L003](../Features/FeatureMap.html#L003) · **Grammar:** [G-EVAL-1](Grammar.md#g-eval-1), [G-OP-2](Grammar.md#g-op-2) · **Since:** 0.1.0
 
 ### S-EVAL-2
 
@@ -212,7 +212,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Example:** `evaluate <"Welcome!" as Console Message, "Ada" as Visitor>` performs `Greet Visitor :: greets a Visitor with a Console Message : operation <visitor, greeting>`.
 - **Details:** An operation that requires only some of the contexts doesn't occur, and neither does one that requires more. All of the contexts are created, in the order written, before any operation occurs. `evaluate <a>` means the same as `evaluate a`.
 - **Analyzer:** Records the contexts in the order written (IR kind `operable`). Rejects a value that isn't a context (`RL2012`).
-- **Feature:** [L007](../Features/FeatureMap.html#L007) · **Grammar:** [G-VAL-3](Grammar.md#g-val-3), [G-OP-2](Grammar.md#g-op-2) · **Since:** 0.1
+- **Feature:** [L007](../Features/FeatureMap.html#L007) · **Grammar:** [G-VAL-3](Grammar.md#g-val-3), [G-OP-2](Grammar.md#g-op-2) · **Since:** 0.1.0
 
 ### S-WHEN-1
 
@@ -223,18 +223,18 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Details:** This is meant: a change to a context affects the operations still waiting for their turn. An operation that must not be affected can be given a new context instead. Which operation goes first follows [S-ORD-1](#s-ord-1). Checking a condition never changes anything.
 - **Why:** The book's operations wait for others to fill in a context before they check it.
 - **Analyzer:** Rejects comparing values of different kinds (`RL2022`).
-- **Feature:** [L010](../Features/FeatureMap.html#L010) · **Grammar:** [G-OP-4](Grammar.md#g-op-4) · **Since:** 0.2
+- **Feature:** [L010](../Features/FeatureMap.html#L010) · **Grammar:** [G-OP-4](Grammar.md#g-op-4) · **Since:** 0.2.0
 
 ### S-AS-1
 
 **`as`: a value as a context or record**
 
-- **Rule:** `value as Context` creates a new instance of the context. Since 0.2 it can be a record as well. Its primary value is the value, and its other data are at their defaults ([S-STATE-1](#s-state-1)). The instance exists before the statement that uses it acts on it.
+- **Rule:** `value as Context` creates a new instance of the context. Since 0.2.0 it can be a record as well. Its primary value is the value, and its other data are at their defaults ([S-STATE-1](#s-state-1)). The instance exists before the statement that uses it acts on it.
 - **Example:** `"Hello World!" as Console Message` is a `Console Message` whose primary value is `Hello World!`.
 - **Details:** Each time it runs, `as` creates another instance, even for the same value.
 - **Analyzer:** Rejects an unknown name (`RL2008`), an operation (`RL2009`), a type without a primary value (`RL2010`), and a value that doesn't suit it (`RL2011`).
 - **Not decided:** How long the instance lives after the statement and everything it caused.
-- **Feature:** [L003](../Features/FeatureMap.html#L003) · **Grammar:** [G-VAL-2](Grammar.md#g-val-2) · **Since:** 0.1
+- **Feature:** [L003](../Features/FeatureMap.html#L003) · **Grammar:** [G-VAL-2](Grammar.md#g-val-2) · **Since:** 0.1.0
 
 ### S-INPUT-1
 
@@ -245,7 +245,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Details:** An input can be used any number of times, or not at all. Evaluating it follows the same rules as evaluating any context, so an operation that requires only a `Console Message` and evaluates it causes itself, without end ([S-TERM-1](#s-term-1)). In `evaluate <a, a>`, the one instance counts as two contexts, and both parameters are given it.
 - **Why:** Other operations have to see the context that was evaluated, and not one that only looks like it. The difference shows as soon as one is changed.
 - **Analyzer:** Records each use with the parameter's name and type (IR kind `input`). Rejects a name that is neither the operation's own nor a type (`RL2014`).
-- **Feature:** [L003](../Features/FeatureMap.html#L003) · **Grammar:** [G-VAL-4](Grammar.md#g-val-4), [G-OP-2](Grammar.md#g-op-2) · **Since:** 0.1
+- **Feature:** [L003](../Features/FeatureMap.html#L003) · **Grammar:** [G-VAL-4](Grammar.md#g-val-4), [G-OP-2](Grammar.md#g-op-2) · **Since:** 0.1.0
 
 ---
 
@@ -261,7 +261,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Why:** The declaration says in Rede *when* the operation occurs and *what it receives*. Only *what it does* depends on the target.
 - **Analyzer:** Marks external operations (IR: `isExternal`).
 - **Not decided:** How a binding affects a program's state, until console input is designed. The direction is that a binding creates a context, or changes one it was given, and the runtime resolves that with a new evaluation. Until then, a binding can't affect state.
-- **Feature:** [L004](../Features/FeatureMap.html#L004) · **Grammar:** [G-OP-1](Grammar.md#g-op-1) · **Since:** 0.1
+- **Feature:** [L004](../Features/FeatureMap.html#L004) · **Grammar:** [G-OP-1](Grammar.md#g-op-1) · **Since:** 0.1.0
 
 ---
 
@@ -273,11 +273,11 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 - **Rule:** When several operations occur for the same reason (at startup, or for one `evaluate`), their order is unspecified. It must be the same every time the same compiled program runs.
 - **Example:** If two operations both require a `Console Message`, evaluating one performs both. Which is first isn't defined, but it doesn't change from one run to the next.
-- **Details:** Since 0.2, operations can change contexts that others were given ([S-DATA-2](#s-data-2)), so the order can change a result. Programs must not rely on the order they observe. Another version of a tool, or a change elsewhere in the program, may change it. Every operation finishes before the next begins ([S-CONC-1](#s-conc-1)).
+- **Details:** Since 0.2.0, operations can change contexts that others were given ([S-DATA-2](#s-data-2)), so the order can change a result. Programs must not rely on the order they observe. Another version of a tool, or a change elsewhere in the program, may change it. Every operation finishes before the next begins ([S-CONC-1](#s-conc-1)).
 - **Why:** A program that doesn't state an order says that the order doesn't matter to it.
 - **Analyzer:** Nothing yet, since source can't state an order.
 - **Not decided:** Stating an order with `before` and `after`, planned as [L005](../Features/FeatureMap.html#L005).
-- **Feature:** [L005](../Features/FeatureMap.html#L005) · **Grammar:** none yet · **Since:** 0.1
+- **Feature:** [L005](../Features/FeatureMap.html#L005) · **Grammar:** none yet · **Since:** 0.1.0
 
 ### S-CONC-1
 
@@ -285,7 +285,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 - **Rule:** Operations never run at the same time. When an operation evaluates something, it pauses until everything it caused has finished, and then continues.
 - **Details:** A binding may work asynchronously inside. The program still waits for it.
-- **Feature:** [L003](../Features/FeatureMap.html#L003) · **Grammar:** [G-EVAL-1](Grammar.md#g-eval-1) · **Since:** 0.1
+- **Feature:** [L003](../Features/FeatureMap.html#L003) · **Grammar:** [G-EVAL-1](Grammar.md#g-eval-1) · **Since:** 0.1.0
 
 ### S-TERM-1
 
@@ -294,7 +294,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Rule:** Operations may cause each other without end, and such a program is valid. A runtime may limit how deep evaluations nest. When the limit is reached, the program must stop as in [S-ERR-1](#s-err-1), with an error that says the limit was reached and names the operations involved.
 - **Details:** The limit isn't part of the language, so programs must not rely on a particular one.
 - **Analyzer:** Doesn't look for cycles.
-- **Feature:** [L003](../Features/FeatureMap.html#L003) · **Grammar:** [G-EVAL-1](Grammar.md#g-eval-1) · **Since:** 0.1
+- **Feature:** [L003](../Features/FeatureMap.html#L003) · **Grammar:** [G-EVAL-1](Grammar.md#g-eval-1) · **Since:** 0.1.0
 
 ### S-ERR-1
 
@@ -303,4 +303,4 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Rule:** If an external operation occurs and has no binding, or its binding fails, the program stops. No other operation occurs, and the operations in progress don't continue. The runtime must report the failure as an error that names the operation, its capability and, when known, the place in the source that led to it.
 - **Details:** What already happened isn't undone. A missing binding is an error only if its operation occurs, although a runtime may warn about it earlier.
 - **Not decided:** A way for a program to respond to a failure itself.
-- **Feature:** [L004](../Features/FeatureMap.html#L004) · **Grammar:** [G-OP-1](Grammar.md#g-op-1) · **Since:** 0.1
+- **Feature:** [L004](../Features/FeatureMap.html#L004) · **Grammar:** [G-OP-1](Grammar.md#g-op-1) · **Since:** 0.1.0

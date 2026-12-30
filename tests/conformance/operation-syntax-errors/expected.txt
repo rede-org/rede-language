@@ -1,13 +1,13 @@
-main.rede(3,36): error RL9002: A condition other than 'when initialized' requires language version 0.2 or later.
+main.rede(3,36): error RL9002: A condition other than 'when initialized' requires language version 0.2.0 or later.
 main.rede(4,49): error RL1008: Expected a statement ('evaluate', or a name and 'is') but found '"Hello"'.
 main.rede(5,55): error RL1009: Expected a value (such as a string, a number or an input context) but found 'as'.
 main.rede(6,72): error RL1010: Expected a name but found '.'.
-main.rede(7,55): error RL9002: Putting a value in a string requires language version 0.2 or later.
+main.rede(7,55): error RL9002: Putting a value in a string requires language version 0.2.0 or later.
 main.rede(8,57): error RL0002: Unterminated string: a string must close with '"' on the same line.
 main.rede(9,26): error RL1011: Expected an evaluation condition after 'operation' (parameters such as '<message>', or 'when initialized') but found '?'.
 main.rede(10,35): error RL1011: Expected an evaluation condition after 'operation' (parameters such as '<message>', or 'when initialized') but found '.'.
 main.rede(11,59): error RL1009: Expected a value (such as a string, a number or an input context) but found '>'.
-program (language 0.1, partial)
+program (language 0.1.0, partial)
   capability rede.console@0.1.0
   document ../_capabilities/console/console.rede (rede.console)
   document main.rede ($app)

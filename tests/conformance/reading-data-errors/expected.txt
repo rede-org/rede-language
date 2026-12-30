@@ -6,7 +6,7 @@ main.rede(18,14): error RL2011: The context 'Score' can't be used as 'Console Me
 main.rede(19,14): error RL2011: The context 'Started' can't be used as 'Score', whose primary value is a Num.
 main.rede(23,22): error RL1010: Expected a name but found ')'.
 main.rede(25,30): error RL1001: Expected ')' but found 'as'.
-program (language 0.2, partial)
+program (language 0.2.0, partial)
   capability rede.console@0.1.0
   document ../_capabilities/console/console.rede (rede.console)
   document main.rede ($app)

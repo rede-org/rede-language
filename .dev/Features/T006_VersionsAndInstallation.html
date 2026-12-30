@@ -10,7 +10,7 @@
 <main>
 <header>
   <h1>T006 · Versions, packaging and installation</h1>
-  <p>Stage: <b>implemented</b>, since language 0.1 and IR version 1.</p>
+  <p>Stage: <b>implemented</b>, since language 0.1.0 and IR version 1.</p>
   <p class="small">Development environments and other installers get the tool through this. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
@@ -25,12 +25,13 @@
   <div class="scroll"><table>
     <tr><th>Version</th><th>Now</th><th>Changes when</th></tr>
     <tr><td>Tool</td><td><code>0.1.0</code></td><td>Anything is released</td></tr>
-    <tr><td>Language</td><td><code>0.2</code>, and still <code>0.1</code></td><td>The meaning of programs changes</td></tr>
+    <tr><td>Language</td><td><code>0.2.0</code>, and still <code>0.1.0</code></td><td>The meaning of programs changes</td></tr>
     <tr><td>IR</td><td><code>1</code></td><td>The IR breaks its readers</td></tr>
     <tr><td>Server protocol</td><td><code>1</code></td><td>The protocol breaks its clients</td></tr>
     <tr><td>Project file</td><td><code>1</code></td><td>Its format breaks</td></tr>
     <tr><td>Capability file</td><td><code>1</code></td><td>Its format breaks</td></tr>
   </table></div>
+  <p>The tool and the language have three parts: major, minor and patch. A language version without a patch, such as <code>0.2</code>, is still read as <code>0.2.0</code>, but the tool always writes three parts. The versions of the formats are single numbers, since only a change that breaks readers raises them.</p>
   <h3>A release</h3>
   <p>Pushing a tag such as <code>v0.2.0</code> runs the tests, builds one self-contained program for each platform, and creates a GitHub release. Platforms are Windows x64, Linux x64 and macOS on Apple silicon. A tag with a <code>-</code> makes a prerelease. No release has been made yet.</p>
   <p>With it goes <code>release-index.json</code>, which lists every release with its versions, downloads and SHA-256 hashes.</p>

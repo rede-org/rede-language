@@ -5,7 +5,7 @@ main.rede(16,5): error RL2023: Every name needs one value, and '{ }' goes around
 main.rede(20,11): error RL1016: Expected a name before 'is', with its details if needed, such as 'order(total)'; nothing else can be changed.
 main.rede(24,24): error RL2024: 'itself' as a value is what a name holds before it changes, so it can be used only where one name gets a new value, as in 'count is itself + 1'.
 main.rede(25,14): error RL2024: 'itself' as a value is what a name holds before it changes, so it can be used only where one name gets a new value, as in 'count is itself + 1'.
-program (language 0.2, partial)
+program (language 0.2.0, partial)
   document main.rede ($app)
   context $app:Order "a String and a Num"
     field name : String, default ""

@@ -4,7 +4,7 @@ main.rede(11,14): error RL2020: A String can't be converted to 'Score'; only a n
 main.rede(12,14): error RL2020: The context 'Segment' can't be converted to 'Console Message'; only a number can be converted, and only to text.
 main.rede(16,14): error RL2011: The context 'Score' can't be used as 'Console Message', whose primary value is a String; use 'to Console Message' to convert it.
 main.rede(20,23): error RL2010: 'Segment' has no primary value, so nothing can be converted to it.
-program (language 0.2, partial)
+program (language 0.2.0, partial)
   capability rede.console@0.1.0
   document ../_capabilities/console/console.rede (rede.console)
   document main.rede ($app)

@@ -7,20 +7,20 @@ namespace Rede.Language.Analysis;
 /// A version of the Rede language (syntax and semantics), independent of the tool version.
 /// One tool release supports several language versions; features are gated with <see cref="LanguageFeatures"/>.
 /// </summary>
-public readonly record struct LanguageVersion(int Major, int Minor) : IComparable<LanguageVersion>
+public readonly record struct LanguageVersion(int Major, int Minor, int Patch) : IComparable<LanguageVersion>
 {
-    public static LanguageVersion V0_1 { get; } = new(0, 1);
+    public static LanguageVersion V0_1_0 { get; } = new(0, 1, 0);
 
-    public static LanguageVersion V0_2 { get; } = new(0, 2);
+    public static LanguageVersion V0_2_0 { get; } = new(0, 2, 0);
 
     /// <summary>Every language version this build can analyze, oldest first. Add new versions here.</summary>
-    public static ImmutableArray<LanguageVersion> Supported { get; } = [V0_1, V0_2];
+    public static ImmutableArray<LanguageVersion> Supported { get; } = [V0_1_0, V0_2_0];
 
     public static LanguageVersion Latest => Supported[^1];
 
     public bool IsSupported => Supported.Contains(this);
 
-    /// <summary>Parses <c>major.minor</c>, or <c>latest</c>.</summary>
+    /// <summary>Parses <c>major.minor.patch</c>, or <c>latest</c>. Without a patch, it is 0: <c>0.2</c> is <c>0.2.0</c>.</summary>
     public static bool TryParse(string? text, out LanguageVersion version)
     {
         version = default;
@@ -37,11 +37,13 @@ public readonly record struct LanguageVersion(int Major, int Minor) : IComparabl
         }
 
         var parts = text.Split('.');
-        if (parts.Length == 2
+        var patch = 0;
+        if (parts.Length is 2 or 3
             && int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var major)
-            && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var minor))
+            && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var minor)
+            && (parts.Length == 2 || int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out patch)))
         {
-            version = new LanguageVersion(major, minor);
+            version = new LanguageVersion(major, minor, patch);
             return true;
         }
 
@@ -49,14 +51,14 @@ public readonly record struct LanguageVersion(int Major, int Minor) : IComparabl
     }
 
     public int CompareTo(LanguageVersion other) =>
-        Major != other.Major ? Major.CompareTo(other.Major) : Minor.CompareTo(other.Minor);
+        (Major, Minor, Patch).CompareTo((other.Major, other.Minor, other.Patch));
 
     public static bool operator <(LanguageVersion left, LanguageVersion right) => left.CompareTo(right) < 0;
     public static bool operator >(LanguageVersion left, LanguageVersion right) => left.CompareTo(right) > 0;
     public static bool operator <=(LanguageVersion left, LanguageVersion right) => left.CompareTo(right) <= 0;
     public static bool operator >=(LanguageVersion left, LanguageVersion right) => left.CompareTo(right) >= 0;
 
-    public override string ToString() => $"{Major}.{Minor}";
+    public override string ToString() => $"{Major}.{Minor}.{Patch}";
 }
 
 /// <summary>Language features that are gated by language version.</summary>
@@ -96,7 +98,7 @@ public enum LanguageFeature
     /// <summary>L016: a type's name as a value, with or without data.</summary>
     NewInstances,
 
-    /// <summary>L016: <c>evaluate name is value</c>. Before 0.2, any other naming is reported as <see cref="ChangingData"/>.</summary>
+    /// <summary>L016: <c>evaluate name is value</c>. Before 0.2.0, any other naming is reported as <see cref="ChangingData"/>.</summary>
     NamingValues,
 
     /// <summary>L009: <c>when initialized</c> on an operation that requires contexts.</summary>
@@ -108,7 +110,7 @@ public static class LanguageFeatures
     /// <summary>The first language version in which a feature is available. Register new features here.</summary>
     public static LanguageVersion RequiredVersion(LanguageFeature feature) => feature switch
     {
-        _ when Enum.IsDefined(feature) => LanguageVersion.V0_2,
+        _ when Enum.IsDefined(feature) => LanguageVersion.V0_2_0,
         _ => throw new ArgumentOutOfRangeException(nameof(feature), feature, null),
     };
 

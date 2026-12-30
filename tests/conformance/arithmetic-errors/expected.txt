@@ -5,7 +5,7 @@ main.rede(16,14): error RL2019: This always divides by zero.
 main.rede(17,14): error RL2019: This always divides by zero.
 main.rede(21,14): error RL2012: Only contexts can be evaluated, but this is a Num; 'as' applies first, so put what comes before it in parentheses.
 main.rede(25,21): error RL1009: Expected a value (such as a string, a number or an input context) but found '.'.
-program (language 0.2, partial)
+program (language 0.2.0, partial)
   document main.rede ($app)
   context $app:Score "a Num of points"
     field itself : Num (primary), default 0
