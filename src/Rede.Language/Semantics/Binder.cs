@@ -371,9 +371,12 @@ internal sealed class ProgramBinder(
             var location = new SourceLocation(source, qualification.Span);
             if (qualification is WhenInitializedSyntax { WhenKeyword.IsMissing: false, InitializedKeyword.IsMissing: false })
             {
-                if (syntax.Parameters is not null && !qualifications.Any(q => q is IrWhenInitialized))
+                // S-INIT-2: each type can be given once. Saying 'when initialized' again isn't another mistake.
+                if (syntax.Parameters is not null && !qualifications.Any(q => q is IrWhenInitialized)
+                    && RequireFeature(LanguageFeature.StartingWithContexts, scope.LanguageVersion, location)
+                    && parameters.Where(p => !p.Type.IsError).GroupBy(p => p.Type).FirstOrDefault(g => g.Count() > 1) is { } repeated)
                 {
-                    diagnostics.Report(DiagnosticDescriptors.InitializedWithParameters, location, symbol.Name);
+                    diagnostics.Report(DiagnosticDescriptors.RepeatedStartupType, location, symbol.Name, _typesById[repeated.Key.Name].Name);
                 }
 
                 qualifications.Add(new IrWhenInitialized(location));

@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L009: Starting with contexts (in design)</title>
+<title>L009: Starting with contexts</title>
 <link rel="stylesheet" href="features.css">
 </head>
 <body>
 <main>
 <header>
   <h1>L009 · Starting with contexts</h1>
-  <p>Stage: <b>in design</b>, for language 0.2. The design is settled, and nothing here is built yet.</p>
+  <p>Stage: <b>implemented</b>, since language 0.2 and IR version 1.</p>
   <p class="small">Builds on <a href="FeatureMap.html#L002">L002</a> and <a href="FeatureMap.html#L014">L014</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
@@ -34,7 +34,8 @@ Warn :: warns that this is Production : operation &lt;production&gt; when initia
     <tr><td>Nothing</td><td>Neither</td></tr>
     <tr><td><code>Settings</code></td><td><code>Greet</code></td></tr>
     <tr><td><code>Settings</code> and <code>Production</code></td><td>Both, in an unspecified order</td></tr>
-  </table></div>  <ul>
+  </table></div>
+  <ul>
     <li><b>An operation occurs if everything it requires was given.</b> It doesn't matter that more was given. This differs from <code>evaluate</code>, where the contexts must match exactly.</li>
     <li><b>An operation that requires nothing</b> always occurs at startup, as it does today.</li>
     <li><b>Each type can be given once.</b> An operation that requires two of the same type can't be <code>when initialized</code>.</li>
@@ -44,7 +45,7 @@ Warn :: warns that this is Production : operation &lt;production&gt; when initia
   <h3>What is reported</h3>
   <div class="scroll"><table>
     <tr><th>Written</th><th>Why it is an error</th></tr>
-    <tr><td><code>operation &lt;a, b&gt; when initialized</code>, where both are <code>Settings</code></td><td>Each type can be given only once (<code>RL2013</code>, with a new message)</td></tr>
+    <tr><td><code>operation &lt;a, b&gt; when initialized</code>, where both are <code>Settings</code></td><td>Each type can be given only once (<code>RL2013</code>)</td></tr>
   </table></div>
 </section>
 
@@ -59,11 +60,21 @@ Warn :: warns that this is Production : operation &lt;production&gt; when initia
 
 <section id="how-it-works">
   <h2>How it works</h2>
-  <p>The checker stops refusing these operations, and the IR needs nothing new: it already records what each operation requires and that it is <code>when initialized</code>. Rede.Net refuses such a program today, and needs a way to be given contexts. A host, such as a development environment, defines them for a project.</p>
+  <p>The checker accepts these operations, and the IR needs nothing new: it already records what each operation requires and that it is <code>when initialized</code>. Rede.Net refuses such a program today, and needs a way to be given contexts. A host, such as a development environment, defines them for a project.</p>
 </section>
 
 <section id="record">
   <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>What is refused</td><td><code>BindOperation</code> in <code>Semantics/Binder.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance cases:</b> <code>starting-with-contexts</code> and <code>starting-with-contexts-errors</code>.</li>
+    <li><b>Unit tests:</b> <code>AnalyzerTests</code>.</li>
+  </ul>
   <h3>Known limits</h3>
   <ul>
     <li><b>Order is unspecified.</b> Operations that change what they were given at startup can affect each other, until <a href="FeatureMap.html#L005">L005</a>.</li>

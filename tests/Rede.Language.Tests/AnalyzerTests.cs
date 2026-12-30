@@ -636,8 +636,8 @@ public class OperationBindingTests
     [InlineData("A :: a Console Message and a Console Message : operation <m>.", "RL2002")]                        // two types, one name
     [InlineData("A :: a Console Message : operation when initialized.", "RL2002")]                                 // a type, no names
     [InlineData("A :: a Console Message : operation.", "RL1011")]                                                  // no evaluation condition: said once
-    [InlineData("A :: a Console Message : operation <m> when initialized.", "RL2013")]                             // startup has no contexts to give
-    [InlineData("A :: a Console Message : operation <m> when initialized, when initialized.", "RL2013")]           // said once
+    [InlineData("A :: a Console Message with a Console Message : operation <a, b> when initialized.", "RL2013")]    // startup has one of each type
+    [InlineData("A :: a Console Message with a Console Message : operation <a, b> when initialized, when initialized.", "RL2013")] // said once
     [InlineData("A :: a Console Message and a Console Message : operation <m, m>.", "RL2005")]                     // duplicate parameter
     [InlineData("A :: a Num : operation <n>.", "RL2009")]                                                         // parameters must be contexts
     [InlineData("Output Hello World :: operation when initialized.\nOutput Hello World :: context.", "RL2001")]                    // one set of names
@@ -647,6 +647,17 @@ public class OperationBindingTests
 
         Assert.Equal([code], Codes(result));
         Assert.False(result.Program.IsComplete);
+    }
+
+    [Theory]
+    [InlineData("A :: a Note : operation <n> when initialized.")]
+    [InlineData("A :: a Note with a Console Message : operation <n, m> when initialized, when n = \"\"? evaluate m.")]
+    public void An_operation_can_require_contexts_at_startup(string operation)
+    {
+        var result = Analyze("Note :: a String : context.\n" + operation);
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Contains(Operation(result, "A").Qualifications, q => q is IrWhenInitialized);
     }
 
     [Fact]

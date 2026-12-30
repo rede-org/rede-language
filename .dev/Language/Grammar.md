@@ -468,19 +468,18 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   qualification  = "when" , ( "initialized" | condition-test ) ;
   ```
 - **Meaning:** Qualifications prescribe **when** the operation occurs. `when initialized` is a *circumstantial* qualification: it qualifies the operation when the application starts. A `condition-test` compares two values ([G-OP-4](#g-op-4)). More qualification forms (`where`, ordering with `before`/`after`, `default`, …) will be added from the book.
-- **Semantics:** [S-INIT-1](Semantics.md#s-init-1)
+- **Semantics:** [S-INIT-1](Semantics.md#s-init-1), [S-INIT-2](Semantics.md#s-init-2)
 - **Constraints:**
   - `when` must be followed by `initialized` or a condition (**RL1007**).
-  - An operation with parameters can't be qualified `when initialized` (**RL2013**), because an application can't be started with contexts yet.
+  - An operation with parameters can be qualified `when initialized` since 0.2 (**RL9002**). No two of the parameters can then have the same type (**RL2013**), because an application is started with at most one context of each type.
   - Anything other than a qualification, `?` or `.` after the parameters is an error (**RL1006**).
-- **Valid examples:** `operation when initialized?`. A qualification may be repeated, and qualifications may be on separate lines.
+- **Valid examples:** `operation when initialized?`, `operation <settings> when initialized?`. A qualification may be repeated, and qualifications may be on separate lines.
 - **Invalid examples:** `operation <count> when?` (RL1007)
 - **Produces:** the `IrOperation`'s `qualifications` (`whenInitialized` or `condition`)
-- **In 0.2:** an operation with parameters may be `when initialized` ([S-INIT-2](Semantics.md#s-init-2)), unless two of its parameters have the same type (**RL2013**, with a new message).
-- **Feature:** [L002](../Features/FeatureMap.html#L002)
+- **Feature:** [L002](../Features/FeatureMap.html#L002), [L009](../Features/FeatureMap.html#L009)
 - **Since:** 0.1
 - **Status:** Implemented
-- **Conformance:** `hello-world`, `operation-errors`, `operation-syntax-errors`, `conditions`
+- **Conformance:** `hello-world`, `operation-errors`, `operation-syntax-errors`, `conditions`, `starting-with-contexts`, `starting-with-contexts-errors`
 
 ### G-OP-4
 

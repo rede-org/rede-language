@@ -53,7 +53,7 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor NoPrimaryValue = Error("RL2010", "'{0}' has no primary value, so {1}.");                               // G-VAL-2, G-VAL-7
     public static readonly DiagnosticDescriptor PrimaryValueMismatch = Error("RL2011", "{0} can't be used as '{1}', {2}{3}.");  // G-VAL-2
     public static readonly DiagnosticDescriptor EvaluateRequiresContext = Error("RL2012", "Only contexts can be evaluated, but this is {0}{1}."); // G-EVAL-1
-    public static readonly DiagnosticDescriptor InitializedWithParameters = Error("RL2013", "'{0}' has parameters, so it can't occur 'when initialized'; an application can't be started with contexts yet."); // G-OP-3
+    public static readonly DiagnosticDescriptor RepeatedStartupType = Error("RL2013", "'{0}' requires more than one '{1}', so it can't occur 'when initialized'; an application can be started with only one context of each type."); // G-OP-3
     public static readonly DiagnosticDescriptor UnknownInput = Error("RL2014", "'{0}' isn't an input context of '{1}', a name given earlier in its logic, or a type.");  // G-VAL-4, G-VAL-5, G-IS-2
 
     public static readonly DiagnosticDescriptor ReservedTypeName = Error("RL2015", "'{0}' is kept for a later number type, so it can't be declared.");  // G-NAME-2

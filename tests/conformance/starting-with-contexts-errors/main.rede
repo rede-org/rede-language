@@ -1,0 +1,5 @@
+Settings :: a String to greet with : context greeting["Hello"].
+
+`RL2013: each type can be given only once.`
+Compare :: compares Settings with other Settings : operation <first, second> when initialized?
+    evaluate first.
