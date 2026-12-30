@@ -196,11 +196,48 @@ public class LexerTests
     [Theory]
     [InlineData("\"never closed\nnext", "RL0002")]
     [InlineData(@"""bad \q escape""", "RL0003")]
-    [InlineData(@"""Hello \(name)""", "RL0006")]
+    [InlineData(@"""Hello \(name", "RL0002")]
+    [InlineData(@"""Hello \(", "RL0002")]
+    [InlineData(@"""Hello \(name) and", "RL0002")]
+    [InlineData(@"""a \(""b \(c", "RL0002")]
+    [InlineData(@"""a \(""b \(c)"" ", "RL0002")]
+    [InlineData(@"""a \(""b\""", "RL0002")]
+    [InlineData("\"a \\(b `a comment\nof two lines` c", "RL0002")]
     public void Reports_string_errors(string source, string code)
     {
         var (_, diagnostics) = Lex(source);
         Assert.Equal(code, Assert.Single(diagnostics).Code);
+    }
+
+    // ---- G-LEX-5: strings with values ----
+
+    [Theory]
+    [InlineData(@"""a\(b)c""", "\"a\\(|b|)c\"|")]
+    [InlineData(@"""\(a)\(b)""", "\"\\(|a|)\\(|b|)\"|")]
+    [InlineData(@"""\((a)(b))""", "\"\\(|(|a|)|(|b|)|)\"|")]
+    [InlineData(@"""a \( ""b \(c) \""d"" ) e"" f", "\"a \\(|\"b \\(|c|) \\\"d\"|) e\"|f|")]
+    [InlineData(@"""\(a :: b)"" c :: d", "\"\\(|a|:|:|b|)\"|c|::|d|")]
+    [InlineData(@"""\(name"" as X", "\"\\(|name|\"|as|X|")]           // the quote has no partner, so it ends the outer string
+    [InlineData(@"""\(`a "" ) comment` b)""", "\"\\(|b|)\"|")]
+    public void Lexes_strings_with_values(string source, string tokens)
+    {
+        var (lexed, diagnostics) = Lex(source);
+
+        Assert.Empty(diagnostics);
+        Assert.Equal(tokens, string.Join("|", lexed.Select(t => t.Text)));
+    }
+
+    [Theory]
+    [InlineData("\"a \\(b\nc", 1)]
+    [InlineData("\"a \\(b \"\\(c \"\\(\nc", 3)]
+    public void Every_string_with_values_has_an_end(string source, int count)
+    {
+        var (tokens, diagnostics) = Lex(source);
+
+        Assert.Equal("RL0002", Assert.Single(diagnostics).Code);
+        Assert.Equal(count, tokens.Count(t => t.Kind == TokenKind.StringStart));
+        Assert.Equal(count, tokens.Count(t => t.Kind == TokenKind.StringEnd && TokenFacts.IsUnclosedString(t)));
+        Assert.Equal((TokenKind.Word, "c"), (tokens[^2].Kind, tokens[^2].Text));
     }
 
     // ---- G-OP-1: operation symbols, and declarations without a description ----
@@ -322,7 +359,6 @@ public class LexerTests
 
     [Theory]
     [InlineData(@"""bad \q escape""", "bad q escape")]
-    [InlineData(@"""Hello \(name)""", @"Hello \(name)")]
     public void Keeps_the_text_of_an_invalid_escape(string source, string value) =>
         Assert.Equal(value, Lex(source).Tokens[0].Value);
 

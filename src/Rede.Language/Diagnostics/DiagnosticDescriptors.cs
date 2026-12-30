@@ -15,7 +15,7 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor InvalidEscapeSequence = Error("RL0003", "Invalid escape sequence '\\{0}'.");                                    // G-LEX-4
     // RL0004 was for a number too large to hold. A Num has no limit now. Don't reuse the code.
     public static readonly DiagnosticDescriptor UnterminatedComment = Error("RL0005", "Unterminated comment: a comment that opens with ` must close with `."); // G-LEX-1
-    public static readonly DiagnosticDescriptor InterpolationNotSupported = Error("RL0006", "String interpolation ('\\(…)') is not supported yet.");              // G-LEX-4
+    // RL0006 was for a value in a string, before that was possible. Don't reuse the code.
 
     // ---- RL1xxx: syntax ----
     public static readonly DiagnosticDescriptor ExpectedToken = Error("RL1001", "Expected {0} but found {1}.");
@@ -31,6 +31,8 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor ExpectedEvaluationCondition = Error("RL1011", "Expected an evaluation condition after 'operation' (parameters such as '<message>', or 'when initialized') but found {0}."); // G-OP-1
 
     public static readonly DiagnosticDescriptor ValueTooDeep = Error("RL1012", "This value has more than {0} parts inside each other, which is too many. Work out some of them separately."); // G-VAL-6, G-VAL-7
+
+    public static readonly DiagnosticDescriptor StandInWithValues = Error("RL1013", "A stand-in can't have values in it, since it is the same for every new instance."); // G-DATA-4, G-LEX-5
 
     // ---- RL2xxx: semantics ----
     public static readonly DiagnosticDescriptor DuplicateName = Error("RL2001", "'{0}' is already declared ({1}).");                                       // G-NAME-1
@@ -53,7 +55,7 @@ public static class DiagnosticDescriptors
 
     public static readonly DiagnosticDescriptor UnknownData = Error("RL2017", "{0} has no data called '{1}'; {2}.");                                     // G-VAL-6
 
-    public static readonly DiagnosticDescriptor OperandMismatch = Error("RL2018", "'{0}' works with numbers, but {1} is {2}.");                          // G-VAL-7
+    public static readonly DiagnosticDescriptor OperandMismatch = Error("RL2018", "{0}, but {1} is {2}.");                                                // G-VAL-7, G-LEX-5
     public static readonly DiagnosticDescriptor DivisionByZero = Error("RL2019", "This always divides by zero.");                                       // G-VAL-7
 
     public static readonly DiagnosticDescriptor NoConversion = Error("RL2020", "{0} can't be converted to '{1}'; only a number can be converted, and only to text."); // G-VAL-8

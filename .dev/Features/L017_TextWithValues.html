@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L017: Text with values (in design)</title>
+<title>L017: Text with values</title>
 <link rel="stylesheet" href="features.css">
 </head>
 <body>
 <main>
 <header>
   <h1>L017 · Text with values</h1>
-  <p>Stage: <b>in design</b>, for language 0.2. The design is settled, and nothing here is built yet.</p>
+  <p>Stage: <b>implemented</b>, since language 0.2 and IR version 1.</p>
   <p class="small">Builds on <a href="FeatureMap.html#L003">L003</a> and <a href="FeatureMap.html#L014">L014</a>. Uses <a href="FeatureMap.html#L018">L018</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
@@ -36,8 +36,8 @@
     <tr><td><code>"\(segment)"</code></td><td><code>Segment</code> has no primary value (<code>RL2010</code>)</td></tr>
     <tr><td><code>"\()"</code></td><td>A value is missing (<code>RL1009</code>)</td></tr>
     <tr><td><code>"\(name"</code></td><td>The parenthesis isn't closed (<code>RL1001</code>)</td></tr>
-    <tr><td><code>"Total: " + 5</code></td><td>Text and numbers don't mix (new code). The message suggests <code>to String</code>.</td></tr>
-    <tr><td><code>context text["Hi \(name)"]</code></td><td>A default can't depend on other values (new code)</td></tr>
+    <tr><td><code>"Total: " + 5</code></td><td>Text and numbers don't mix (<code>RL2018</code>). The message suggests <code>to String</code>.</td></tr>
+    <tr><td><code>context text["Hi \(name)"]</code></td><td>A default can't depend on other values (<code>RL1013</code>)</td></tr>
   </table></div>
 </section>
 
@@ -54,11 +54,37 @@
 
 <section id="how-it-works">
   <h2>How it works</h2>
-  <p>This is the hardest part for the lexer, since a string is a single token today. It becomes several: text, a value, more text. The value can contain strings of its own, and the whole string still has to end on its line. The IR gains a kind that lists the parts in order, with every number already marked for conversion. <code>RL0006</code> is no longer reported.</p>
+  <ul>
+    <li><b>A string with values is several tokens:</b> its start, the tokens of a value, the text up to the next value, and so on to its end. The lexer counts parentheses to know which <code>)</code> belongs to the string.</li>
+    <li><b>Every start has an end,</b> even when the line stops first. The parser can then always find where a string is over, and one missing quote is one error.</li>
+    <li><b>A quote without a partner</b> on its line ends the string around it. That is how <code>"\(name"</code> is reported as a missing <code>)</code>.</li>
+    <li><b>In the IR, <code>text</code> lists the parts</b> in order. Each is a <code>String</code>, so a number is inside a <code>convert</code> (<a href="FeatureMap.html#L018">L018</a>) and a context inside a <code>read</code> (<a href="FeatureMap.html#L014">L014</a>).</li>
+    <li><b>Joining is the <code>operator</code></b> <code>join</code>, which works like the arithmetic ones (<a href="FeatureMap.html#L013">L013</a>).</li>
+  </ul>
+  <p>This is <code>"Total: \(score)"</code>, without its places in the source:</p>
+<pre><code>{ "kind": "text", "type": "String", "parts": [
+    { "kind": "literal", "value": "Total: ", "type": "String" },
+    { "kind": "convert", "type": "String",
+      "value": { "kind": "read", "name": "itself", "type": "Num",
+        "value": { "kind": "input", "name": "score", "type": "$app:Score" } } } ] }</code></pre>
 </section>
 
 <section id="record">
   <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>Text, values and the end of a string</td><td><code>LexString</code> and <code>LexInString</code> in <code>Lexing/Lexer.cs</code></td></tr>
+    <tr><td>Building them</td><td><code>ParseText</code> in <code>Syntax/Parser.cs</code></td></tr>
+    <tr><td>Turning each value into text</td><td><code>BindText</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>Joining</td><td><code>BindBinary</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>What they become</td><td><code>IrText</code> and <code>IrOperator</code> in <code>Ir/IrNodes.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance cases:</b> <code>text-with-values</code> and <code>text-with-values-errors</code>.</li>
+    <li><b>Unit tests:</b> <code>ValueBindingTests</code>, and <code>LexerTests</code> for where strings begin and end.</li>
+  </ul>
   <h3>Known limits</h3>
   <ul>
     <li><b>There are no formats,</b> such as a number of digits or a separator. A price of <code>2.50</code> is written <code>2.5</code>.</li>

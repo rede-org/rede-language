@@ -17,7 +17,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 | [S-NEW-1](#s-new-1) | A type's name makes a new instance, and a named value lasts until its operation ends. *(0.2)* |
 | [S-NUM-2](#s-num-2) | Arithmetic is exact, except that endless quotients keep 34 digits. |
 | [S-NUM-3](#s-num-3) | Arithmetic on a context gives a new one, with its other data copied. |
-| [S-TEXT-1](#s-text-1) | Text can contain values, written the same way on every target. *(0.2)* |
+| [S-TEXT-1](#s-text-1) | Text can contain values, written the same way on every target. |
 | [S-TO-1](#s-to-1) | `to` turns a number into text. |
 | [S-INIT-1](#s-init-1) | Operations qualified `when initialized` occur once, at startup. |
 | [S-INIT-2](#s-init-2) | An application can be started with contexts, which decide what occurs at startup. *(0.2)* |
@@ -142,7 +142,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 **Arithmetic on contexts and records**
 
-- **Rule:** The result has the type of the left side. If that is a context or record, the result is a new instance, whose primary value is the result and whose other data are copied from the left side. Neither side changes. With `+`, the same holds for text, though joining isn't built yet.
+- **Rule:** The result has the type of the left side. If that is a context or record, the result is a new instance, whose primary value is the result and whose other data are copied from the left side. Neither side changes. With `+`, the same holds for text.
 - **Example:** If `score` is a `Score`, `evaluate score + 1` evaluates a new `Score`, and `score` is as it was.
 - **Details:** In `1 + score`, the left side is a `Num`, so the result is too. In `score + 1 + 2`, each step gives a new instance, and only the last can be noticed.
 - **Analyzer:** Records the type of every result, so a runtime never has to work it out.
@@ -157,7 +157,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Details:** A later change to a value doesn't change text already made. The language or region of the computer makes no difference.
 - **Analyzer:** Records the parts of the text in order, with each conversion from a number.
 - **Not decided:** Formats, such as a fixed number of digits.
-- **Feature:** [L017](../Features/FeatureMap.html#L017) · **Grammar:** [G-LEX-5](Grammar.md#g-lex-5), [G-VAL-7](Grammar.md#g-val-7) · **Since:** 0.2, specified and not built yet
+- **Feature:** [L017](../Features/FeatureMap.html#L017) · **Grammar:** [G-LEX-5](Grammar.md#g-lex-5), [G-VAL-7](Grammar.md#g-val-7) · **Since:** 0.2
 
 ### S-TO-1
 

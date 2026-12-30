@@ -26,8 +26,14 @@ internal sealed class Parser
     private int _position;
     private int _lastErrorPosition = -1;
 
-    /// <summary>How many groups in parentheses are open, each of which is a level of recursion.</summary>
+    /// <summary>How many groups in parentheses and values in strings are open, each of which is a level of recursion.</summary>
     private int _openGroups;
+
+    /// <summary>
+    /// Where the last string ends that has values and isn't closed. That was already reported (RL0002), and what is wrong
+    /// before its end isn't another mistake.
+    /// </summary>
+    private int _unclosedStringEnd = -1;
     private int _noDeclarationBefore; // tokens before this index are known not to start a declaration
 
     public Parser(SourceText source, LanguageVersion languageVersion, DiagnosticBag diagnostics)
@@ -120,7 +126,7 @@ internal sealed class Parser
     /// <summary>Reports at <paramref name="span"/>, at most once per current-token position.</summary>
     private void Report(DiagnosticDescriptor descriptor, TextSpan span, params object?[] args)
     {
-        if (Current.Span.Start == _lastErrorPosition)
+        if (Current.Span.Start == _lastErrorPosition || _position <= _unclosedStringEnd)
         {
             return;
         }
@@ -342,6 +348,20 @@ internal sealed class Parser
     {
         var open = NextToken();
         var minus = Current.Kind == TokenKind.Minus ? NextToken() : null;
+        if (Current.Kind == TokenKind.StringStart)
+        {
+            var end = EndOfString(_position + 1);
+            Report(DiagnosticDescriptors.StandInWithValues, TextSpan.FromBounds(Current.Span.Start, _tokens[end].Span.End));
+            var missing = Missing(TokenKind.Number, DiagnosticDescriptors.ExpectedStandInValue);
+            SkipTokensUntil(() => _position > end || Current.Kind == TokenKind.EndOfFile);
+            if (TokenFacts.IsUnclosedString(_tokens[end]))
+            {
+                _lastErrorPosition = Current.Span.Start;
+            }
+
+            return new StandInSyntax(open, minus, missing, Match(TokenKind.CloseBracket));
+        }
+
         var value = Current.Kind == TokenKind.Number || (minus is null && Current.Kind == TokenKind.String)
             ? NextToken()
             : Missing(TokenKind.Number, DiagnosticDescriptors.ExpectedStandInValue);
@@ -554,6 +574,9 @@ internal sealed class Parser
             case TokenKind.String:
                 return new StringLiteralSyntax(NextToken());
 
+            case TokenKind.StringStart when _openGroups < MaxValueDepth:
+                return ParseText();
+
             case TokenKind.Number:
                 return new NumberLiteralSyntax(NextToken());
 
@@ -569,13 +592,80 @@ internal sealed class Parser
                 IsTooDeep(value);
                 return new ParenthesizedExpressionSyntax(open, value, Match(TokenKind.CloseParenthesis));
 
-            case TokenKind.OpenParenthesis:
+            case TokenKind.OpenParenthesis or TokenKind.StringStart:
                 ReportTooDeep();
                 return new MissingExpressionSyntax(Current.FullSpan.Start);
 
             default:
                 return MissingValue();
         }
+    }
+
+    /// <summary>G-LEX-5: a string with values in it. The lexer gives each one an end, even when the source doesn't.</summary>
+    private TextExpressionSyntax ParseText()
+    {
+        var pieces = ImmutableArray.CreateBuilder<Token>();
+        var values = ImmutableArray.CreateBuilder<ExpressionSyntax>();
+        pieces.Add(NextToken());
+        var end = EndOfString(_position);
+        if (TokenFacts.IsUnclosedString(_tokens[end]))
+        {
+            _unclosedStringEnd = Math.Max(_unclosedStringEnd, end);
+        }
+
+        do
+        {
+            _openGroups++;
+            var value = ParseExpression();
+            _openGroups--;
+            IsTooDeep(value);
+            values.Add(value);
+
+            // Anything else before the ')' is one mistake. There is no next piece if a value that is too deep was skipped.
+            var next = NextPieceOfString(_position);
+            if (_tokens[next].Kind != TokenKind.EndOfFile && (next != _position || _tokens[next].Text == "\""))
+            {
+                Missing(TokenKind.CloseParenthesis, DiagnosticDescriptors.ExpectedToken, TokenFacts.GetDisplayName(TokenKind.CloseParenthesis));
+                SkipTokensUntil(() => _position >= next || Current.Kind == TokenKind.EndOfFile);
+            }
+
+            pieces.Add(Current.Kind is TokenKind.StringMiddle or TokenKind.StringEnd
+                ? NextToken()
+                : new Token(TokenKind.StringEnd, new TextSpan(Current.FullSpan.Start, 0), string.Empty, IsMissing: true));
+        }
+        while (pieces[^1].Kind == TokenKind.StringMiddle);
+
+        return new TextExpressionSyntax(pieces.ToImmutable(), values.ToImmutable());
+    }
+
+    /// <summary>Where the string goes on whose value <paramref name="position"/> is in, past any strings in that value.</summary>
+    private int NextPieceOfString(int position)
+    {
+        var open = 0;
+        while (position < _tokens.Length - 1 && (open > 0 || _tokens[position].Kind is not TokenKind.StringMiddle and not TokenKind.StringEnd))
+        {
+            open += _tokens[position].Kind switch
+            {
+                TokenKind.StringStart => 1,
+                TokenKind.StringEnd => -1,
+                _ => 0,
+            };
+            position++;
+        }
+
+        return position;
+    }
+
+    /// <summary>Where the string ends whose value <paramref name="position"/> is in.</summary>
+    private int EndOfString(int position)
+    {
+        position = NextPieceOfString(position);
+        while (_tokens[position].Kind == TokenKind.StringMiddle)
+        {
+            position = NextPieceOfString(position + 1);
+        }
+
+        return position;
     }
 
     /// <summary>Whether <paramref name="value"/> can't become part of another one, reporting it if so.</summary>

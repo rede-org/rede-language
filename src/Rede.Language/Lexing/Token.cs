@@ -21,6 +21,21 @@ public enum TokenKind
     /// <summary>A string literal (G-LEX-4): text between double quotes. <see cref="Token.Value"/> is the decoded text.</summary>
     String,
 
+    /// <summary>
+    /// The beginning of a string with values in it (G-LEX-5), from its quote to the first <c>\(</c>. The tokens of the value
+    /// follow. For this and the next two, <see cref="Token.Value"/> is the decoded text.
+    /// </summary>
+    StringStart,
+
+    /// <summary>The text between two values in a string, from the <c>)</c> of one to the <c>\(</c> of the next.</summary>
+    StringMiddle,
+
+    /// <summary>
+    /// The end of a string with values in it, from the last value's <c>)</c> to the closing quote. Every
+    /// <see cref="StringStart"/> has one, which is empty if the line ends first.
+    /// </summary>
+    StringEnd,
+
     /// <summary><c>context</c></summary>
     ContextKeyword,
 
@@ -181,7 +196,13 @@ public static class TokenFacts
     /// <summary>Whether a string's closing quote is missing (reported by the lexer, RL0002).</summary>
     public static bool IsUnclosedString(Token token)
     {
-        if (token.Kind != TokenKind.String || token.IsMissing)
+        if (token.Kind is not TokenKind.String and not TokenKind.StringEnd || token.IsMissing)
+        {
+            return false;
+        }
+
+        // The end of a string whose last value has no ')'.
+        if (token.Kind == TokenKind.StringEnd && token.Text == "\"")
         {
             return false;
         }
@@ -234,7 +255,8 @@ public static class TokenFacts
         TokenKind.ContextKeyword => "'context'",
         TokenKind.RecordKeyword => "'record'",
         TokenKind.ItselfKeyword => "'itself'",
-        TokenKind.String => "a string",
+        TokenKind.String or TokenKind.StringStart => "a string",
+        TokenKind.StringMiddle or TokenKind.StringEnd => "the rest of a string",
         TokenKind.OperationKeyword => "'operation'",
         TokenKind.WhenKeyword => "'when'",
         TokenKind.InitializedKeyword => "'initialized'",

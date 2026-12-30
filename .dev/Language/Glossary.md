@@ -267,12 +267,23 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Status:** Implemented
 - **Notes:** The sign is a separate symbol, not part of the number, so `score -1` subtracts.
 
+### Value in text
+
+- **Kind:** symbol (paired)
+- **Spelling:** `\(` opens, `)` closes
+- **Token:** `TokenKind.StringStart`, `TokenKind.StringMiddle` and `TokenKind.StringEnd`, which are the text around the values.
+- **Meaning:** Inside a string, encloses a value that is written into it.
+- **Used in:** [G-LEX-5](Grammar.md#g-lex-5)
+- **Example:** `"Total: \(price * count)"`
+- **Since:** 0.2
+- **Status:** Implemented
+
 ### Arithmetic operators
 
 - **Kind:** symbol
 - **Spelling:** `+`, `*`, `/`, `%`, and `-` above
 - **Token:** `TokenKind.Plus`, `TokenKind.Asterisk`, `TokenKind.Slash`, `TokenKind.Percent`
-- **Meaning:** Add, multiply and divide two numbers. `%` gives what is left over after dividing a whole number of times.
+- **Meaning:** Add, multiply and divide two numbers. `%` gives what is left over after dividing a whole number of times. `+` also joins two texts.
 - **Used in:** [G-VAL-7](Grammar.md#g-val-7)
 - **Example:** `score + bonus * 2`
 - **Since:** 0.2
@@ -328,7 +339,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Example:** `"Hello World!"`
 - **Since:** 0.1
 - **Status:** Implemented
-- **Notes:** The book's string interpolation, `"Hello \(name)!"`, is reserved and reported as not supported yet. A backtick inside a string is part of the string, not a comment.
+- **Notes:** A backtick inside a string is part of the string, not a comment.
 
 ---
 
@@ -378,9 +389,7 @@ Specified, and not built yet. Each becomes an entry of its own when it is. `is`,
 |---|---|---|---|
 | `is` | keyword | Changes data, or names a value | [G-IS-1](Grammar.md#g-is-1), [G-IS-2](Grammar.md#g-is-2) |
 | `not` | keyword | Reverses a condition | [G-OP-4](Grammar.md#g-op-4) |
-| `+` | symbol | Also joins text | [G-VAL-7](Grammar.md#g-val-7) |
 | `=` `<` `>` `<=` `>=` | symbol | Compare two values | [G-OP-4](Grammar.md#g-op-4) |
 | `{ }` | symbol | Several values for several data | [G-IS-1](Grammar.md#g-is-1) |
-| `\( )` | symbol | A value inside text | [G-LEX-5](Grammar.md#g-lex-5) |
 | `itself` | keyword | Also the value being replaced | [G-IS-1](Grammar.md#g-is-1) |
 

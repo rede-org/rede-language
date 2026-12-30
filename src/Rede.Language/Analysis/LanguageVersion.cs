@@ -83,6 +83,9 @@ public enum LanguageFeature
 
     /// <summary>L018: <c>to</c>.</summary>
     Converting,
+
+    /// <summary>L017: a value inside a string.</summary>
+    TextWithValues,
 }
 
 public static class LanguageFeatures
@@ -104,6 +107,7 @@ public static class LanguageFeatures
         LanguageFeature.Arithmetic => "Arithmetic",
         LanguageFeature.Grouping => "Putting a value in parentheses",
         LanguageFeature.Converting => "Converting a value with 'to'",
+        LanguageFeature.TextWithValues => "Putting a value in a string",
         _ => feature.ToString(),
     };
 

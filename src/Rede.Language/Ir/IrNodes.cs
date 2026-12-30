@@ -185,10 +185,13 @@ public enum IrOperatorKind
     Multiply,
     Divide,
     Remainder,
+
+    /// <summary><c>+</c> with text on both sides (S-TEXT-1).</summary>
+    Join,
 }
 
 /// <summary>
-/// <c>left operator right</c> (S-NUM-2). The right side is always a <c>Num</c>. The type is the left side's (S-NUM-3): if that
+/// <c>left operator right</c> (S-NUM-2). The right side is always a <c>Num</c>, or a <c>String</c> to join. The type is the left side's (S-NUM-3): if that
 /// is a context or record, the operator works on its primary value, and the result is a new instance with the left side's
 /// other data.
 /// </summary>
@@ -203,6 +206,9 @@ public sealed record IrNegative(IrExpression Value, SourceLocation? Location) : 
 /// <see cref="IrAs"/> is around it.
 /// </summary>
 public sealed record IrConvert(IrExpression Value, RedeType Type, SourceLocation? Location) : IrExpression(Type, Location);
+
+/// <summary>A string with values in it (S-TEXT-1): its parts in order, each of type <c>String</c>.</summary>
+public sealed record IrText(ImmutableArray<IrExpression> Parts, SourceLocation? Location) : IrExpression(RedeType.String, Location);
 
 /// <summary><c>value as Type</c> (G-VAL-2): a new instance of the context or record <see cref="Context"/> whose primary value is <see cref="Value"/>.</summary>
 public sealed record IrAs(IrExpression Value, IrSymbolId Context, SourceLocation? Location)

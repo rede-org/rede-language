@@ -323,6 +323,32 @@ public sealed class StringLiteralSyntax(Token literal) : ExpressionSyntax
     public override IEnumerable<Token> DescendantTokens() => [Literal];
 }
 
+/// <summary>G-LEX-5: a string with values in it. There is one more piece of text than there are values.</summary>
+public sealed class TextExpressionSyntax(ImmutableArray<Token> pieces, ImmutableArray<ExpressionSyntax> values) : ExpressionSyntax(values.AsSpan())
+{
+    /// <summary>The text around the values: the string's start, what is between each two values, and its end.</summary>
+    public ImmutableArray<Token> Pieces { get; } = pieces;
+    public ImmutableArray<ExpressionSyntax> Values { get; } = values;
+
+    /// <summary>False when the closing quote is missing (already reported, RL0002).</summary>
+    public bool IsTerminated => !TokenFacts.IsUnclosedString(Pieces[^1]);
+
+    public override IEnumerable<Token> DescendantTokens()
+    {
+        for (var i = 0; i < Pieces.Length; i++)
+        {
+            yield return Pieces[i];
+            if (i < Values.Length)
+            {
+                foreach (var token in Values[i].DescendantTokens())
+                {
+                    yield return token;
+                }
+            }
+        }
+    }
+}
+
 /// <summary>G-VAL-1: a number, without its sign.</summary>
 public sealed class NumberLiteralSyntax(Token literal) : ExpressionSyntax
 {

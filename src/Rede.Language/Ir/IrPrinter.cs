@@ -157,6 +157,14 @@ public static class IrPrinter
                 builder.Append("convert : ").AppendLine(convert.Type.ToString());
                 PrintExpression(builder, convert.Value, depth + 1);
                 break;
+            case IrText text:
+                builder.AppendLine("text");
+                foreach (var part in text.Parts)
+                {
+                    PrintExpression(builder, part, depth + 1);
+                }
+
+                break;
             case IrAs asExpression:
                 builder.Append("as ").AppendLine(asExpression.Context.ToString());
                 PrintExpression(builder, asExpression.Value, depth + 1);
