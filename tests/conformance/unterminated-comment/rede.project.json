@@ -1,5 +1,5 @@
 {
   "schemaVersion": 1,
-  "languageVersion": "0.1",
+  "languageVersion": "0.1.0",
   "sources": ["main.rede"]
 }

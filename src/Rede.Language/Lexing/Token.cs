@@ -60,13 +60,13 @@ public enum TokenKind
     /// <summary><c>as</c></summary>
     AsKeyword,
 
-    /// <summary><c>is</c>, a keyword since 0.2.</summary>
+    /// <summary><c>is</c>, a keyword since 0.2.0.</summary>
     IsKeyword,
 
-    /// <summary><c>to</c>, a keyword since 0.2.</summary>
+    /// <summary><c>to</c>, a keyword since 0.2.0.</summary>
     ToKeyword,
 
-    /// <summary><c>not</c>, a keyword since 0.2.</summary>
+    /// <summary><c>not</c>, a keyword since 0.2.0.</summary>
     NotKeyword,
 
     /// <summary><c>?</c> ends an operation's qualifications and introduces its logic.</summary>
@@ -255,9 +255,9 @@ public static class TokenFacts
         "initialized" => TokenKind.InitializedKeyword,
         "evaluate" => TokenKind.EvaluateKeyword,
         "as" => TokenKind.AsKeyword,
-        "is" when languageVersion >= LanguageVersion.V0_2 => TokenKind.IsKeyword,
-        "to" when languageVersion >= LanguageVersion.V0_2 => TokenKind.ToKeyword,
-        "not" when languageVersion >= LanguageVersion.V0_2 => TokenKind.NotKeyword,
+        "is" when languageVersion >= LanguageVersion.V0_2_0 => TokenKind.IsKeyword,
+        "to" when languageVersion >= LanguageVersion.V0_2_0 => TokenKind.ToKeyword,
+        "not" when languageVersion >= LanguageVersion.V0_2_0 => TokenKind.NotKeyword,
         _ => null,
     };
 

@@ -9,7 +9,7 @@ using Rede.Language.Text;
 namespace Rede.Language.Tests;
 
 /// <summary>
-/// The values of language 0.2, bound in the logic of an operation that requires one of each context below. A value is
+/// The values of language 0.2.0, bound in the logic of an operation that requires one of each context below. A value is
 /// written out as in <see cref="IrPrinter"/>, on one line and with parentheses.
 /// </summary>
 public class ValueBindingTests
@@ -28,7 +28,7 @@ public class ValueBindingTests
 
         """;
 
-    private static AnalysisResult Analyze(string logic, string version = "0.2") =>
+    private static AnalysisResult Analyze(string logic, string version = "0.2.0") =>
         RedeAnalyzer.Analyze(new AnalysisInput
         {
             Documents =
@@ -42,7 +42,7 @@ public class ValueBindingTests
         });
 
     /// <summary>Analyzes an operation with these qualifications and no logic.</summary>
-    private static AnalysisResult AnalyzeCondition(string qualifications, string version = "0.2") =>
+    private static AnalysisResult AnalyzeCondition(string qualifications, string version = "0.2.0") =>
         RedeAnalyzer.Analyze(new AnalysisInput
         {
             Documents =
@@ -143,7 +143,7 @@ public class ValueBindingTests
     [InlineData("score is massage + 1")]
     [InlineData("evaluate itself")]
     public void A_0_1_program_is_told_which_version_a_value_needs(string logic) =>
-        Assert.Equal(["RL9002"], Analyze(logic, "0.1").Diagnostics.Select(d => d.Code));
+        Assert.Equal(["RL9002"], Analyze(logic, "0.1.0").Diagnostics.Select(d => d.Code));
 
     [Fact]
     public void Values_can_be_deep_inside_each_other_up_to_a_limit()
@@ -522,7 +522,7 @@ public class ValueBindingTests
     [InlineData("when the score is even")]
     [InlineData("when 0 < score < 5")]
     public void A_0_1_program_is_told_which_version_a_condition_needs(string qualifications) =>
-        Assert.Equal(["RL9002"], AnalyzeCondition(qualifications, "0.1").Diagnostics.Select(d => d.Code));
+        Assert.Equal(["RL9002"], AnalyzeCondition(qualifications, "0.1.0").Diagnostics.Select(d => d.Code));
 
     [Fact]
     public void A_condition_needs_contexts_or_a_start()

@@ -172,7 +172,7 @@ public static class CliApplication
               Print the tool version and supported language, protocol, IR and schema versions.
 
           rede-lang check   [files...] [--project <path>] [--capability <package directory>]...
-                            [--lang-version <x.y|latest>] [--format text|json]
+                            [--lang-version <x.y.z|latest>] [--format text|json]
               Analyze and report diagnostics only.
 
           rede-lang analyze [same options as check] [--emit-ir <out.json>]

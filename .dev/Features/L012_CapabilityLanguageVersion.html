@@ -10,21 +10,21 @@
 <main>
 <header>
   <h1>L012 · A capability's language version</h1>
-  <p>Stage: <b>implemented</b>, since language 0.2 and IR version 1.</p>
+  <p>Stage: <b>implemented</b>, since language 0.2.0 and IR version 1.</p>
   <p class="small">Builds on <a href="FeatureMap.html#L004">L004</a> and <a href="FeatureMap.html#T006">T006</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
 <section id="summary">
   <h2>Summary</h2>
-  <p>Each capability is checked by the version of Rede it was written for, whatever version the program uses. This comes first, because 0.2 is the first version that changes what a word means.</p>
+  <p>Each capability is checked by the version of Rede it was written for, whatever version the program uses. This comes first, because 0.2.0 is the first version that changes what a word means.</p>
 </section>
 
 <section id="behaviour">
   <h2>Behaviour</h2>
   <ul>
-    <li><b>What changes in 0.2:</b> <code>is</code>, <code>to</code> and <code>not</code> become keywords, so they can't be words of a name. In 0.1 they can.</li>
-    <li><b>A 0.1 capability keeps working</b> in a 0.2 program, even with such a name.</li>
-    <li><b>A 0.1 program keeps working too.</b> It gets an error if it uses something from 0.2, and the message names the version it needs (<code>RL9002</code>).</li>
+    <li><b>What changes in 0.2.0:</b> <code>is</code>, <code>to</code> and <code>not</code> become keywords, so they can't be words of a name. In 0.1.0 they can.</li>
+    <li><b>A 0.1.0 capability keeps working</b> in a 0.2.0 program, even with such a name.</li>
+    <li><b>A 0.1.0 program keeps working too.</b> It gets an error if it uses something from 0.2.0, and the message names the version it needs (<code>RL9002</code>).</li>
     <li><b>A capability that needs a newer version than the tool has</b> is an error that names the capability and the version (<code>RL3004</code>).</li>
     <li><b>A capability that doesn't say</b> is checked by the program's version.</li>
   </ul>
@@ -40,8 +40,8 @@
   <ul>
     <li><b>Where the version comes from.</b> The command line reads <code>languageVersion</code> from the capability's file. A client of the server sends it with the capability. Until a client does, the program's version is used.</li>
     <li><b>Each document is read as its version.</b> The lexer needs it, since that is where a word becomes a keyword. The syntax tree remembers it for the later stages.</li>
-    <li><b>Descriptions aren't affected.</b> They have no keywords in them, so a 0.2 program can still mention a name such as <code>Reply to Visitor</code> there, and require that context.</li>
-    <li><b>An error about a name with a new keyword</b> calls the word a keyword, because the program may have been valid in 0.1.</li>
+    <li><b>Descriptions aren't affected.</b> They have no keywords in them, so a 0.2.0 program can still mention a name such as <code>Reply to Visitor</code> there, and require that context.</li>
+    <li><b>An error about a name with a new keyword</b> calls the word a keyword, because the program may have been valid in 0.1.0.</li>
   </ul>
 </section>
 
@@ -62,11 +62,11 @@
   </ul>
   <h3>Known limits</h3>
   <ul>
-    <li><b>A 0.2 program can't write a name that contains a new keyword.</b> If a 0.1 capability declares <code>Reply to Visitor</code>, a 0.2 program can include the capability, but can't name that context after <code>as</code>. No capability does this today.</li>
+    <li><b>A 0.2.0 program can't write a name that contains a new keyword.</b> If a 0.1.0 capability declares <code>Reply to Visitor</code>, a 0.2.0 program can include the capability, but can't name that context after <code>as</code>. No capability does this today.</li>
   </ul>
   <h3>Decisions</h3>
   <ul>
-    <li><b>The version belongs to each capability, not to the program,</b> so that a program can move to 0.2 before its capabilities do.</li>
+    <li><b>The version belongs to each capability, not to the program,</b> so that a program can move to 0.2.0 before its capabilities do.</li>
   </ul>
 </section>
 </main>

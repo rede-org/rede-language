@@ -1,4 +1,4 @@
-program (language 0.2, complete)
+program (language 0.2.0, complete)
   document main.rede ($app)
   context $app:Score "a Num of points"
     field itself : Num (primary), default 0

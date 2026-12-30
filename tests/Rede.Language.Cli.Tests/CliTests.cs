@@ -35,7 +35,7 @@ public sealed class CliTests : IDisposable
         Write("rede.project.json", $$"""
             {
               "schemaVersion": 1,
-              "languageVersion": "0.1",
+              "languageVersion": "0.1.0",
               "toolVersion": "{{toolVersion}}",
               "sources": ["main.rede"],
               "capabilities": [{{capabilityEntry}}]
@@ -61,7 +61,8 @@ public sealed class CliTests : IDisposable
         var info = JsonSerializer.Deserialize(output, RedeJson.Indented.ToolInfoDto)!;
         Assert.Equal(ContractVersions.SupportedProtocols, info.ProtocolVersions);
         Assert.Equal(ContractVersions.CapabilityPackage, info.CapabilityPackageVersion);
-        Assert.Contains("0.1", info.LanguageVersions);
+        Assert.Equal(["0.1.0", "0.2.0"], info.LanguageVersions);
+        Assert.Equal("0.2.0", info.DefaultLanguageVersion);
         Assert.DoesNotContain('+', info.ToolVersion); // installers compare it with the folder the tool is installed in
     }
 
@@ -168,11 +169,11 @@ public sealed class CliTests : IDisposable
     [Fact]
     public async Task A_capability_is_checked_by_its_own_language_version()
     {
-        Write("desk/rede.capability.json", """{ "id": "acme.desk", "version": "1.0.0", "languageVersion": "0.1", "sources": ["desk.rede"] }""");
+        Write("desk/rede.capability.json", """{ "id": "acme.desk", "version": "1.0.0", "languageVersion": "0.1.0", "sources": ["desk.rede"] }""");
         Write("desk/desk.rede", "Reply to Visitor :: a String : context.");
         Write("main.rede", "Log Reply :: logs a Reply to Visitor : operation <reply>.");
 
-        var (exitCode, _, _) = await RunAsync("check", "main.rede", "--capability", "desk", "--lang-version", "0.2");
+        var (exitCode, _, _) = await RunAsync("check", "main.rede", "--capability", "desk", "--lang-version", "0.2.0");
 
         Assert.Equal(ExitCodes.Success, exitCode);
     }
@@ -294,14 +295,14 @@ public class LanguageServerTests
     }
 
     [Theory]
-    [InlineData(""","languageVersion":"0.1" """, true)]
+    [InlineData(""","languageVersion":"0.1.0" """, true)]
     [InlineData("", false)]
     public async Task A_client_can_give_a_capability_its_language_version(string version, bool success)
     {
         var (_, responses) = await RunAsync(
             """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersions":[1]}}""",
             $$$"""
-            {"jsonrpc":"2.0","id":2,"method":"rede/analyze","params":{"languageVersion":"0.2","capabilities":[
+            {"jsonrpc":"2.0","id":2,"method":"rede/analyze","params":{"languageVersion":"0.2.0","capabilities":[
               {"id":"acme.desk","version":"1.0.0"{{{version}}},"documents":[{"path":"desk.rede","text":"Reply to Visitor :: a String : context."}]}]}}
             """);
 

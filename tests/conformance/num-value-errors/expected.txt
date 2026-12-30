@@ -4,7 +4,7 @@ main.rede(11,14): error RL2011: A Num can't be used as 'Console Message', whose 
 main.rede(15,16): error RL1009: Expected a value (such as a string, a number or an input context) but found 'as'.
 main.rede(18,1): error RL2015: 'Long' is kept for a later number type, so it can't be declared.
 main.rede(22,13): error RL2016: 'Int' isn't a type yet; use 'Num', which holds any number.
-program (language 0.2, partial)
+program (language 0.2.0, partial)
   capability rede.console@0.1.0
   document ../_capabilities/console/console.rede (rede.console)
   document main.rede ($app)

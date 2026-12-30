@@ -111,13 +111,13 @@ public class AnalyzerTests
             Options = new AnalysisOptions { LanguageVersion = version },
         });
 
-        var result = Analyze("0.2");
+        var result = Analyze("0.2.0");
         Assert.Empty(result.Diagnostics);
         Assert.Equal(Num(value), Assert.Single(result.Program.Contexts[0].Fields).Default!.Value);
 
-        var diagnostic = Assert.Single(Analyze("0.1").Diagnostics);
+        var diagnostic = Assert.Single(Analyze("0.1.0").Diagnostics);
         Assert.Equal("RL9002", diagnostic.Code);
-        Assert.Contains("0.2", diagnostic.Message);
+        Assert.Contains("0.2.0", diagnostic.Message);
     }
 
     [Theory]
@@ -129,20 +129,39 @@ public class AnalyzerTests
         var result = RedeAnalyzer.Analyze(new AnalysisInput
         {
             Documents = [SourceText.From(source), SourceText.From("Score :: Num : context.")],
-            Options = new AnalysisOptions { LanguageVersion = "0.1" },
+            Options = new AnalysisOptions { LanguageVersion = "0.1.0" },
         });
 
         var diagnostic = Assert.Single(result.Diagnostics);
         Assert.Equal("RL9002", diagnostic.Code);
-        Assert.EndsWith("requires language version 0.2 or later.", diagnostic.Message);
+        Assert.EndsWith("requires language version 0.2.0 or later.", diagnostic.Message);
     }
 
-    [Fact]
-    public void Rejects_unsupported_language_versions()
+    [Theory]
+    [InlineData("0.1", "0.1.0")]
+    [InlineData("0.2", "0.2.0")]
+    [InlineData("0.2.0", "0.2.0")]
+    public void A_version_without_a_patch_is_the_same_as_patch_0(string written, string version)
+    {
+        Assert.True(LanguageVersion.TryParse(written, out var parsed));
+        Assert.True(parsed.IsSupported);
+
+        var result = AnalyzeWithCapability(written, written);
+        Assert.DoesNotContain(result.Diagnostics, d => d.Code is "RL3004" or "RL9001");
+        Assert.Equal(version, ContractMapper.ToDto(result.Program).LanguageVersion);
+    }
+
+    [Theory]
+    [InlineData("9.9")]
+    [InlineData("0.2.1")]
+    [InlineData("0")]
+    [InlineData("0.2.")]
+    [InlineData("0.2.0.0")]
+    public void Rejects_unsupported_language_versions(string version)
     {
         var result = RedeAnalyzer.Analyze(new AnalysisInput
         {
-            Options = new AnalysisOptions { LanguageVersion = "9.9" },
+            Options = new AnalysisOptions { LanguageVersion = version },
         });
 
         Assert.Equal(["RL9001"], Codes(result));
@@ -163,10 +182,10 @@ public class AnalyzerTests
         });
 
     [Theory]
-    [InlineData("0.2", "0.1", true)]
-    [InlineData("0.1", null, true)]
-    [InlineData("0.1", "0.2", false)]
-    [InlineData("0.2", null, false)]
+    [InlineData("0.2.0", "0.1.0", true)]
+    [InlineData("0.1.0", null, true)]
+    [InlineData("0.1.0", "0.2.0", false)]
+    [InlineData("0.2.0", null, false)]
     [InlineData(null, null, false)]
     public void A_capability_is_read_as_the_version_it_was_written_for(string? program, string? capability, bool valid)
     {
@@ -181,11 +200,11 @@ public class AnalyzerTests
     [InlineData("soon")]
     public void A_capability_that_needs_a_version_the_tool_lacks_is_named(string version)
     {
-        var diagnostic = Assert.Single(AnalyzeWithCapability("0.1", version, "Reply :: a String : context.").Diagnostics, d => d.Code == "RL3004");
+        var diagnostic = Assert.Single(AnalyzeWithCapability("0.1.0", version, "Reply :: a String : context.").Diagnostics, d => d.Code == "RL3004");
 
         Assert.Contains("'acme.desk'", diagnostic.Message);
         Assert.Contains($"'{version}'", diagnostic.Message);
-        Assert.Contains("0.1, 0.2", diagnostic.Message);
+        Assert.Contains("0.1.0, 0.2.0", diagnostic.Message);
     }
 
     [Fact]
@@ -375,7 +394,7 @@ public class DeclarationBindingTests
         var old = RedeAnalyzer.Analyze(new AnalysisInput
         {
             Documents = [SourceText.From(source)],
-            Options = new AnalysisOptions { LanguageVersion = "0.1" },
+            Options = new AnalysisOptions { LanguageVersion = "0.1.0" },
         });
         Assert.DoesNotContain(old.Diagnostics, d => d.Code is "RL2015" or "RL2016");
     }
@@ -449,7 +468,7 @@ public class IrContractTests
 
         Assert.Equal(
             """
-            program (language 0.2, complete)
+            program (language 0.2.0, complete)
               capability rede.console@1.0.0
               document console/console.rede (rede.console)
               document main.rede ($app)

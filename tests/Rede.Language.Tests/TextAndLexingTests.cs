@@ -86,8 +86,8 @@ public class LexerTests
     [InlineData("not", TokenKind.NotKeyword)]
     public void Words_that_became_keywords_in_0_2_are_ordinary_in_0_1(string text, TokenKind expected)
     {
-        Assert.Equal(TokenKind.Word, Lex(text, LanguageVersion.V0_1).Tokens[0].Kind);
-        Assert.Equal(expected, Lex(text, LanguageVersion.V0_2).Tokens[0].Kind);
+        Assert.Equal(TokenKind.Word, Lex(text, LanguageVersion.V0_1_0).Tokens[0].Kind);
+        Assert.Equal(expected, Lex(text, LanguageVersion.V0_2_0).Tokens[0].Kind);
     }
 
     [Theory]

@@ -11,7 +11,7 @@ Evaluate A String :: operation when initialized?
 Misspelled Context :: operation when initialized?
     evaluate "Hello" as Console message.
 
-`RL9002 and RL2009: 'as' accepts a record since language 0.2, and never an operation.`
+`RL9002 and RL2009: 'as' accepts a record since language 0.2.0, and never an operation.`
 Record Target :: operation when initialized?
     evaluate "Hello" as Point,
     evaluate "Hello" as Write Console Message.
@@ -26,7 +26,7 @@ Wrong Primary Value :: operation when initialized?
 Missing Parameter :: shows a Console Message : operation when initialized.
 Record Parameter :: places a Point : operation <point>.
 
-`RL9002: since 0.2, an application can be started with contexts.`
+`RL9002: since 0.2.0, an application can be started with contexts.`
 Startup With Parameters :: shows a Console Message : operation <message> when initialized?
     evaluate "Hello" as Console Message.
 

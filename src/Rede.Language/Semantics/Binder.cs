@@ -97,7 +97,7 @@ internal sealed class ProgramBinder(
                     continue;
                 }
 
-                if (symbol.LanguageVersion >= LanguageVersion.V0_2 && RedeType.ReservedNames.Contains(symbol.Name))
+                if (symbol.LanguageVersion >= LanguageVersion.V0_2_0 && RedeType.ReservedNames.Contains(symbol.Name))
                 {
                     diagnostics.Report(DiagnosticDescriptors.ReservedTypeName, symbol.NameLocation, symbol.Name);
                 }
@@ -173,7 +173,7 @@ internal sealed class ProgramBinder(
                 case RedeType builtIn:
                     types.Add(new FoundType(builtIn, location));
                     break;
-                case string reserved when symbol.LanguageVersion >= LanguageVersion.V0_2: // G-NAME-2
+                case string reserved when symbol.LanguageVersion >= LanguageVersion.V0_2_0: // G-NAME-2
                     diagnostics.Report(DiagnosticDescriptors.ReservedTypeUsed, location, reserved);
                     types.Add(new FoundType(RedeType.Error, location));
                     break;
@@ -306,7 +306,7 @@ internal sealed class ProgramBinder(
         return isNegative ? number.Negate() : number;
     }
 
-    /// <summary>G-LEX-3: a number can have a decimal point since 0.2.</summary>
+    /// <summary>G-LEX-3: a number can have a decimal point since 0.2.0.</summary>
     private bool RequireDecimals(Token literal, LanguageVersion version, SourceLocation location) =>
         !literal.Text.Contains('.') || RequireFeature(LanguageFeature.Decimals, version, location);
 
@@ -1009,7 +1009,7 @@ internal sealed class ProgramBinder(
             return BindNew(type, [], location, scope);
         }
 
-        // Before 0.2, 'score to Text' and 'order is Order' are names.
+        // Before 0.2.0, 'score to Text' and 'order is Order' are names.
         foreach (var word in input.Name.Words.Skip(1))
         {
             LanguageFeature? feature = word.Text switch
@@ -1491,7 +1491,7 @@ internal sealed class TypeNameMatcher
         }
 
         // G-NAME-2: these aren't types, but a description that names one should say so. A declared name comes first: a
-        // capability written for 0.1 can still have one of these.
+        // capability written for 0.1.0 can still have one of these.
         foreach (var reserved in RedeType.ReservedNames)
         {
             if (!_byFirstWord.TryGetValue(reserved, out var list) || !list.Exists(c => c.Words.Length == 1))

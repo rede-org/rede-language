@@ -10,7 +10,7 @@ namespace Rede.Language.Analysis;
 
 public sealed record AnalysisOptions
 {
-    /// <summary>Requested language version (<c>major.minor</c> or <c>latest</c>); null means latest.</summary>
+    /// <summary>Requested language version (<c>major.minor.patch</c> or <c>latest</c>); null means latest.</summary>
     public string? LanguageVersion { get; init; }
 }
 

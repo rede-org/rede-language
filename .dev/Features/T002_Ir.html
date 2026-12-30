@@ -10,7 +10,7 @@
 <main>
 <header>
   <h1>T002 · The IR</h1>
-  <p>Stage: <b>implemented</b>, since language 0.1 and IR version 1.</p>
+  <p>Stage: <b>implemented</b>, since language 0.1.0 and IR version 1.</p>
   <p class="small">Produced by <a href="FeatureMap.html#T001">T001</a>. Read by compilers, editors and other tools. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
@@ -51,8 +51,8 @@
     <tr><td><code>as</code></td><td>A new context or record with a primary value</td><td><a href="FeatureMap.html#L003">L003</a></td></tr>
     <tr><td><code>error</code></td><td>Something that couldn't be analyzed. Only in a partial program.</td><td><a href="FeatureMap.html#T001">T001</a></td></tr>
   </table></div>
-  <h3 id="language-0-2">What language 0.2 needs from a compiler and a runtime</h3>
-  <p>The IR version is still 1. A compiler that knows only 0.1 refuses the new kinds, and a runtime has to follow the rules in the last column. Each row builds on the ones before it.</p>
+  <h3 id="language-0-2">What language 0.2.0 needs from a compiler and a runtime</h3>
+  <p>The IR version is still 1. A compiler that knows only 0.1.0 refuses the new kinds, and a runtime has to follow the rules in the last column. Each row builds on the ones before it.</p>
   <div class="scroll"><table>
     <tr><th>In the IR</th><th>What has to be supported</th><th>Rules</th></tr>
     <tr><td><code>literal</code> of type <code>Num</code>, also with decimals, and <code>as</code> with a record</td><td>Numbers that are exact and have no largest size</td><td><a href="../Language/Semantics.md#s-num-1">S-NUM-1</a></td></tr>

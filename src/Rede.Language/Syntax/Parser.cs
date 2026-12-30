@@ -252,7 +252,7 @@ internal sealed class Parser
     }
 
     /// <summary>
-    /// G-LEX-2: a name from language 0.1 may contain a word that is a keyword now. That is one mistake, so it is reported
+    /// G-LEX-2: a name from language 0.1.0 may contain a word that is a keyword now. That is one mistake, so it is reported
     /// once, and the words up to '::' still become the name.
     /// </summary>
     private void TakeKeywordsInName(ImmutableArray<Token>.Builder nameWords)
@@ -458,7 +458,7 @@ internal sealed class Parser
         var left = ParseExpression();
         if (!TokenFacts.IsComparison(Current.Kind))
         {
-            // Before 0.2, nothing is a condition, which the binder reports.
+            // Before 0.2.0, nothing is a condition, which the binder reports.
             var comparison = areAvailable
                 ? Missing(TokenKind.EqualsSign, DiagnosticDescriptors.ExpectedComparison)
                 : new Token(TokenKind.EqualsSign, new TextSpan(Current.FullSpan.Start, 0), string.Empty, IsMissing: true);

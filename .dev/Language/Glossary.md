@@ -38,7 +38,7 @@ Use the entry's spelling as its heading so it can be linked, e.g. `Glossary.md#c
   `A comment
    across several lines.`
   ```
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Notes:**
   - A comment may span any number of lines.
@@ -58,7 +58,7 @@ Use the entry's spelling as its heading so it can be linked, e.g. `Glossary.md#c
 - **Meaning:** The building block of names and data names. Keywords are words reserved by the language.
 - **Used in:** [G-LEX-2](Grammar.md#g-lex-2), [G-NAME-1](Grammar.md#g-name-1), [G-DATA-3](Grammar.md#g-data-3)
 - **Example:** `Position`, `x`, `_count2`
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Notes:** A word can't start with a digit, so `2D` is not a word (the number `2` followed by the word `D`). In a description, `2D` is an ordinary description word.
 
@@ -70,7 +70,7 @@ Use the entry's spelling as its heading so it can be linked, e.g. `Glossary.md#c
 - **Meaning:** Identifies something. A declaration's name (`Some Num`, `Output Hello World`) identifies a context, record or operation; a data or parameter name (`first name`, `input name`) identifies a value within one. A name is referred to by its exact words, spaces included, wherever it is used (for example after `as`).
 - **Used in:** [G-NAME-1](Grammar.md#g-name-1), [G-DATA-1](Grammar.md#g-data-1), [G-DATA-2](Grammar.md#g-data-2), [G-DATA-3](Grammar.md#g-data-3), [G-OP-2](Grammar.md#g-op-2), [G-VAL-2](Grammar.md#g-val-2), [G-VAL-4](Grammar.md#g-val-4)
 - **Example:** `Some Num`, `Position`, `Console Message`, `first name`
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Notes:** By convention every word of a declared name is capitalized (`Some Num`), so it stands out from lowercase prose ("some num"), and data and parameter names are lowercase (`first name`). The language doesn't enforce either convention, but name matching is case-sensitive, so it matters. Keywords can't be words of a name.
 
@@ -88,7 +88,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** Declares the construct as a **context**: a container for potentially persistent, changeable data. Only contexts can be evaluated and manipulated by operations and behaviors, and contexts can't be part of other contexts or records.
 - **Used in:** [G-DATA-1](Grammar.md#g-data-1)
 - **Example:** `Position :: Num, Num : context x, y.`, `Log Settings :: context.`
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Notes:** A context with no data (`Log Settings :: context.`) is called a **flag**: it exists only to enable functionality.
 
@@ -100,7 +100,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** Declares the construct as a **record**: organized data for use within contexts, or for local manipulation within an operation. A record is written exactly like a context but can't be evaluated.
 - **Used in:** [G-DATA-1](Grammar.md#g-data-1)
 - **Example:** `Point :: Num, Num : record x, y.`
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 
 ### `itself`
@@ -108,10 +108,10 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Kind:** keyword
 - **Spelling:** `itself`
 - **Token:** `TokenKind.ItselfKeyword`
-- **Meaning:** Names a type's **primary value**: the data value the type adapts. It can be omitted when a declaration has a single type and no default; it's needed to give that value a default, or to name it alongside other data values. Since 0.2, in the new value of an `is` statement, it is the value being replaced.
+- **Meaning:** Names a type's **primary value**: the data value the type adapts. It can be omitted when a declaration has a single type and no default; it's needed to give that value a default, or to name it alongside other data values. Since 0.2.0, in the new value of an `is` statement, it is the value being replaced.
 - **Used in:** [G-DATA-3](Grammar.md#g-data-3), [G-IS-1](Grammar.md#g-is-1)
 - **Example:** `Some Num :: Num : context itself[-1].`
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 
 ### `operation`
@@ -122,7 +122,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** Declares the construct as an **operation**: procedural logic that occurs when its qualifications are met. Operations are never invoked directly; they occur when contexts they qualify for are evaluated, or in circumstances such as `when initialized`.
 - **Used in:** [G-OP-1](Grammar.md#g-op-1)
 - **Example:** `Output Hello World :: operation when initialized? evaluate "Hello World!" as Console Message.`
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 
 ### `when`
@@ -133,7 +133,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** Begins a qualification: a statement of **when** an operation occurs.
 - **Used in:** [G-OP-3](Grammar.md#g-op-3)
 - **Example:** `operation when initialized?`
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 
 ### `initialized`
@@ -144,7 +144,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** In `when initialized`, the circumstance of the application starting. An operation qualified `when initialized` occurs at startup.
 - **Used in:** [G-OP-3](Grammar.md#g-op-3)
 - **Example:** `operation when initialized?`
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 
 ### `evaluate`
@@ -155,7 +155,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** A runtime command: tells the runtime to perform the operations qualified by the context, or contexts, that follow it, and waits for them to finish before the current operation continues. Operations are never invoked directly; evaluating a context is how procedural code causes them to occur.
 - **Used in:** [G-EVAL-1](Grammar.md#g-eval-1)
 - **Example:** `evaluate "Hello World!" as Console Message.`
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Notes:** The book's `\evaluate` (not waiting for the operations) is not implemented yet.
 
@@ -164,10 +164,10 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Kind:** keyword
 - **Spelling:** `as`
 - **Token:** `TokenKind.AsKeyword`
-- **Meaning:** Treats a value as an instance of a context, or since 0.2 a record: `"Hello World!" as Console Message` is a `Console Message` whose primary value is the string.
+- **Meaning:** Treats a value as an instance of a context, or since 0.2.0 a record: `"Hello World!" as Console Message` is a `Console Message` whose primary value is the string.
 - **Used in:** [G-VAL-2](Grammar.md#g-val-2)
 - **Example:** `evaluate "Hello World!" as Console Message.`
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 
 ---
@@ -182,7 +182,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** Separates a declaration's name from its description.
 - **Used in:** [G-PROG-1](Grammar.md#g-prog-1), [G-DATA-1](Grammar.md#g-data-1), [G-OP-1](Grammar.md#g-op-1)
 - **Example:** `Position :: …`
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Notes:** A description can never contain `::`. If one appears inside a description, the description was missing its `:` and the `::` begins the next declaration.
 
@@ -194,7 +194,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** Ends a declaration's description and introduces the construct (`context`, `record` or `operation`).
 - **Used in:** [G-PROG-1](Grammar.md#g-prog-1), [G-DATA-1](Grammar.md#g-data-1), [G-DATA-2](Grammar.md#g-data-2)
 - **Example:** `… represented by Num and Num : context x, y.`
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Notes:** Because the first `:` ends a description, a description can't contain a colon.
 
@@ -206,7 +206,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** Separates the items of a list: data names, parameters, qualifications, statements, and contexts evaluated together.
 - **Used in:** [G-DATA-3](Grammar.md#g-data-3), [G-OP-1](Grammar.md#g-op-1), [G-OP-2](Grammar.md#g-op-2), [G-OP-3](Grammar.md#g-op-3), [G-VAL-3](Grammar.md#g-val-3)
 - **Example:** `context x, y.`
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Notes:** Inside a description, commas are ordinary prose and are ignored.
 
@@ -218,7 +218,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** Ends a declaration.
 - **Used in:** [G-DATA-1](Grammar.md#g-data-1), [G-OP-1](Grammar.md#g-op-1), [G-LEX-3](Grammar.md#g-lex-3)
 - **Example:** `Some Num :: Num : context.`
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Notes:** A period directly between two digits is a decimal point, part of a number (`2.5`). Inside a description, periods are ordinary prose and are ignored.
 
@@ -227,10 +227,10 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Kind:** symbol (paired)
 - **Spelling:** `[` opens, `]` closes
 - **Token:** `TokenKind.OpenBracket`, `TokenKind.CloseBracket`
-- **Meaning:** Enclose a **stand-in**: a value that takes the place of another in specific circumstances. After a data name, the stand-in is the data value's default. Since 0.2, they also enclose the data given to a new instance: `Order [price[5]]`.
+- **Meaning:** Enclose a **stand-in**: a value that takes the place of another in specific circumstances. After a data name, the stand-in is the data value's default. Since 0.2.0, they also enclose the data given to a new instance: `Order [price[5]]`.
 - **Used in:** [G-DATA-4](Grammar.md#g-data-4), [G-VAL-5](Grammar.md#g-val-5)
 - **Example:** `context x[-1], y[-1].`
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 
 ### `is`
@@ -241,7 +241,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** Gives data a new value, or gives a value a name.
 - **Used in:** [G-IS-1](Grammar.md#g-is-1), [G-IS-2](Grammar.md#g-is-2)
 - **Example:** `order(total) is order(quantity) * order(price)`
-- **Since:** 0.2
+- **Since:** 0.2.0
 - **Status:** Implemented
 
 ### `not`
@@ -252,7 +252,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** Reverses the condition that follows it.
 - **Used in:** [G-OP-4](Grammar.md#g-op-4)
 - **Example:** `when not count = 0`
-- **Since:** 0.2
+- **Since:** 0.2.0
 - **Status:** Implemented
 
 ### `to`
@@ -263,7 +263,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** Converts a number to text, on its own or as the primary value of a new context or record.
 - **Used in:** [G-VAL-8](Grammar.md#g-val-8)
 - **Example:** `score to Console Message`
-- **Since:** 0.2
+- **Since:** 0.2.0
 - **Status:** Implemented
 
 ### Braces
@@ -274,7 +274,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** Enclose one value for each of several data that are changed together.
 - **Used in:** [G-IS-1](Grammar.md#g-is-1)
 - **Example:** `position(x, y) is {1, 2}`
-- **Since:** 0.2
+- **Since:** 0.2.0
 - **Status:** Implemented
 
 ### Parentheses
@@ -285,7 +285,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** After a value, they enclose the name of a **detail**: one of the data inside that context or record. Anywhere else, they enclose a value that is worked out first.
 - **Used in:** [G-VAL-6](Grammar.md#g-val-6), [G-VAL-7](Grammar.md#g-val-7)
 - **Example:** `segment(start)(x)`, `visitor (first name)`, `(1 + 2) as Score`
-- **Since:** 0.2
+- **Since:** 0.2.0
 - **Status:** Implemented
 
 ### Minus sign
@@ -293,10 +293,10 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Kind:** symbol
 - **Spelling:** `-`
 - **Token:** `TokenKind.Minus`
-- **Meaning:** Makes what follows it negative. Since 0.2 it also subtracts, between two values.
+- **Meaning:** Makes what follows it negative. Since 0.2.0 it also subtracts, between two values.
 - **Used in:** [G-DATA-4](Grammar.md#g-data-4), [G-VAL-7](Grammar.md#g-val-7)
 - **Example:** `itself[-1]`, `score - 1`
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Notes:** The sign is a separate symbol, not part of the number, so `score -1` subtracts.
 
@@ -308,7 +308,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** Compare two values in a condition.
 - **Used in:** [G-OP-4](Grammar.md#g-op-4)
 - **Example:** `when count > 0`
-- **Since:** 0.2
+- **Since:** 0.2.0
 - **Status:** Implemented
 - **Notes:** `<` and `>` also enclose parameters and contexts evaluated together. `=` only compares: `is` changes a value.
 
@@ -320,7 +320,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** Inside a string, encloses a value that is written into it.
 - **Used in:** [G-LEX-5](Grammar.md#g-lex-5)
 - **Example:** `"Total: \(price * count)"`
-- **Since:** 0.2
+- **Since:** 0.2.0
 - **Status:** Implemented
 
 ### Arithmetic operators
@@ -331,7 +331,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** Add, multiply and divide two numbers. `%` gives what is left over after dividing a whole number of times. `+` also joins two texts.
 - **Used in:** [G-VAL-7](Grammar.md#g-val-7)
 - **Example:** `score + bonus * 2`
-- **Since:** 0.2
+- **Since:** 0.2.0
 - **Status:** Implemented
 
 ### Question mark
@@ -342,7 +342,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** Ends an operation's qualifications and introduces its logic.
 - **Used in:** [G-OP-1](Grammar.md#g-op-1)
 - **Example:** `operation when initialized? evaluate …`
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Notes:** An operation without logic has no `?` and ends with `.` directly.
 
@@ -354,7 +354,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** Enclose an operation's parameters: the names of the contexts it requires, in the order of the types in its description. After `evaluate`, they enclose contexts that are evaluated together.
 - **Used in:** [G-OP-2](Grammar.md#g-op-2), [G-VAL-3](Grammar.md#g-val-3)
 - **Example:** `Write Console Message :: writes a Console Message to the console : operation <message>.`
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Notes:** In the book, `< >` builds an operable, which can also be named, passed on and declared as a type (chapter 5.2). Only the form after `evaluate` is implemented.
 
@@ -370,7 +370,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** A numeric value written directly in source.
 - **Used in:** [G-LEX-3](Grammar.md#g-lex-3), [G-DATA-4](Grammar.md#g-data-4), [G-VAL-1](Grammar.md#g-val-1)
 - **Example:** `1`, `42`, `2.5`
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Notes:** No sign (see [Minus sign](#minus-sign)), no exponent, no digit separators. `1.` is the number `1` followed by a period.
 
@@ -382,7 +382,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** A `String` value written directly in source.
 - **Used in:** [G-LEX-4](Grammar.md#g-lex-4), [G-VAL-1](Grammar.md#g-val-1), [G-DATA-4](Grammar.md#g-data-4)
 - **Example:** `"Hello World!"`
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Notes:** A backtick inside a string is part of the string, not a comment.
 
@@ -395,10 +395,10 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Kind:** built-in type
 - **Spelling:** `Num`
 - **Token:** none; a name, matched where types are expected (e.g. in a description).
-- **Meaning:** An exact number of any size, with or without a decimal point. In 0.1 it can only be a whole number. Default value: `0`.
+- **Meaning:** An exact number of any size, with or without a decimal point. In 0.1.0 it can only be a whole number. Default value: `0`.
 - **Used in:** [G-DATA-2](Grammar.md#g-data-2), [G-DATA-4](Grammar.md#g-data-4), [G-VAL-1](Grammar.md#g-val-1)
 - **Example:** `Some Num :: Num : context.`
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 - **Notes:** Every type has a default value; Rede has no null. `Num` has no largest or smallest value. The book calls this type `Int`; Rede keeps that name for a later type with a fixed size.
 
@@ -410,7 +410,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** A sequence of characters. Default value: `""` (empty).
 - **Used in:** [G-DATA-2](Grammar.md#g-data-2), [G-DATA-4](Grammar.md#g-data-4), [G-VAL-1](Grammar.md#g-val-1)
 - **Example:** `Console Message :: a String of text to show in the console : context.`
-- **Since:** 0.1
+- **Since:** 0.1.0
 - **Status:** Implemented
 
 ### Reserved type names
@@ -421,5 +421,5 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Meaning:** Kept for number types that may come later. They mean nothing yet.
 - **Used in:** [G-NAME-2](Grammar.md#g-name-2)
 - **Example:** `Long Message :: a String : context.` A longer name may contain one.
-- **Since:** 0.2
+- **Since:** 0.2.0
 - **Status:** Implemented

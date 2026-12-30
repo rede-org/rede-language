@@ -10,7 +10,7 @@
 <main>
 <header>
   <h1>T005 · Project and capability inputs</h1>
-  <p>Stage: <b>implemented</b>, since language 0.1 and IR version 1.</p>
+  <p>Stage: <b>implemented</b>, since language 0.1.0 and IR version 1.</p>
   <p class="small">Used by <a href="FeatureMap.html#T003">T003</a>. What a capability is belongs to <a href="FeatureMap.html#L004">L004</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
@@ -25,7 +25,7 @@
   <p><b><code>rede.project.json</code></b> describes a project:</p>
 <pre><code>{
   "schemaVersion": 1,
-  "languageVersion": "0.1",
+  "languageVersion": "0.1.0",
   "toolVersion": "0.1.*",
   "sources": ["main.rede"],
   "capabilities": [
@@ -37,14 +37,14 @@
   "schemaVersion": 1,
   "id": "rede.console",
   "version": "0.1.0",
-  "languageVersion": "0.1",
+  "languageVersion": "0.1.0",
   "sources": ["console.rede"]
 }</code></pre>
   <ul>
     <li><b>Paths are relative to the file they are in.</b> A folder in <code>sources</code> means every <code>.rede</code> file under it.</li>
     <li><b>A capability needs a <code>path</code> here.</b> Without one, the tool says that finding it is the host's work.</li>
     <li><b>The version must match exactly</b> between the project and the capability.</li>
-    <li><b><code>languageVersion</code></b> is the version of Rede that the project, or the capability, is written in (<a href="FeatureMap.html#L012">L012</a>). A project without one uses the latest, and a capability without one uses the project's.</li>
+    <li><b><code>languageVersion</code></b> is the version of Rede that the project, or the capability, is written in (<a href="FeatureMap.html#L012">L012</a>). A project without one uses the latest, and a capability without one uses the project's. <code>0.2</code> is read as <code>0.2.0</code>.</li>
     <li><b><code>toolVersion</code></b> accepts an exact version, a wildcard such as <code>0.1.*</code>, or <code>*</code>. The tool warns when it isn't a match, and continues.</li>
     <li><b>Comments are allowed</b> in both files.</li>
   </ul>

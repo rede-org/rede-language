@@ -5,7 +5,7 @@ main.rede(15,43): error RL2022: '<' can't compare a String with a String; text c
 main.rede(19,58): error RL2010: 'Segment' has no primary value, so it can't be compared; name one of its data instead, such as 'segment(start)'.
 main.rede(23,44): error RL1007: Expected 'initialized' or a condition (such as 'count > 0') after 'when' but found '?'.
 main.rede(27,20): error RL1011: Expected an evaluation condition after 'operation' (parameters such as '<message>', or 'when initialized') but found only a condition.
-program (language 0.2, partial)
+program (language 0.2.0, partial)
   document main.rede ($app)
   context $app:Count "a Num"
     field itself : Num (primary), default 0

@@ -1,5 +1,5 @@
 main.rede(8,6): error RL1001: Expected '::' but found the keyword 'to'.
-program (language 0.2, partial)
+program (language 0.2.0, partial)
   capability acme.front-desk@0.1.0
   document ../_capabilities/front-desk/front-desk.rede (acme.front-desk)
   document main.rede ($app)

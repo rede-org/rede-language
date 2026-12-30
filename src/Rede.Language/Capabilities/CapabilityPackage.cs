@@ -22,7 +22,7 @@ namespace Rede.Language.Capabilities;
 public sealed record CapabilityPackage(string Id, string Version, IReadOnlyList<SourceText> Documents)
 {
     /// <summary>
-    /// The language version its declarations are written in (<c>major.minor</c>), whatever version the program uses.
+    /// The language version its declarations are written in (<c>major.minor.patch</c>), whatever version the program uses.
     /// Null means the program's.
     /// </summary>
     public string? LanguageVersion { get; init; }

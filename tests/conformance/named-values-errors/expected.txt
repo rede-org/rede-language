@@ -7,7 +7,7 @@ main.rede(26,31): error RL2026: 'price' is given more than once.
 main.rede(30,21): error RL2010: 'Order' has no primary value, so its data must be named, as in 'Order [price[…]]'.
 main.rede(31,24): error RL2027: Only the first value can go without a name, since it is the primary value; name the others, as in 'Order [5, price[3]]'.
 main.rede(35,5): warning RL2028: 'totl' is named but never used.
-program (language 0.2, partial)
+program (language 0.2.0, partial)
   document main.rede ($app)
   context $app:Order "Num, Num"
     field price : Num, default 0
