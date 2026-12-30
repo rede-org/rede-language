@@ -89,6 +89,9 @@ public enum LanguageFeature
 
     /// <summary>L010: a qualification that compares two values.</summary>
     Conditions,
+
+    /// <summary>L015: <c>is</c>, and <c>itself</c> as a value.</summary>
+    ChangingData,
 }
 
 public static class LanguageFeatures
@@ -112,6 +115,7 @@ public static class LanguageFeatures
         LanguageFeature.Converting => "Converting a value with 'to'",
         LanguageFeature.TextWithValues => "Putting a value in a string",
         LanguageFeature.Conditions => "A condition other than 'when initialized'",
+        LanguageFeature.ChangingData => "Changing data with 'is'",
         _ => feature.ToString(),
     };
 

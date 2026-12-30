@@ -1,0 +1,99 @@
+program (language 0.2, complete)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Order "Num, Num, Num"
+    field price : Num, default 0
+    field quantity : Num, default 0
+    field total : Num, default 0
+  context $app:Position "Num, Num"
+    field x : Num, default 0
+    field y : Num, default 0
+  context $app:Offset "Num, Num"
+    field x : Num, default 0
+    field y : Num, default 0
+  context $app:Segment "from one Point to another Point"
+    depends on $app:Point
+    field start : $app:Point, default from $app:Point
+    field finish : $app:Point, default from $app:Point
+  context $app:Score "a Num of points"
+    field itself : Num (primary), default 0
+  record $app:Point "Num, Num"
+    field x : Num, default 0
+    field y : Num, default 0
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Total Order "works out the total of an Order"
+    depends on $app:Order, rede.console:Console Message
+    parameter order : $app:Order
+    body
+      change
+        read total : Num
+          input order : $app:Order
+        operator multiply : Num
+          read quantity : Num
+            input order : $app:Order
+          read price : Num
+            input order : $app:Order
+      evaluate
+        as rede.console:Console Message
+          convert : String
+            read total : Num
+              input order : $app:Order
+  operation $app:Move "moves a Position by an Offset"
+    depends on $app:Position, $app:Offset
+    parameter position : $app:Position
+    parameter offset : $app:Offset
+    body
+      change
+        read x : Num
+          input position : $app:Position
+        operator add : Num
+          read x : Num
+            input position : $app:Position
+          read x : Num
+            input offset : $app:Offset
+        read y : Num
+          input position : $app:Position
+        operator add : Num
+          read y : Num
+            input position : $app:Position
+          read y : Num
+            input offset : $app:Offset
+  operation $app:Add Point "adds to a Score"
+    depends on $app:Score
+    parameter score : $app:Score
+    when less
+      read itself : Num
+        input score : $app:Score
+      literal Num 10
+    body
+      change
+        read itself : Num
+          input score : $app:Score
+        operator add : Num
+          read itself : Num
+            input score : $app:Score
+          literal Num 1
+  operation $app:Flatten "flattens a Segment"
+    depends on $app:Segment
+    parameter segment : $app:Segment
+    body
+      change
+        read finish : $app:Point
+          input segment : $app:Segment
+        read start : $app:Point
+          input segment : $app:Segment
+      change
+        read x : Num
+          read finish : $app:Point
+            input segment : $app:Segment
+        operator add : Num
+          read x : Num
+            read finish : $app:Point
+              input segment : $app:Segment
+          literal Num 1
+0 error(s), 0 warning(s)

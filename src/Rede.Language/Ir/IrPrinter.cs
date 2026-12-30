@@ -136,6 +136,15 @@ public static class IrPrinter
                 Indent(builder, depth).AppendLine("evaluate");
                 PrintExpression(builder, evaluate.Target, depth + 1);
                 break;
+            case IrChange change:
+                Indent(builder, depth).AppendLine("change");
+                foreach (var (target, value) in change.Changes)
+                {
+                    PrintExpression(builder, target, depth + 1);
+                    PrintExpression(builder, value, depth + 1);
+                }
+
+                break;
             default:
                 Indent(builder, depth).AppendLine(statement.GetType().Name);
                 break;

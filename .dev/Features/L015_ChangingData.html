@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L015: Changing data (in design)</title>
+<title>L015: Changing data</title>
 <link rel="stylesheet" href="features.css">
 </head>
 <body>
 <main>
 <header>
   <h1>L015 · Changing data</h1>
-  <p>Stage: <b>in design</b>, for language 0.2. The design is settled, and nothing here is built yet.</p>
+  <p>Stage: <b>implemented</b>, since language 0.2 and IR version 1.</p>
   <p class="small">Builds on <a href="FeatureMap.html#L014">L014</a>. Works with <a href="FeatureMap.html#L016">L016</a>. Part of the <a href="Plan-0.2.0.html">0.2.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
@@ -39,8 +39,9 @@ Move :: moves a Position by an Offset : operation &lt;position, offset&gt;?
     <tr><th>Written</th><th>Why it is an error</th></tr>
     <tr><td><code>order(total) is "ten"</code></td><td>The value doesn't suit the type (<code>RL2011</code>)</td></tr>
     <tr><td><code>position is 5</code></td><td><code>Position</code> has no primary value (<code>RL2010</code>)</td></tr>
-    <tr><td><code>position(x, y) is {1}</code></td><td>Two names and one value (new code)</td></tr>
-    <tr><td><code>score + 1 is 5</code></td><td>Only a name or a detail can be changed (new code)</td></tr>
+    <tr><td><code>position(x, y) is {1}</code></td><td>Two names and one value (<code>RL2023</code>)</td></tr>
+    <tr><td><code>score + 1 is 5</code></td><td>Only a name or a detail can be changed (<code>RL1016</code>)</td></tr>
+    <tr><td><code>evaluate itself</code></td><td>Nothing is being replaced, so <code>itself</code> means nothing (<code>RL2024</code>)</td></tr>
   </table></div>
 </section>
 
@@ -58,11 +59,35 @@ Move :: moves a Position by an Offset : operation &lt;position, offset&gt;?
 
 <section id="how-it-works">
   <h2>How it works</h2>
-  <p><code>is</code> becomes a keyword, and an operation's logic gains its second kind of statement. The IR gains a statement that says what is set and to what. This is the largest change for Rede.Net, where nothing can change a context today.</p>
+  <p>A statement is a change if there is an <code>is</code> in it, so that a mistake before the <code>is</code> doesn't make it look like something else. In the IR it is a statement of kind <code>change</code>. This is <code>segment(start)(x) is 5</code>, without its places in the source:</p>
+<pre><code>{ "kind": "change", "changes": [
+    { "target": { "kind": "read", "name": "x", "type": "Num",
+        "value": { "kind": "read", "name": "start", "type": "$app:Point",
+          "value": { "kind": "input", "name": "segment", "type": "$app:Segment" } } },
+      "value": { "kind": "literal", "value": "5", "type": "Num" } } ] }</code></pre>
+  <ul>
+    <li><b>A target is the <code>read</code> of a place,</b> and what it reads is set instead. The place is inside the context itself, not in a copy of it.</li>
+    <li><b><code>score is 5</code></b> has a <code>read</code> of <code>itself</code> as its target, since it sets the primary value.</li>
+    <li><b><code>itself</code> in the value</b> is the target's <code>read</code> once more. A compiler needs nothing special for it.</li>
+    <li><b>A value always has its target's type.</b> The checker has added the <code>read</code> if a context stands for its primary value.</li>
+    <li><b>A runtime works out every value first,</b> and then sets the targets in order (<a href="../Language/Semantics.md#s-data-2">S-DATA-2</a>).</li>
+  </ul>
 </section>
 
 <section id="record">
   <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>Telling a change from other statements</td><td><code>FindIs</code> and <code>ParseChange</code> in <code>Syntax/Parser.cs</code></td></tr>
+    <tr><td>What is changed, and to what</td><td><code>BindChange</code> and <code>BindTargets</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>What it becomes</td><td><code>IrChange</code> in <code>Ir/IrNodes.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance cases:</b> <code>changing-data</code> and <code>changing-data-errors</code>.</li>
+    <li><b>Unit tests:</b> <code>ValueBindingTests</code>.</li>
+  </ul>
   <h3>Known limits</h3>
   <ul>
     <li><b>Order can now change a result.</b> When two operations respond to the same context and one changes it, what the other sees depends on their order, which is unspecified until <a href="FeatureMap.html#L005">L005</a>.</li>

@@ -167,6 +167,11 @@ public static class ContractMapper
             Target = ToDto(evaluate.Target),
             Location = ToDtoOrNull(evaluate.Location),
         },
+        IrChange change => new IrChangeStatementDto
+        {
+            Changes = [.. change.Changes.Select(c => new IrDataChangeDto { Target = ToDto(c.Target), Value = ToDto(c.Value) })],
+            Location = ToDtoOrNull(change.Location),
+        },
         _ => throw new InvalidOperationException($"No contract mapping for {statement.GetType().Name}."),
     };
 

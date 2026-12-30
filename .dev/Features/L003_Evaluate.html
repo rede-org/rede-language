@@ -49,7 +49,7 @@ Hello :: operation when initialized?
   </ul>
 
   <h3>Several statements</h3>
-  <p>An operation's logic is a list of these statements, separated by commas. They run in the order written, each one finishing before the next begins.</p>
+  <p>An operation's logic is a list of these statements and those that change data (<a href="FeatureMap.html#L015">L015</a>), separated by commas. They run in the order written, each one finishing before the next begins.</p>
 
   <h3>What is reported</h3>
   <div class="scroll"><table>
@@ -141,7 +141,6 @@ Hello :: operation when initialized?
   <h3>Known limits</h3>
   <ul>
     <li><b><code>as</code> sets only the primary value.</b> Other data can't be given values yet.</li>
-    <li><b>An input can't be changed yet.</b></li>
     <li><b>A new context can't be named.</b> The operation that makes one can use it only in that statement.</li>
     <li><b>Rede.Compiler and Rede.Net don't support input contexts yet.</b> Until they do, a program that uses them passes the check but can't run.</li>
   </ul>
