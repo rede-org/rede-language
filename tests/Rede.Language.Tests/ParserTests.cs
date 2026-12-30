@@ -134,14 +134,14 @@ public class ParserTests
     }
 
     [Fact]
-    public void Recovers_from_an_unsupported_condition_and_continues()
+    public void Recovers_from_a_condition_without_a_comparison_and_continues()
     {
         var tree = SyntaxTree.Parse("""
             Check :: an X : operation <x> when x is even? evaluate "even" as Message.
             Next :: operation when initialized.
             """);
 
-        Assert.Equal("RL1007", Assert.Single(tree.Diagnostics).Code);
+        Assert.Equal("RL1014", Assert.Single(tree.Diagnostics).Code);
         Assert.Equal(["Check", "Next"], tree.Root.Declarations.Select(d => d.Name));
     }
 
@@ -178,7 +178,7 @@ public class ParserTests
     [InlineData("A :: Num : context x[1.", "RL1001")]    // missing ']'
     [InlineData("A :: Num : context x 5.", "RL1001")]    // expected '.'
     [InlineData("A :: Num : widget.", "RL1003")]         // not a declaration kind
-    [InlineData("A :: operation when.", "RL1007")]       // only 'when initialized' so far
+    [InlineData("A :: operation when.", "RL1007")]       // 'initialized' or a condition
     [InlineData("A :: operation when initialized? x.", "RL1008")]  // not a statement
     [InlineData("A :: operation when initialized? evaluate.", "RL1009")]  // missing value
     [InlineData("A :: operation when initialized? evaluate \"x\" as.", "RL1010")]  // missing name

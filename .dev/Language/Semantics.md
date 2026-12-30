@@ -23,7 +23,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 | [S-INIT-2](#s-init-2) | An application can be started with contexts, which decide what occurs at startup. *(0.2)* |
 | [S-EVAL-1](#s-eval-1) | `evaluate` performs every operation the context qualifies, and waits for them. |
 | [S-EVAL-2](#s-eval-2) | Contexts evaluated together qualify operations that require exactly those contexts. |
-| [S-WHEN-1](#s-when-1) | A condition is checked when the operation's turn comes. *(0.2)* |
+| [S-WHEN-1](#s-when-1) | A condition is checked when the operation's turn comes. |
 | [S-AS-1](#s-as-1) | `value as Context` creates a new instance with that primary value. |
 | [S-INPUT-1](#s-input-1) | An operation's input contexts are the contexts that were evaluated, not copies. |
 | [S-CAP-1](#s-cap-1) | A capability's operation without logic is performed by a binding. |
@@ -201,13 +201,12 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 **Evaluating a context**
 
-- **Rule:** `evaluate` performs every operation that the evaluated context qualifies, each once, and waits until all of them have finished. An operation qualifies when it requires exactly one context, of the evaluated context's type, and its qualifications hold. If none qualifies, nothing happens, and that isn't an error.
+- **Rule:** `evaluate` performs every operation that the evaluated context qualifies, each once, and waits until all of them have finished. An operation qualifies when it requires exactly one context, of the evaluated context's type, and its qualifications hold when its turn comes ([S-WHEN-1](#s-when-1)). If none qualifies, nothing happens, and that isn't an error.
 - **Example:** `evaluate "Hello World!" as Console Message` performs `Write Console Message : operation <message>`, and only then does the evaluating operation continue.
 - **Details:** What a performed operation evaluates is waited for in the same way, however deep it goes. `when initialized` holds only at startup, so an operation qualified by it never occurs because of an `evaluate`.
 - **Why:** An operation says what it applies to and when. Adding one never means changing the code that causes it to occur.
 - **Analyzer:** Records what each operation requires and what each `evaluate` evaluates.
 - **Not decided:** An `evaluate` that doesn't wait (the book's `\evaluate`), and one that depends on whether another performed anything (`or`, `and`).
-- **In 0.2:** qualifications can be conditions, which are checked as [S-WHEN-1](#s-when-1) says.
 - **Feature:** [L003](../Features/FeatureMap.html#L003) · **Grammar:** [G-EVAL-1](Grammar.md#g-eval-1), [G-OP-2](Grammar.md#g-op-2) · **Since:** 0.1
 
 ### S-EVAL-2
@@ -228,8 +227,8 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Example:** If two operations require a `Count` and the first sets it to `0`, a second with `when count > 0` doesn't occur.
 - **Details:** This is meant: a change to a context affects the operations still waiting for their turn. An operation that must not be affected can be given a new context instead. Which operation goes first follows [S-ORD-1](#s-ord-1). Checking a condition never changes anything.
 - **Why:** The book's operations wait for others to fill in a context before they check it.
-- **Analyzer:** Rejects comparing values of different kinds.
-- **Feature:** [L010](../Features/FeatureMap.html#L010) · **Grammar:** [G-OP-4](Grammar.md#g-op-4) · **Since:** 0.2, specified and not built yet
+- **Analyzer:** Rejects comparing values of different kinds (`RL2022`).
+- **Feature:** [L010](../Features/FeatureMap.html#L010) · **Grammar:** [G-OP-4](Grammar.md#g-op-4) · **Since:** 0.2
 
 ### S-AS-1
 

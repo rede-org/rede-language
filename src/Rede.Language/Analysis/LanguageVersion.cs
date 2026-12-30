@@ -86,6 +86,9 @@ public enum LanguageFeature
 
     /// <summary>L017: a value inside a string.</summary>
     TextWithValues,
+
+    /// <summary>L010: a qualification that compares two values.</summary>
+    Conditions,
 }
 
 public static class LanguageFeatures
@@ -108,6 +111,7 @@ public static class LanguageFeatures
         LanguageFeature.Grouping => "Putting a value in parentheses",
         LanguageFeature.Converting => "Converting a value with 'to'",
         LanguageFeature.TextWithValues => "Putting a value in a string",
+        LanguageFeature.Conditions => "A condition other than 'when initialized'",
         _ => feature.ToString(),
     };
 

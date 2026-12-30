@@ -150,6 +150,23 @@ public abstract record IrQualification(SourceLocation? Location);
 /// <summary><c>when initialized</c>: the operation occurs when the application starts (S-INIT-1).</summary>
 public sealed record IrWhenInitialized(SourceLocation? Location) : IrQualification(Location);
 
+/// <summary>How an <see cref="IrCondition"/> compares its left side with its right side (S-WHEN-1).</summary>
+public enum IrComparisonKind
+{
+    Equal,
+    Less,
+    Greater,
+    LessOrEqual,
+    GreaterOrEqual,
+}
+
+/// <summary>
+/// G-OP-4: <c>when [not] left comparison right</c>. Both sides are of type <c>Num</c>, or for
+/// <see cref="IrComparisonKind.Equal"/> possibly both <c>String</c>.
+/// </summary>
+public sealed record IrCondition(
+    bool IsNegated, IrComparisonKind Comparison, IrExpression Left, IrExpression Right, SourceLocation? Location) : IrQualification(Location);
+
 // ---- Procedural code (operation bodies) ----
 
 public abstract record IrStatement(SourceLocation? Location);

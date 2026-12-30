@@ -72,11 +72,20 @@ public enum TokenKind
     /// <summary><c>?</c> ends an operation's qualifications and introduces its logic.</summary>
     Question,
 
-    /// <summary><c>&lt;</c> opens an operation's parameters, or the contexts evaluated together.</summary>
+    /// <summary><c>&lt;</c> opens an operation's parameters, or the contexts evaluated together. In a condition, compares two values.</summary>
     LessThan,
 
-    /// <summary><c>&gt;</c> closes what <c>&lt;</c> opened.</summary>
+    /// <summary><c>&gt;</c> closes what <c>&lt;</c> opened. In a condition, compares two values.</summary>
     GreaterThan,
+
+    /// <summary><c>=</c> compares two values (G-OP-4).</summary>
+    EqualsSign,
+
+    /// <summary><c>&lt;=</c> compares two values (G-OP-4).</summary>
+    LessThanOrEqual,
+
+    /// <summary><c>&gt;=</c> compares two values (G-OP-4).</summary>
+    GreaterThanOrEqual,
 
     /// <summary><c>::</c> separates a declaration's name from its description.</summary>
     DoubleColon,
@@ -193,6 +202,10 @@ public sealed record SyntaxTrivia(SyntaxTriviaKind Kind, TextSpan Span, string T
 
 public static class TokenFacts
 {
+    /// <summary>Whether <paramref name="kind"/> compares two values (G-OP-4).</summary>
+    public static bool IsComparison(TokenKind kind) => kind
+        is TokenKind.EqualsSign or TokenKind.LessThan or TokenKind.GreaterThan or TokenKind.LessThanOrEqual or TokenKind.GreaterThanOrEqual;
+
     /// <summary>Whether a string's closing quote is missing (reported by the lexer, RL0002).</summary>
     public static bool IsUnclosedString(Token token)
     {
@@ -268,6 +281,9 @@ public static class TokenFacts
         TokenKind.Question => "'?'",
         TokenKind.LessThan => "'<'",
         TokenKind.GreaterThan => "'>'",
+        TokenKind.EqualsSign => "'='",
+        TokenKind.LessThanOrEqual => "'<='",
+        TokenKind.GreaterThanOrEqual => "'>='",
         TokenKind.DoubleColon => "'::'",
         TokenKind.Colon => "':'",
         TokenKind.Comma => "','",

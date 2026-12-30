@@ -89,6 +89,19 @@ public static class IrPrinter
 
             foreach (var qualification in operation.Qualifications)
             {
+                if (qualification is IrCondition condition)
+                {
+                    builder.Append(condition.IsNegated ? "    when not " : "    when ").AppendLine(condition.Comparison switch
+                    {
+                        IrComparisonKind.LessOrEqual => "less or equal",
+                        IrComparisonKind.GreaterOrEqual => "greater or equal",
+                        var other => other.ToString().ToLowerInvariant(),
+                    });
+                    PrintExpression(builder, condition.Left, 3);
+                    PrintExpression(builder, condition.Right, 3);
+                    continue;
+                }
+
                 builder.Append("    ").AppendLine(qualification switch
                 {
                     IrWhenInitialized => "when initialized",

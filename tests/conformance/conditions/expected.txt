@@ -1,0 +1,97 @@
+program (language 0.2, complete)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Count "a Num left to count"
+    field itself : Num (primary), default 0
+  context $app:Answer "a String"
+    field itself : String (primary), default ""
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Count Down "counts down a Count"
+    depends on $app:Count, rede.console:Console Message
+    parameter count : $app:Count
+    when greater
+      read itself : Num
+        input count : $app:Count
+      literal Num 0
+    body
+      evaluate
+        as rede.console:Console Message
+          convert : String
+            read itself : Num
+              input count : $app:Count
+      evaluate
+        operator subtract : $app:Count
+          input count : $app:Count
+          literal Num 1
+  operation $app:Finish "ends a Count"
+    depends on $app:Count, rede.console:Console Message
+    parameter count : $app:Count
+    when equal
+      read itself : Num
+        input count : $app:Count
+      literal Num 0
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Done!"
+  operation $app:Fizz "a Count"
+    depends on $app:Count, rede.console:Console Message
+    parameter count : $app:Count
+    when equal
+      read itself : Num
+        operator remainder : $app:Count
+          input count : $app:Count
+          literal Num 3
+      literal Num 0
+    when not equal
+      read itself : Num
+        operator remainder : $app:Count
+          input count : $app:Count
+          literal Num 5
+      literal Num 0
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Fizz"
+  operation $app:In Range "a Count"
+    depends on $app:Count, rede.console:Console Message
+    parameter count : $app:Count
+    when greater or equal
+      read itself : Num
+        input count : $app:Count
+      literal Num 1
+    when less or equal
+      read itself : Num
+        input count : $app:Count
+      literal Num 100
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "In range"
+  operation $app:Agree "an Answer"
+    depends on $app:Answer, rede.console:Console Message
+    parameter answer : $app:Answer
+    when equal
+      read itself : String
+        input answer : $app:Answer
+      literal String "yes"
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Good!"
+  operation $app:Start
+    depends on $app:Count
+    when initialized
+    when less
+      literal Num 1
+      literal Num 2
+    body
+      evaluate
+        as $app:Count
+          literal Num 10
+0 error(s), 0 warning(s)

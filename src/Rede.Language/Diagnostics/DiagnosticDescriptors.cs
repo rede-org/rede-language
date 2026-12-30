@@ -24,7 +24,7 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor ExpectedDataName = Error("RL1004", "Expected a data name or 'itself' but found {0}.");                     // G-DATA-3
     public static readonly DiagnosticDescriptor ExpectedStandInValue = Error("RL1005", "Expected a number or string inside '[' and ']' but found {0}.");    // G-DATA-4
     public static readonly DiagnosticDescriptor ExpectedQualification = Error("RL1006", "Expected a qualification (such as 'when initialized'), '?' or '.' but found {0}."); // G-OP-3
-    public static readonly DiagnosticDescriptor ExpectedInitialized = Error("RL1007", "Expected 'initialized' after 'when' but found {0}; other conditions are not supported yet."); // G-OP-3
+    public static readonly DiagnosticDescriptor ExpectedInitialized = Error("RL1007", "Expected 'initialized' or a condition (such as 'count > 0') after 'when' but found {0}."); // G-OP-3
     public static readonly DiagnosticDescriptor ExpectedStatement = Error("RL1008", "Expected a statement (such as 'evaluate') but found {0}.");            // G-OP-1
     public static readonly DiagnosticDescriptor ExpectedValue = Error("RL1009", "Expected a value (such as a string, a number or an input context) but found {0}.");                     // G-VAL-1, G-VAL-4
     public static readonly DiagnosticDescriptor ExpectedName = Error("RL1010", "Expected a name but found {0}.");                                          // G-NAME-1
@@ -33,6 +33,9 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor ValueTooDeep = Error("RL1012", "This value has more than {0} parts inside each other, which is too many. Work out some of them separately."); // G-VAL-6, G-VAL-7
 
     public static readonly DiagnosticDescriptor StandInWithValues = Error("RL1013", "A stand-in can't have values in it, since it is the same for every new instance."); // G-DATA-4, G-LEX-5
+
+    public static readonly DiagnosticDescriptor ExpectedComparison = Error("RL1014", "Expected a comparison ('=', '<', '>', '<=' or '>=') after the value but found {0}; a value isn't a condition by itself."); // G-OP-4
+    public static readonly DiagnosticDescriptor ChainedComparison = Error("RL1015", "A condition compares only two values; write another condition for the rest, as in 'when 0 < count, when count < 5'."); // G-OP-4
 
     // ---- RL2xxx: semantics ----
     public static readonly DiagnosticDescriptor DuplicateName = Error("RL2001", "'{0}' is already declared ({1}).");                                       // G-NAME-1
@@ -60,6 +63,8 @@ public static class DiagnosticDescriptors
 
     public static readonly DiagnosticDescriptor NoConversion = Error("RL2020", "{0} can't be converted to '{1}'; only a number can be converted, and only to text."); // G-VAL-8
     public static readonly DiagnosticDescriptor NothingToConvert = Error("RL2021", "{0} doesn't need converting to '{1}'; {2}.");                       // G-VAL-8
+
+    public static readonly DiagnosticDescriptor ComparisonMismatch = Error("RL2022", "'{0}' can't compare {1} with {2}; {3}.");                       // G-OP-4
 
     // ---- RL3xxx: capabilities ----
     public static readonly DiagnosticDescriptor DuplicateCapability = Error("RL3001", "Capability '{0}' is included more than once.");

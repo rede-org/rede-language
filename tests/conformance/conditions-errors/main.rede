@@ -1,0 +1,28 @@
+Count :: a Num : context.
+Segment :: Num, Num : context start, finish.
+
+`RL1014: a number isn't true or false.`
+No Comparison :: a Count : operation <count> when count?
+    evaluate count.
+
+`RL1015: only two values are compared.`
+Chained :: a Count : operation <count> when 0 < count < 5?
+    evaluate count.
+
+`RL2022: a number and text, and an order that text doesn't have.`
+Different Kinds :: a Count : operation <count> when count = "0"?
+    evaluate count.
+Text Order :: a Count : operation <count> when "a" < "b"?
+    evaluate count.
+
+`RL2010: a Segment has no primary value.`
+No Primary Value :: a Segment : operation <segment> when segment > 0?
+    evaluate segment.
+
+`RL1007: something must follow 'when'.`
+Nothing :: a Count : operation <count> when?
+    evaluate count.
+
+`RL1011: without contexts or a start, a condition is never checked.`
+Never :: operation when 1 = 1?
+    evaluate 1 as Count.

@@ -29,6 +29,8 @@
     <tr><td><code>operations</code></td><td>What each requires, when it occurs, whether it is external, and its logic</td></tr>
   </table></div>
   <p>Every declaration also has its place in the source, and <code>dependsOn</code>, the declarations it refers to.</p>
+  <h3>When an operation occurs</h3>
+  <p>Its <code>parameters</code> say which contexts it requires, and its <code>qualifications</code> must all hold. A qualification is <code>whenInitialized</code> (<a href="FeatureMap.html#L002">L002</a>) or a <code>condition</code> (<a href="FeatureMap.html#L010">L010</a>).</p>
   <h3>What logic is made of</h3>
   <p>Each part of an operation's logic has a <code>kind</code>. A value also has its <code>type</code>.</p>
   <div class="scroll"><table>

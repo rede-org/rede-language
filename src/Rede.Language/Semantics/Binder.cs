@@ -362,24 +362,35 @@ internal sealed class ProgramBinder(
                 i < types.Count ? types[i].Location : null));
         }
 
-        // G-OP-3: qualifications.
+        var scope = new LogicScope(source, symbol.LanguageVersion, symbol.Name, parameters.ToImmutable(), dependsOn);
+
+        // G-OP-3, G-OP-4: qualifications.
         var qualifications = ImmutableArray.CreateBuilder<IrQualification>();
         foreach (var qualification in syntax.Qualifications)
         {
+            var location = new SourceLocation(source, qualification.Span);
             if (qualification is WhenInitializedSyntax { WhenKeyword.IsMissing: false, InitializedKeyword.IsMissing: false })
             {
-                var location = new SourceLocation(source, qualification.Span);
-                if (syntax.Parameters is not null && qualifications.Count == 0)
+                if (syntax.Parameters is not null && !qualifications.Any(q => q is IrWhenInitialized))
                 {
                     diagnostics.Report(DiagnosticDescriptors.InitializedWithParameters, location, symbol.Name);
                 }
 
                 qualifications.Add(new IrWhenInitialized(location));
             }
+            else if (qualification is WhenConditionSyntax condition && BindCondition(condition, location, scope) is { } bound)
+            {
+                qualifications.Add(bound);
+            }
+        }
+
+        // G-OP-1: a condition says which contexts an operation occurs for, so it needs contexts or a start.
+        if (syntax.Parameters is null && types.Count == 0 && qualifications.Count > 0 && qualifications.All(q => q is IrCondition))
+        {
+            diagnostics.Report(DiagnosticDescriptors.ExpectedEvaluationCondition, qualifications[0].Location, "only a condition");
         }
 
         // The logic.
-        var scope = new LogicScope(source, symbol.LanguageVersion, symbol.Name, parameters.ToImmutable(), dependsOn);
         var body = ImmutableArray.CreateBuilder<IrStatement>();
         foreach (var statement in syntax.Statements)
         {
@@ -404,6 +415,57 @@ internal sealed class ProgramBinder(
     /// <summary>What an operation's logic is bound with: its source and language version, its name, its input contexts, and what it depends on so far.</summary>
     private sealed record LogicScope(
         SourceText Source, LanguageVersion LanguageVersion, string Operation, IReadOnlyList<IrParameter> Parameters, List<IrSymbolId> DependsOn);
+
+    /// <summary>G-OP-4: both sides must be numbers, or for <c>=</c> both text (S-WHEN-1). Null if the condition isn't valid, which is reported.</summary>
+    private IrCondition? BindCondition(WhenConditionSyntax condition, SourceLocation location, LogicScope scope)
+    {
+        if (!RequireFeature(LanguageFeature.Conditions, scope.LanguageVersion, location) || condition.Comparison.IsMissing)
+        {
+            return null;
+        }
+
+        var left = BindExpression(condition.Left, scope);
+        var right = BindExpression(condition.Right, scope);
+        var written = condition.Comparison.Text;
+        var kind = condition.Comparison.Kind switch
+        {
+            TokenKind.LessThan => IrComparisonKind.Less,
+            TokenKind.GreaterThan => IrComparisonKind.Greater,
+            TokenKind.LessThanOrEqual => IrComparisonKind.LessOrEqual,
+            TokenKind.GreaterThanOrEqual => IrComparisonKind.GreaterOrEqual,
+            _ => IrComparisonKind.Equal,
+        };
+
+        var isValid = CheckSide(left.Type, condition.Left, "its left side");
+        isValid &= CheckSide(right.Type, condition.Right, "its right side");
+        if (!isValid)
+        {
+            return null;
+        }
+
+        var type = IsNumber(left.Type) ? RedeType.Num : RedeType.String;
+        var problem = IsNumber(left.Type) != IsNumber(right.Type) ? "both must be numbers, or both text"
+            : type == RedeType.String && kind != IrComparisonKind.Equal ? "text can only be compared with '='"
+            : null;
+        if (problem is not null)
+        {
+            diagnostics.Report(DiagnosticDescriptors.ComparisonMismatch, location, written, Describe(left.Type), Describe(right.Type), problem);
+            return null;
+        }
+
+        return new IrCondition(condition.NotKeyword is not null, kind, ReadPrimary(left, type), ReadPrimary(right, type), location);
+
+        bool CheckSide(RedeType side, ExpressionSyntax syntax, string place)
+        {
+            if (IsNumber(side) || IsText(side))
+            {
+                return true;
+            }
+
+            ReportOperand(side, null, syntax, "it can't be compared", $"'{written}' compares numbers or text", place, scope);
+            return false;
+        }
+    }
 
     /// <summary>G-EVAL-1: only contexts can be evaluated, one or several together (G-VAL-3).</summary>
     private IrEvaluate BindEvaluate(EvaluateStatementSyntax evaluate, LogicScope scope)

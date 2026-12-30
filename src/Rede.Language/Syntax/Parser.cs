@@ -21,6 +21,7 @@ internal sealed class Parser
     internal const int MaxValueDepth = 100;
 
     private readonly SourceText _source;
+    private readonly LanguageVersion _languageVersion;
     private readonly DiagnosticBag _diagnostics;
     private readonly Token[] _tokens;
     private int _position;
@@ -39,6 +40,7 @@ internal sealed class Parser
     public Parser(SourceText source, LanguageVersion languageVersion, DiagnosticBag diagnostics)
     {
         _source = source;
+        _languageVersion = languageVersion;
         _diagnostics = diagnostics;
 
         // Bad tokens were already diagnosed by the lexer and the grammar never consumes them. To stay
@@ -435,17 +437,52 @@ internal sealed class Parser
         return new ParameterListSyntax(lessThan, names.ToImmutable(), separators.ToImmutable(), greaterThan);
     }
 
-    /// <summary>G-OP-3: <c>when initialized</c> (the only qualification so far).</summary>
+    /// <summary>G-OP-3, G-OP-4: <c>when initialized</c>, or <c>when [not] value comparison value</c>.</summary>
     private QualificationSyntax ParseQualification()
     {
         var when = Current.Kind == TokenKind.WhenKeyword
             ? NextToken()
             : Missing(TokenKind.WhenKeyword, DiagnosticDescriptors.ExpectedQualification);
-        var initialized = Current.Kind == TokenKind.InitializedKeyword
-            ? NextToken()
-            : Missing(TokenKind.InitializedKeyword, DiagnosticDescriptors.ExpectedInitialized);
-        return new WhenInitializedSyntax(when, initialized);
+        if (Current.Kind == TokenKind.InitializedKeyword)
+        {
+            return new WhenInitializedSyntax(when, NextToken());
+        }
+
+        var not = Current.Kind == TokenKind.NotKeyword ? NextToken() : null;
+        if (not is null && !AtValueStart())
+        {
+            return new WhenInitializedSyntax(when, Missing(TokenKind.InitializedKeyword, DiagnosticDescriptors.ExpectedInitialized));
+        }
+
+        var areAvailable = LanguageFeatures.IsAvailable(LanguageFeature.Conditions, _languageVersion);
+        var left = ParseExpression();
+        if (!TokenFacts.IsComparison(Current.Kind))
+        {
+            // Before 0.2, nothing is a condition, which the binder reports.
+            var comparison = areAvailable
+                ? Missing(TokenKind.EqualsSign, DiagnosticDescriptors.ExpectedComparison)
+                : new Token(TokenKind.EqualsSign, new TextSpan(Current.FullSpan.Start, 0), string.Empty, IsMissing: true);
+            return new WhenConditionSyntax(when, not, left, comparison, new MissingExpressionSyntax(Current.FullSpan.Start));
+        }
+
+        var condition = new WhenConditionSyntax(when, not, left, NextToken(), ParseExpression());
+        if (TokenFacts.IsComparison(Current.Kind))
+        {
+            if (areAvailable)
+            {
+                Report(DiagnosticDescriptors.ChainedComparison, Current.Span);
+            }
+
+            SkipTokensUntil(() => Current.Kind is TokenKind.Comma or TokenKind.Question or TokenKind.Period or TokenKind.EndOfFile || AtDeclarationStart());
+        }
+
+        return condition;
     }
+
+    /// <summary>Whether a value can start here.</summary>
+    private bool AtValueStart() => Current.Kind
+        is TokenKind.String or TokenKind.StringStart or TokenKind.Number or TokenKind.Minus or TokenKind.OpenParenthesis
+        || (Current.Kind == TokenKind.Word && !AtDeclarationStart());
 
     /// <summary>G-EVAL-1: a statement of operation logic; <c>evaluate value</c> is the only one so far.</summary>
     private StatementSyntax ParseStatement()
