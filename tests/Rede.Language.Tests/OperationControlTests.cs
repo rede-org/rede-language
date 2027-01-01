@@ -8,7 +8,7 @@ using Rede.Language.Text;
 
 namespace Rede.Language.Tests;
 
-/// <summary>How operations relate to each other: their order.</summary>
+/// <summary>How operations relate to each other: their order, and whether one depends on another.</summary>
 public class OperationControlTests
 {
     private const string Declarations = """
@@ -121,6 +121,44 @@ public class OperationControlTests
         var json = Json(result);
         Assert.Contains("\"ordering\":[{\"relation\":\"before\",\"operation\":\"$app:B\",\"location\":", json);
         Assert.Contains("{\"relation\":\"afterAll\",\"location\":", json);
+    }
+
+    // ---- L019: with and without ----
+
+    [Theory]
+    [InlineData("", "with A, after A", "without A")]
+    [InlineData("before C", "with A, without C", "")]
+    [InlineData("", "with A, with A, after all", "with A")]
+    public void Dependences_that_agree_are_fine(params string[] qualifications) => AssertReports(Operations(qualifications));
+
+    [Theory]
+    [InlineData("RL2031", "without B", "without A")]
+    [InlineData("RL2031", "with B, before B", "")]
+    [InlineData("RL2031", "with A")]
+    [InlineData("RL2032", "after all", "without A")]
+    [InlineData("RL2034", "with B, without B", "")]
+    [InlineData("RL1010", "with all", "")]
+    [InlineData("RL1010", "with", "")]
+    [InlineData("RL2008", "without X", "")]
+    [InlineData("RL2009", "without Text", "")]
+    public void Reports_dependences_that_cant_hold(string code, params string[] qualifications) => AssertReports(Operations(qualifications), code);
+
+    [Fact]
+    public void A_dependence_isnt_a_reason_to_occur() => AssertReports("A :: operation with B.\nB :: operation when initialized.", "RL1011");
+
+    [Theory]
+    [InlineData("with B")]
+    [InlineData("when score > 0, without B")]
+    public void An_older_program_is_told_which_version_a_dependence_needs(string qualifications) =>
+        Assert.Equal(["RL9002"], Analyze(Operations(qualifications, ""), "0.2.0").Diagnostics.Select(d => d.Code));
+
+    [Fact]
+    public void Serializes_dependences()
+    {
+        var json = Json(Analyze(Operations("with B, without C", "", "")));
+
+        Assert.Contains("\"qualifications\":[{\"kind\":\"with\",\"operation\":\"$app:B\",", json);
+        Assert.Contains("{\"kind\":\"without\",\"operation\":\"$app:C\",", json);
     }
 
     [Fact]

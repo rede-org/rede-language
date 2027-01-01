@@ -1,0 +1,50 @@
+main.rede(4,38): error RL2031: These orders contradict each other: 'First' comes before 'Second', which comes before 'First'.
+main.rede(8,38): error RL2031: These orders contradict each other: 'Early' comes before 'Other', which comes before 'Early'.
+main.rede(12,50): error RL2034: 'Never' can't be both 'with' and 'without' 'Other'.
+main.rede(16,38): error RL2032: 'Later' can't come after 'Last', which is 'after all'.
+main.rede(19,38): error RL2030: 'Start' can't refer to 'Other', since they never occur for the same reason.
+program (language 0.3.0, partial)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Count "a Num"
+    field itself : Num (primary), default 0
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:First "a Count"
+    depends on $app:Count, $app:Second
+    parameter count : $app:Count
+    without $app:Second
+  operation $app:Second "a Count"
+    depends on $app:Count, $app:First
+    parameter count : $app:Count
+    without $app:First
+  operation $app:Early "a Count"
+    depends on $app:Count, $app:Other
+    parameter count : $app:Count
+    with $app:Other
+    before $app:Other
+  operation $app:Other "a Count"
+    depends on $app:Count
+    parameter count : $app:Count
+  operation $app:Never "a Count"
+    depends on $app:Count, $app:Other
+    parameter count : $app:Count
+    with $app:Other
+    without $app:Other
+  operation $app:Last "a Count"
+    depends on $app:Count
+    parameter count : $app:Count
+    after all
+  operation $app:Later "a Count"
+    depends on $app:Count, $app:Last
+    parameter count : $app:Count
+    with $app:Last
+  operation $app:Start
+    depends on $app:Other
+    when initialized
+    without $app:Other
+5 error(s), 0 warning(s)

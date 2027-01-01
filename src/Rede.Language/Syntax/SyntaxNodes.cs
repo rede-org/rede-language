@@ -297,6 +297,15 @@ public sealed class OrderSyntax(Token keyword, Token? allKeyword, NameSyntax? na
     public override IEnumerable<Token> DescendantTokens() => AllKeyword is null ? Name!.DescendantTokens().Prepend(Keyword) : [Keyword, AllKeyword];
 }
 
+/// <summary>G-OP-6: <c>with Operation Name</c> or <c>without Operation Name</c>.</summary>
+public sealed class DependenceSyntax(Token keyword, NameSyntax name) : QualificationSyntax
+{
+    /// <summary><c>with</c> or <c>without</c>.</summary>
+    public Token Keyword { get; } = keyword;
+    public NameSyntax Name { get; } = name;
+    public override IEnumerable<Token> DescendantTokens() => Name.DescendantTokens().Prepend(Keyword);
+}
+
 /// <summary>G-OP-4: <c>when [not] value comparison value</c>. The comparison may be missing, and then so is the right value.</summary>
 public sealed class WhenConditionSyntax(
     Token whenKeyword, Token? notKeyword, ExpressionSyntax left, Token comparison, ExpressionSyntax right) : QualificationSyntax

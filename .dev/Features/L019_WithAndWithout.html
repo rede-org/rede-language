@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L019: with and without (in design)</title>
+<title>L019: with and without</title>
 <link rel="stylesheet" href="features.css">
 </head>
 <body>
 <main>
 <header>
   <h1>L019 · <code>with</code> and <code>without</code></h1>
-  <p>Stage: <b>in design</b>, for language 0.3.0. The design is settled, and nothing here is built yet.</p>
-  <p class="small">Builds on <a href="FeatureMap.html#L005">L005</a>. Part of the <a href="Plan-0.3.0.html">0.3.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+  <p>Stage: <b>implemented</b>, since language 0.3.0 and IR version 1.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L005">L005</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
 <section id="summary">
@@ -21,13 +21,13 @@
 
 <section id="behaviour">
   <h2>Behaviour</h2>
-<pre><code>Divisible By 15 :: checks a Count : operation &lt;count&gt; when count % 15 = 0?
+<pre><code>Divisible By Fifteen :: checks a Count : operation &lt;count&gt; when count % 15 = 0?
     evaluate "Fizz Buzz" as Console Message.
 
-Divisible By 3 :: checks a Count : operation &lt;count&gt; when count % 3 = 0, without Divisible By 15?
+Divisible By Three :: checks a Count : operation &lt;count&gt; when count % 3 = 0, without Divisible By Fifteen?
     evaluate "Fizz" as Console Message.
 
-Celebrate :: celebrates a Count : operation &lt;count&gt; with Divisible By 15?
+Celebrate :: celebrates a Count : operation &lt;count&gt; with Divisible By Fifteen?
     evaluate "Both!" as Console Message.</code></pre>
   <ul>
     <li><b><code>with</code> needs the named operation to have occurred,</b> and <code>without</code> needs it not to have.</li>
@@ -38,10 +38,10 @@ Celebrate :: celebrates a Count : operation &lt;count&gt; with Divisible By 15?
   <h3>What is reported</h3>
   <div class="scroll"><table>
     <tr><th>Written</th><th>Why it is an error</th></tr>
-    <tr><td><code>without Second</code> and <code>without First</code>, in each other</td><td>Each waits for the other (new code)</td></tr>
-    <tr><td><code>with Report, before Report</code></td><td><code>with</code> already means after (new code)</td></tr>
-    <tr><td><code>with Report, without Report</code></td><td>Both can't hold (new code)</td></tr>
-    <tr><td><code>without Report</code>, where <code>Report</code> is <code>after all</code></td><td>Nothing comes after it (new code)</td></tr>
+    <tr><td><code>without Second</code> and <code>without First</code>, in each other</td><td>Each waits for the other (<code>RL2031</code>)</td></tr>
+    <tr><td><code>with Report, before Report</code></td><td><code>with</code> already means after (<code>RL2031</code>)</td></tr>
+    <tr><td><code>with Report, without Report</code></td><td>Both can't hold (<code>RL2034</code>)</td></tr>
+    <tr><td><code>without Report</code>, where <code>Report</code> is <code>after all</code></td><td>Nothing comes after it (<code>RL2032</code>)</td></tr>
   </table></div>
 </section>
 
@@ -57,12 +57,30 @@ Celebrate :: celebrates a Count : operation &lt;count&gt; with Divisible By 15?
 
 <section id="how-it-works">
   <h2>How it works</h2>
-  <p>The checker adds each <code>with</code> and <code>without</code> to the graph of orders, so loops through them are found too. The IR gains two kinds of qualification, <code>with</code> and <code>without</code>. A compiler that doesn't know them refuses the program instead of ignoring them.</p>
-  <p>The runtime remembers, for each startup, evaluation and parent, which operations occurred.</p>
+  <p>The checker treats each as <code>after</code> the named operation, so loops through them are found too. In the IR, both are kinds of qualification:</p>
+<pre><code>{ "kind": "without", "operation": "$app:Divisible By Fifteen" }</code></pre>
+  <ul>
+    <li><b>The order they state isn't repeated</b> in the operation's <code>ordering</code>.</li>
+    <li><b>An older compiler refuses them,</b> because it doesn't know the kinds.</li>
+    <li><b>The runtime remembers</b> which operations occurred, separately for each startup, evaluation and parent.</li>
+  </ul>
 </section>
 
 <section id="record">
   <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>Reading them</td><td><code>ParseQualification</code> in <code>Syntax/Parser.cs</code></td></tr>
+    <tr><td>Finding the other operation</td><td><code>BindDependence</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>Checking them together with the orders</td><td><code>Semantics/OperationOrder.cs</code></td></tr>
+    <tr><td>What they become</td><td><code>IrDependence</code> in <code>Ir/IrNodes.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance cases:</b> <code>with-and-without</code> and <code>with-and-without-errors</code>.</li>
+    <li><b>Unit tests:</b> <code>OperationControlTests</code>.</li>
+  </ul>
   <h3>Known limits</h3>
   <ul>
     <li><b>They ask about one operation each.</b> Several are written one by one, and all have to hold.</li>

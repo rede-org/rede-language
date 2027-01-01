@@ -437,13 +437,15 @@ internal sealed class Parser
         return new ParameterListSyntax(lessThan, names.ToImmutable(), separators.ToImmutable(), greaterThan);
     }
 
-    private bool AtQualification() => Current.Kind == TokenKind.WhenKeyword || AtOrder();
+    private bool AtQualification() => Current.Kind == TokenKind.WhenKeyword || AtOrder() || AtDependence();
 
     private bool AtOrder() => AtLaterKeyword("before", TokenKind.BeforeKeyword) || AtLaterKeyword("after", TokenKind.AfterKeyword);
 
+    private bool AtDependence() => AtLaterKeyword("with", TokenKind.WithKeyword) || AtLaterKeyword("without", TokenKind.WithoutKeyword);
+
     /// <summary>
     /// G-OP-3, G-OP-4: <c>when initialized</c>, or <c>when [not] value comparison value</c>. G-OP-5: <c>before</c> or
-    /// <c>after</c>, and <c>all</c> or a name.
+    /// <c>after</c>, and <c>all</c> or a name. G-OP-6: <c>with</c> or <c>without</c>, and a name.
     /// </summary>
     private QualificationSyntax ParseQualification()
     {
@@ -452,9 +454,12 @@ internal sealed class Parser
             var keyword = NextToken();
             return Current.Kind == TokenKind.AllKeyword
                 ? new OrderSyntax(keyword, NextToken(), null)
-                : new OrderSyntax(keyword, null, AtDeclarationStart()
-                    ? new NameSyntax([Missing(TokenKind.Word, DiagnosticDescriptors.ExpectedName)])
-                    : ParseName(DiagnosticDescriptors.ExpectedName));
+                : new OrderSyntax(keyword, null, ParseOperationName());
+        }
+
+        if (AtDependence())
+        {
+            return new DependenceSyntax(NextToken(), ParseOperationName());
         }
 
         var when = Current.Kind == TokenKind.WhenKeyword
@@ -495,6 +500,11 @@ internal sealed class Parser
 
         return condition;
     }
+
+    /// <summary>The name of another operation. The name of the next declaration isn't one, so then it is missing.</summary>
+    private NameSyntax ParseOperationName() => AtDeclarationStart()
+        ? new NameSyntax([Missing(TokenKind.Word, DiagnosticDescriptors.ExpectedName)])
+        : ParseName(DiagnosticDescriptors.ExpectedName);
 
     /// <summary>Whether a value can start here.</summary>
     private bool AtValueStart() => Current.Kind

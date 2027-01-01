@@ -167,6 +167,8 @@ public sealed record IrParameterDto
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(IrWhenInitializedDto), "whenInitialized")]
 [JsonDerivedType(typeof(IrConditionDto), "condition")]
+[JsonDerivedType(typeof(IrWithDto), "with")]
+[JsonDerivedType(typeof(IrWithoutDto), "without")]
 public abstract record IrQualificationDto
 {
     public LocationDto? Location { get; init; }
@@ -194,6 +196,23 @@ public sealed record IrConditionDto : IrQualificationDto
     public required IrExpressionDto Left { get; init; }
 
     public required IrExpressionDto Right { get; init; }
+}
+
+/// <summary>
+/// Another operation must have occurred for the same reason (grammar G-OP-6, semantics S-WITH-1). That one has its turn first,
+/// which the operation's <c>ordering</c> doesn't repeat.
+/// </summary>
+public sealed record IrWithDto : IrQualificationDto
+{
+    /// <summary>Id of the other operation.</summary>
+    public required string Operation { get; init; }
+}
+
+/// <summary>Another operation must not have occurred for the same reason. It too has its turn first. See <see cref="IrWithDto"/>.</summary>
+public sealed record IrWithoutDto : IrQualificationDto
+{
+    /// <summary>Id of the other operation.</summary>
+    public required string Operation { get; init; }
 }
 
 /// <summary>

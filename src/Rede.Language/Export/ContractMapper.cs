@@ -101,6 +101,8 @@ public static class ContractMapper
                     {
                         IrWhenInitialized => (IrQualificationDto)new IrWhenInitializedDto { Location = ToDtoOrNull(q.Location) },
                         IrCondition condition => ToDto(condition),
+                        IrDependence { IsNegated: false } with => new IrWithDto { Operation = with.Operation.ToString(), Location = ToDtoOrNull(q.Location) },
+                        IrDependence without => new IrWithoutDto { Operation = without.Operation.ToString(), Location = ToDtoOrNull(q.Location) },
                         _ => throw new InvalidOperationException($"No contract mapping for {q.GetType().Name}."),
                     }),
                 ],

@@ -1,0 +1,48 @@
+program (language 0.3.0, complete)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Count "a Num"
+    field itself : Num (primary), default 0
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Divisible By Fifteen "checks a Count"
+    depends on $app:Count, rede.console:Console Message
+    parameter count : $app:Count
+    when equal
+      read itself : Num
+        operator remainder : $app:Count
+          input count : $app:Count
+          literal Num 15
+      literal Num 0
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Fizz Buzz"
+  operation $app:Divisible By Three "checks a Count"
+    depends on $app:Count, $app:Divisible By Fifteen, rede.console:Console Message
+    parameter count : $app:Count
+    when equal
+      read itself : Num
+        operator remainder : $app:Count
+          input count : $app:Count
+          literal Num 3
+      literal Num 0
+    without $app:Divisible By Fifteen
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Fizz"
+  operation $app:Celebrate "celebrates a Count"
+    depends on $app:Count, $app:Divisible By Fifteen, $app:Divisible By Three, rede.console:Console Message
+    parameter count : $app:Count
+    with $app:Divisible By Fifteen
+    without $app:Divisible By Three
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Both!"
+0 error(s), 0 warning(s)

@@ -107,6 +107,9 @@ public enum LanguageFeature
 
     /// <summary>L005: <c>before</c> and <c>after</c>.</summary>
     OrderingOperations,
+
+    /// <summary>L019: <c>with</c> and <c>without</c>.</summary>
+    DependingOnOperations,
 }
 
 public static class LanguageFeatures
@@ -136,6 +139,7 @@ public static class LanguageFeatures
         LanguageFeature.NamingValues => "Naming a value with 'is'",
         LanguageFeature.StartingWithContexts => "Starting an application with contexts",
         LanguageFeature.OrderingOperations => "Ordering operations with 'before' and 'after'",
+        LanguageFeature.DependingOnOperations => "Depending on another operation with 'with' or 'without'",
         _ => feature.ToString(),
     };
 

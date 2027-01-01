@@ -4,18 +4,19 @@ using Rede.Language.Text;
 namespace Rede.Language.Semantics;
 
 /// <summary>
-/// G-OP-5: checks the orders that operations state, once all of them are known. Only operations that can occur for the same
+/// G-OP-5, G-OP-6: checks the orders that operations state, once all of them are known. Only operations that can occur for the same
 /// reason have an order, and no order may contradict the others.
 /// </summary>
 internal sealed class OperationOrder(DiagnosticBag diagnostics)
 {
     /// <summary>One operation has its turn before another, because <paramref name="Statement"/> in <paramref name="StatedBy"/> says so.</summary>
-    private sealed record Edge(OperationSymbol First, OperationSymbol Second, OperationSymbol StatedBy, SourceLocation Statement);
+    private sealed record Edge(OperationSymbol First, OperationSymbol Second, OperationSymbol StatedBy, SourceLocation Statement, bool IsDependence = false);
 
     private readonly List<OperationSymbol> _operations = [];
     private readonly Dictionary<OperationSymbol, string?> _reasons = [];
     private readonly Dictionary<OperationSymbol, bool> _ends = []; // true for 'before all', false for 'after all'
     private readonly List<Edge> _edges = [];
+    private readonly Dictionary<(OperationSymbol, OperationSymbol), bool> _dependences = []; // true for 'without'
 
     /// <summary>Adds an operation, and what it occurs for; null if that isn't known.</summary>
     public void Add(OperationSymbol operation, string? reason)
@@ -36,6 +37,17 @@ internal sealed class OperationOrder(DiagnosticBag diagnostics)
     /// <summary><c>before other</c> or <c>after other</c>.</summary>
     public void Add(OperationSymbol operation, OperationSymbol other, bool isBefore, SourceLocation location) =>
         _edges.Add(isBefore ? new Edge(operation, other, operation, location) : new Edge(other, operation, operation, location));
+
+    /// <summary><c>with other</c> or <c>without other</c>, which also place the operation after the other one (S-WITH-1).</summary>
+    public void AddDependence(OperationSymbol operation, OperationSymbol other, bool isNegated, SourceLocation location)
+    {
+        if (!_dependences.TryAdd((operation, other), isNegated) && _dependences[(operation, other)] != isNegated)
+        {
+            diagnostics.Report(DiagnosticDescriptors.WithAndWithout, location, operation.Name, other.Name);
+        }
+
+        _edges.Add(new Edge(other, operation, operation, location, IsDependence: true));
+    }
 
     public void Check()
     {
@@ -95,7 +107,7 @@ internal sealed class OperationOrder(DiagnosticBag diagnostics)
             return true;
         }
 
-        var hint = edge.StatedBy == beyond && !_ends.ContainsKey(beyond) ? $"; if it can share that place, write '{word} all' here too" : "";
+        var hint = edge.StatedBy == beyond && !edge.IsDependence && !_ends.ContainsKey(beyond) ? $"; if it can share that place, write '{word} all' here too" : "";
         diagnostics.Report(DiagnosticDescriptors.BeyondTheEnd, edge.Statement, beyond.Name, word, end!.Name, hint);
         return false;
     }

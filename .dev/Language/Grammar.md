@@ -499,9 +499,10 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   ```ebnf
   qualifications = qualification , { "," , qualification } ;
   qualification  = "when" , ( "initialized" | condition-test )
-                 | ( "before" | "after" ) , ( "all" | name ) ;
+                 | ( "before" | "after" ) , ( "all" | name )
+                 | ( "with" | "without" ) , name ;
   ```
-- **Meaning:** Qualifications prescribe **when** the operation occurs. `when initialized` is a *circumstantial* qualification: it qualifies the operation when the application starts. A `condition-test` compares two values ([G-OP-4](#g-op-4)). `before` and `after` state an order ([G-OP-5](#g-op-5)). More qualification forms, such as `where`, will be added from the book.
+- **Meaning:** Qualifications prescribe **when** the operation occurs. `when initialized` is a *circumstantial* qualification: it qualifies the operation when the application starts. A `condition-test` compares two values ([G-OP-4](#g-op-4)). `before` and `after` state an order ([G-OP-5](#g-op-5)), and `with` and `without` ask whether another operation occurred ([G-OP-6](#g-op-6)). More qualification forms, such as `where`, will be added from the book.
 - **Semantics:** [S-INIT-1](Semantics.md#s-init-1), [S-INIT-2](Semantics.md#s-init-2)
 - **Constraints:**
   - `when` must be followed by `initialized` or a condition (**RL1007**).
@@ -509,7 +510,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - Anything other than a qualification, `?` or `.` after the parameters is an error (**RL1006**).
 - **Valid examples:** `operation when initialized?`, `operation <settings> when initialized?`. A qualification may be repeated, and qualifications may be on separate lines.
 - **Invalid examples:** `operation <count> when?` (RL1007)
-- **Produces:** the `IrOperation`'s `qualifications` (`whenInitialized` or `condition`), and its `ordering`
+- **Produces:** the `IrOperation`'s `qualifications` (`whenInitialized`, `condition`, `with` or `without`), and its `ordering`
 - **Feature:** [L002](../Features/FeatureMap.html#L002), [L009](../Features/FeatureMap.html#L009)
 - **Since:** 0.1.0
 - **Status:** Implemented
@@ -584,18 +585,19 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Meaning:** `with` needs the named operation to have occurred for the same reason, and `without` needs it not to have. Either places the operation after the named one.
 - **Semantics:** [S-WITH-1](Semantics.md#s-with-1)
 - **Constraints:**
-  - The name and the order follow [G-OP-5](#g-op-5), as if `after` were written with the same name. So naming an operation that is `after all` is an error, and so is adding `before` with the same name (new code).
-  - `with` and `without` can't name the same operation (new code).
+  - The name and the order follow [G-OP-5](#g-op-5), as if `after` were written with the same name. So naming an operation that is `after all` is an error, and so is adding `before` with the same name (**RL2031**).
+  - `with` and `without` can't name the same operation (**RL2034**).
+  - It needs language 0.3.0 (**RL9002**).
 - **Valid examples:**
   - `operation <order> with Accept Order?`
-  - `operation <number> when number % 3 = 0, without Divisible By 15?`
+  - `operation <number> when number % 3 = 0, without Divisible By Fifteen?`
 - **Invalid examples:**
   - `First … without Second?` and `Second … without First?`: each waits for the other.
-- **Produces:** assigned when implemented
+- **Produces:** `IrDependence` (`with` or `without`, and the other operation), one of the `IrOperation`'s `qualifications`
 - **Feature:** [L019](../Features/FeatureMap.html#L019)
 - **Since:** 0.3.0
-- **Status:** Specified
-- **Conformance:** none yet
+- **Status:** Implemented
+- **Conformance:** `with-and-without`, `with-and-without-errors`
 
 ### G-OP-7
 
