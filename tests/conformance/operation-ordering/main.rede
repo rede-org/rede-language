@@ -1,0 +1,21 @@
+Answer :: a String : context.
+
+Report :: reports on an Answer : operation <answer> after all?
+    evaluate "Done." as Console Message.
+
+Check :: checks an Answer : operation <answer> when answer = "yes", after Capture, before Report?
+    evaluate "Checking." as Console Message.
+
+Capture :: reads an Answer : operation <answer> before all?
+    evaluate "Reading." as Console Message.
+
+`Several operations can share an end.`
+Clean Up :: an Answer : operation <answer> after all.
+
+`A capability's operation can be named too.`
+Count Messages :: a Console Message : operation <message> after Write Console Message.
+
+`At the start, what an operation requires makes no difference.`
+Start :: operation when initialized, before Continue?
+    evaluate "yes" as Answer.
+Continue :: an Answer : operation <answer> when initialized.

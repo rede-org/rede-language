@@ -249,7 +249,7 @@ public class ValueBindingTests
     [InlineData("\"7\" to Score", "RL2020", "A String can't be converted to 'Score'; only a number can be converted, and only to text.")]
     [InlineData("segment to Text", "RL2020", "The context 'Segment' can't be converted to 'Text'; only a number can be converted, and only to text.")]
     [InlineData("score to Segment", "RL2010", "'Segment' has no primary value, so nothing can be converted to it.")]
-    [InlineData("score to text", "RL2008", "No context or record named 'text' is declared.")]
+    [InlineData("score to text", "RL2008", "No context or record named 'text' is declared; did you mean 'Text'?")]
     [InlineData("score to Try", "RL2009", "'Try' is an operation, but a context or record is required here.")]
     [InlineData("7 as Text", "RL2011", "A Num can't be used as 'Text', whose primary value is a String; use 'to Text' to convert it.")]
     [InlineData("score as Text", "RL2011", "The context 'Score' can't be used as 'Text', whose primary value is a String; use 'to Text' to convert it.")]

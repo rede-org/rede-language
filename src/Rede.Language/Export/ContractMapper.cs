@@ -108,8 +108,16 @@ public static class ContractMapper
                 [
                     .. o.Ordering.Select(r => new IrOrderingDto
                     {
-                        Relation = r.Relation == IrOrderingRelation.Before ? "before" : "after",
-                        Operation = r.Operation.ToString(),
+                        Relation = r.Relation switch
+                        {
+                            IrOrderingRelation.Before => "before",
+                            IrOrderingRelation.After => "after",
+                            IrOrderingRelation.BeforeAll => "beforeAll",
+                            IrOrderingRelation.AfterAll => "afterAll",
+                            _ => throw new InvalidOperationException($"No contract mapping for {r.Relation}."),
+                        },
+                        Operation = r.Operation?.ToString(),
+                        Location = ToDtoOrNull(r.Location),
                     }),
                 ],
                 IsExternal = o.IsExternal,

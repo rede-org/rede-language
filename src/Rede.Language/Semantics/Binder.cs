@@ -33,6 +33,7 @@ internal sealed record BoundDeclarations(
 /// <item>Bind operations: parameters from the description (G-OP-2), qualifications (G-OP-3) and logic:
 /// <c>evaluate</c> (G-EVAL-1) of values (G-VAL-1) treated as contexts with <c>as</c> (G-VAL-2), one or several
 /// together (G-VAL-3).</item>
+/// <item>Check that the orders operations state don't contradict each other (G-OP-5).</item>
 /// </list>
 /// </remarks>
 internal sealed class ProgramBinder(
@@ -42,6 +43,7 @@ internal sealed class ProgramBinder(
     private readonly Dictionary<string, DeclaredSymbol> _byName = new(StringComparer.Ordinal);
     private readonly Dictionary<DataTypeSymbol, IrDataType> _boundTypes = [];
     private readonly Dictionary<string, DataTypeSymbol> _typesById = new(StringComparer.Ordinal);
+    private readonly OperationOrder _order = new(diagnostics);
 
     public BoundDeclarations Bind()
     {
@@ -62,6 +64,7 @@ internal sealed class ProgramBinder(
         CheckRecordCycles(recordUses);
 
         var boundOperations = operations.Select(o => BindOperation(o, matcher)).ToImmutableArray();
+        _order.Check();
 
         return new BoundDeclarations(
             [.. dataTypes.Where(t => !t.IsRecord).Select(t => _boundTypes[t])],
@@ -366,6 +369,7 @@ internal sealed class ProgramBinder(
 
         // G-OP-3, G-OP-4: qualifications.
         var qualifications = ImmutableArray.CreateBuilder<IrQualification>();
+        var ordering = ImmutableArray.CreateBuilder<IrOrdering>();
         foreach (var qualification in syntax.Qualifications)
         {
             var location = new SourceLocation(source, qualification.Span);
@@ -385,13 +389,20 @@ internal sealed class ProgramBinder(
             {
                 qualifications.Add(bound);
             }
+            else if (qualification is OrderSyntax order && BindOrder(order, location, symbol, dependsOn) is { } bound2)
+            {
+                ordering.Add(bound2);
+            }
         }
 
-        // G-OP-1: a condition says which contexts an operation occurs for, so it needs contexts or a start.
-        if (syntax.Parameters is null && types.Count == 0 && qualifications.Count > 0 && qualifications.All(q => q is IrCondition))
+        // G-OP-1: the rest says for which contexts or when an operation occurs, so it needs contexts or a start.
+        if (syntax.Parameters is null && types.Count == 0 && qualifications.Count + ordering.Count > 0 && qualifications.All(q => q is IrCondition))
         {
-            diagnostics.Report(DiagnosticDescriptors.ExpectedEvaluationCondition, qualifications[0].Location, "only a condition");
+            diagnostics.Report(DiagnosticDescriptors.ExpectedEvaluationCondition, new SourceLocation(source, syntax.Qualifications[0].Span),
+                qualifications.Count > 0 ? "only a condition" : "only an order");
         }
+
+        _order.Add(symbol, ReasonOf(symbol, [.. parameters], qualifications.Any(q => q is IrWhenInitialized)));
 
         // The logic.
         var body = ImmutableArray.CreateBuilder<IrStatement>();
@@ -424,11 +435,74 @@ internal sealed class ProgramBinder(
             NormalizeDescription(syntax.Description),
             parameters.ToImmutable(),
             qualifications.ToImmutable(),
-            [],
+            ordering.ToImmutable(),
             body.ToImmutable(),
             IsExternal: !symbol.Origin.IsApplication && !syntax.HasLogic,
             [.. dependsOn],
             new SourceLocation(source, syntax.Span));
+    }
+
+    /// <summary>
+    /// What an operation occurs for. Two operations that have this in common can occur for the same reason (G-OP-5). Null if it
+    /// isn't known, because of a mistake.
+    /// </summary>
+    private static string? ReasonOf(OperationSymbol symbol, List<IrParameter> parameters, bool isAtStart) =>
+        isAtStart ? "initialized"
+        : parameters.Count == 0 || parameters.Any(p => p.Type.IsError) || parameters.Count != symbol.Syntax.Parameters!.Names.Length ? null
+        : string.Join(", ", parameters.Select(p => p.Type.Name).Order(StringComparer.Ordinal));
+
+    /// <summary>G-OP-5: an order, compared with another operation or all others. Null if the name isn't valid, which is reported.</summary>
+    private IrOrdering? BindOrder(OrderSyntax order, SourceLocation location, OperationSymbol symbol, List<IrSymbolId> dependsOn)
+    {
+        if (!RequireFeature(LanguageFeature.OrderingOperations, symbol.LanguageVersion, location))
+        {
+            return null;
+        }
+
+        var isBefore = order.Keyword.Kind == TokenKind.BeforeKeyword;
+        if (order.Name is null)
+        {
+            _order.AddEnd(symbol, isBefore, location);
+            return new IrOrdering(isBefore ? IrOrderingRelation.BeforeAll : IrOrderingRelation.AfterAll, null, location);
+        }
+
+        if (BindOperationName(order.Name, symbol, dependsOn) is not { } other)
+        {
+            return null;
+        }
+
+        _order.Add(symbol, other, isBefore, location);
+        return new IrOrdering(isBefore ? IrOrderingRelation.Before : IrOrderingRelation.After, other.Id, location);
+    }
+
+    /// <summary>The operation with this name, which <paramref name="symbol"/> then depends on. Null if there is none, which is reported.</summary>
+    private OperationSymbol? BindOperationName(NameSyntax name, OperationSymbol symbol, List<IrSymbolId> dependsOn)
+    {
+        if (name.IsMissing)
+        {
+            return null;
+        }
+
+        var location = new SourceLocation(symbol.Source, name.Span);
+        switch (_byName.GetValueOrDefault(name.Text))
+        {
+            case OperationSymbol operation:
+                if (!dependsOn.Contains(operation.Id))
+                {
+                    dependsOn.Add(operation.Id);
+                }
+
+                return operation;
+
+            case DataTypeSymbol type:
+                diagnostics.Report(DiagnosticDescriptors.ContextRequired, location, name.Text, type.IsRecord ? "a record" : "a context", "an operation");
+                return null;
+
+            default:
+                diagnostics.Report(DiagnosticDescriptors.UnknownName, location, "operation", name.Text,
+                    Spelling.Hint(name.Text, _byName.Values.OfType<OperationSymbol>().Select(o => o.Name)));
+                return null;
+        }
     }
 
     /// <summary>What an operation's logic is bound with: its source and language version, its name, its input contexts, and what it depends on so far.</summary>
@@ -1213,7 +1287,8 @@ internal sealed class ProgramBinder(
         var location = new SourceLocation(scope.Source, name.Span);
         if (!_byName.TryGetValue(name.Text, out var symbol))
         {
-            diagnostics.Report(DiagnosticDescriptors.UnknownName, location, name.Text);
+            diagnostics.Report(DiagnosticDescriptors.UnknownName, location, "context or record", name.Text,
+                Spelling.Hint(name.Text, _byName.Values.OfType<DataTypeSymbol>().Select(t => t.Name)));
             return null;
         }
 
@@ -1382,89 +1457,11 @@ internal sealed class ProgramBinder(
 
     private void CheckRecordCycles(Dictionary<DataTypeSymbol, List<DataTypeSymbol>> uses)
     {
-        uses = WithoutAcyclic(uses);
-        var reported = new HashSet<DataTypeSymbol>();
-        foreach (var record in uses.Keys)
+        foreach (var (record, path) in Cycles.Find(uses))
         {
-            if (reported.Contains(record) || FindCycle(record, uses) is not { } path)
-            {
-                continue;
-            }
-
-            reported.UnionWith(path);
             var chain = string.Join(" → ", path.Prepend(record).Select(r => r.Name));
             diagnostics.Report(DiagnosticDescriptors.RecursiveRecord, record.NameLocation, record.Name, chain);
         }
-    }
-
-    /// <summary>
-    /// The records that contain a record on a cycle and are contained by one. Leaving the rest out first keeps large
-    /// programs fast, since almost no record is ever on a cycle.
-    /// </summary>
-    private static Dictionary<DataTypeSymbol, List<DataTypeSymbol>> WithoutAcyclic(Dictionary<DataTypeSymbol, List<DataTypeSymbol>> uses)
-    {
-        var usedBy = uses.Keys.ToDictionary(r => r, _ => new List<DataTypeSymbol>());
-        foreach (var (record, used) in uses)
-        {
-            foreach (var other in used)
-            {
-                usedBy[other].Add(record);
-            }
-        }
-
-        var acyclic = new HashSet<DataTypeSymbol>();
-        RemoveEnds(uses, usedBy);
-        RemoveEnds(usedBy, uses);
-        return uses.Where(u => !acyclic.Contains(u.Key)).ToDictionary(u => u.Key, u => u.Value.Where(r => !acyclic.Contains(r)).ToList());
-
-        // Removes each record that leads to nothing, then those that led only to it, and so on.
-        void RemoveEnds(Dictionary<DataTypeSymbol, List<DataTypeSymbol>> next, Dictionary<DataTypeSymbol, List<DataTypeSymbol>> previous)
-        {
-            var remaining = next.Where(n => !acyclic.Contains(n.Key)).ToDictionary(n => n.Key, n => n.Value.Count(r => !acyclic.Contains(r)));
-            var ends = new Queue<DataTypeSymbol>(remaining.Where(r => r.Value == 0).Select(r => r.Key));
-            while (ends.TryDequeue(out var end))
-            {
-                acyclic.Add(end);
-                foreach (var record in previous[end])
-                {
-                    if (remaining.ContainsKey(record) && --remaining[record] == 0)
-                    {
-                        ends.Enqueue(record);
-                    }
-                }
-            }
-        }
-    }
-
-    /// <summary>The shortest path of records from a record back to itself, ending with it; null when there is none.</summary>
-    private static List<DataTypeSymbol>? FindCycle(DataTypeSymbol record, Dictionary<DataTypeSymbol, List<DataTypeSymbol>> uses)
-    {
-        var cameFrom = new Dictionary<DataTypeSymbol, DataTypeSymbol>();
-        var pending = new Queue<DataTypeSymbol>([record]);
-        while (pending.TryDequeue(out var from))
-        {
-            foreach (var next in uses[from])
-            {
-                if (next == record)
-                {
-                    var path = new List<DataTypeSymbol> { record };
-                    for (var step = from; step != record; step = cameFrom[step])
-                    {
-                        path.Add(step);
-                    }
-
-                    path.Reverse();
-                    return path;
-                }
-
-                if (cameFrom.TryAdd(next, from))
-                {
-                    pending.Enqueue(next);
-                }
-            }
-        }
-
-        return null;
     }
 }
 

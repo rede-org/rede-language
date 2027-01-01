@@ -48,7 +48,7 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor DuplicateValueName = Error("RL2005", "'{0}' is named more than once in '{1}'.");                          // G-DATA-3, G-OP-2
     public static readonly DiagnosticDescriptor InvalidStandIn = Error("RL2006", "'{0}' can't stand in for '{1}', which is {2}.");                        // G-DATA-4
     public static readonly DiagnosticDescriptor RecursiveRecord = Error("RL2007", "Record '{0}' contains itself ({1}).");                                  // G-DATA-2
-    public static readonly DiagnosticDescriptor UnknownName = Error("RL2008", "No context or record named '{0}' is declared.");                            // G-NAME-1, G-VAL-2
+    public static readonly DiagnosticDescriptor UnknownName = Error("RL2008", "No {0} named '{1}' is declared{2}");                                          // G-NAME-1, G-VAL-2, G-OP-5
     public static readonly DiagnosticDescriptor ContextRequired = Error("RL2009", "'{0}' is {1}, but {2} is required here.");                      // G-OP-2, G-VAL-2
     public static readonly DiagnosticDescriptor NoPrimaryValue = Error("RL2010", "'{0}' has no primary value, so {1}.");                               // G-VAL-2, G-VAL-7
     public static readonly DiagnosticDescriptor PrimaryValueMismatch = Error("RL2011", "{0} can't be used as '{1}', {2}{3}.");  // G-VAL-2
@@ -77,6 +77,11 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor MisplacedPrimaryValue = Error("RL2027", "Only the first value can go without a name, since it is the primary value; name the others, as in 'Order [5, price[3]]'."); // G-VAL-5
     public static readonly DiagnosticDescriptor UnusedName = Warning("RL2028", "'{0}' is named but never used.");                                       // G-IS-2
     public static readonly DiagnosticDescriptor NameAlreadyGiven = Error("RL2029", "'{0}' is already a name in '{1}', so 'evaluate' can't give it again; change it in a statement of its own, and then evaluate it."); // G-IS-2
+
+    public static readonly DiagnosticDescriptor UnrelatedOperations = Error("RL2030", "'{0}' can't refer to '{1}', since {2}."); // G-OP-5
+    public static readonly DiagnosticDescriptor ContradictingOrders = Error("RL2031", "These orders contradict each other: {0}."); // G-OP-5
+    public static readonly DiagnosticDescriptor BeyondTheEnd = Error("RL2032", "'{0}' can't come {1} '{2}', which is '{1} all'{3}."); // G-OP-5
+    public static readonly DiagnosticDescriptor BothEnds = Error("RL2033", "'{0}' can't be both 'before all' and 'after all'."); // G-OP-5
 
     // ---- RL3xxx: capabilities ----
     public static readonly DiagnosticDescriptor DuplicateCapability = Error("RL3001", "Capability '{0}' is included more than once.");

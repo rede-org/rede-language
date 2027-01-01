@@ -1,0 +1,94 @@
+main.rede(7,55): error RL2031: These orders contradict each other: 'First' comes before 'Second', which comes before 'Third', which comes before 'First'.
+main.rede(10,40): error RL2031: These orders contradict each other: 'Self' comes before 'Self'.
+main.rede(14,41): error RL2032: 'Later' can't come after 'Last', which is 'after all'; if it can share that place, write 'after all' here too.
+main.rede(15,56): error RL2032: 'Also Last' can't come after 'Last', which is 'after all'.
+main.rede(16,56): error RL2032: 'Earlier' can't come before 'Earliest', which is 'before all'.
+main.rede(20,52): error RL2033: 'Both' can't be both 'before all' and 'after all'.
+main.rede(23,38): error RL2030: 'Start' can't refer to 'Self', since they never occur for the same reason.
+main.rede(24,38): error RL2030: 'Other' can't refer to 'Self', since they never occur for the same reason.
+main.rede(27,52): error RL2008: No operation named 'Erlier' is declared; did you mean 'Earlier'?
+main.rede(28,49): error RL2008: No operation named 'Something Else' is declared.
+main.rede(29,50): error RL2009: 'Count' is a context, but an operation is required here.
+main.rede(32,48): error RL1010: Expected a name but found '?'.
+main.rede(36,20): error RL1011: Expected an evaluation condition after 'operation' (parameters such as '<message>', or 'when initialized') but found only an order.
+program (language 0.3.0, partial)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Answer "a String"
+    field itself : String (primary), default ""
+  context $app:Count "a Num"
+    field itself : Num (primary), default 0
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:First "an Answer"
+    depends on $app:Answer, $app:Second
+    parameter answer : $app:Answer
+    before $app:Second
+  operation $app:Second "an Answer"
+    depends on $app:Answer
+    parameter answer : $app:Answer
+  operation $app:Third "an Answer"
+    depends on $app:Answer, $app:Second, $app:First
+    parameter answer : $app:Answer
+    after $app:Second
+    before $app:First
+  operation $app:Self "an Answer"
+    depends on $app:Answer, $app:Self
+    parameter answer : $app:Answer
+    after $app:Self
+  operation $app:Last "an Answer"
+    depends on $app:Answer
+    parameter answer : $app:Answer
+    after all
+  operation $app:Later "an Answer"
+    depends on $app:Answer, $app:Last
+    parameter answer : $app:Answer
+    after $app:Last
+  operation $app:Also Last "an Answer"
+    depends on $app:Answer, $app:Last
+    parameter answer : $app:Answer
+    after all
+    after $app:Last
+  operation $app:Earliest "an Answer"
+    depends on $app:Answer, $app:Earlier
+    parameter answer : $app:Answer
+    before all
+    after $app:Earlier
+  operation $app:Earlier "an Answer"
+    depends on $app:Answer
+    parameter answer : $app:Answer
+  operation $app:Both "an Answer"
+    depends on $app:Answer
+    parameter answer : $app:Answer
+    before all
+    after all
+  operation $app:Start
+    depends on $app:Self
+    when initialized
+    before $app:Self
+  operation $app:Other "a Count"
+    depends on $app:Count, $app:Self
+    parameter count : $app:Count
+    after $app:Self
+  operation $app:Misspelled "an Answer"
+    depends on $app:Answer
+    parameter answer : $app:Answer
+  operation $app:Unknown "an Answer"
+    depends on $app:Answer
+    parameter answer : $app:Answer
+  operation $app:Context "an Answer"
+    depends on $app:Answer
+    parameter answer : $app:Answer
+  operation $app:Nothing "an Answer"
+    depends on $app:Answer
+    parameter answer : $app:Answer
+    body
+      evaluate
+        input answer : $app:Answer
+  operation $app:Never
+    before all
+13 error(s), 0 warning(s)

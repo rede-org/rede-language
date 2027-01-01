@@ -1,0 +1,36 @@
+Answer :: a String : context.
+Count :: a Num : context.
+
+`RL2031: each comes before the other, even through a third.`
+First :: an Answer : operation <answer> before Second.
+Second :: an Answer : operation <answer>.
+Third :: an Answer : operation <answer> after Second, before First.
+
+`RL2031: an operation can't come before itself.`
+Self :: an Answer : operation <answer> after Self.
+
+`RL2032: nothing comes after an operation that is 'after all', or before one that is 'before all'.`
+Last :: an Answer : operation <answer> after all.
+Later :: an Answer : operation <answer> after Last.
+Also Last :: an Answer : operation <answer> after all, after Last.
+Earliest :: an Answer : operation <answer> before all, after Earlier.
+Earlier :: an Answer : operation <answer>.
+
+`RL2033: an operation has one end at most.`
+Both :: an Answer : operation <answer> before all, after all.
+
+`RL2030: they never occur for the same reason.`
+Start :: operation when initialized, before Self.
+Other :: a Count : operation <count> after Self.
+
+`RL2008, RL2009: only an operation can be named.`
+Misspelled :: an Answer : operation <answer> after Erlier.
+Unknown :: an Answer : operation <answer> after Something Else.
+Context :: an Answer : operation <answer> before Count.
+
+`RL1010: a name or 'all' must follow.`
+Nothing :: an Answer : operation <answer> after?
+    evaluate answer.
+
+`RL1011: an order doesn't say when an operation occurs.`
+Never :: operation before all.

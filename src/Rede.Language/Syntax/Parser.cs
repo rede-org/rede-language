@@ -380,7 +380,7 @@ internal sealed class Parser
         // G-OP-3: qualifications, separated by commas.
         var qualifications = ImmutableArray.CreateBuilder<QualificationSyntax>();
         var qualificationSeparators = ImmutableArray.CreateBuilder<Token>();
-        if (Current.Kind == TokenKind.WhenKeyword)
+        if (AtQualification())
         {
             qualifications.Add(ParseQualification());
             while (Current.Kind == TokenKind.Comma)
@@ -437,9 +437,26 @@ internal sealed class Parser
         return new ParameterListSyntax(lessThan, names.ToImmutable(), separators.ToImmutable(), greaterThan);
     }
 
-    /// <summary>G-OP-3, G-OP-4: <c>when initialized</c>, or <c>when [not] value comparison value</c>.</summary>
+    private bool AtQualification() => Current.Kind == TokenKind.WhenKeyword || AtOrder();
+
+    private bool AtOrder() => AtLaterKeyword("before", TokenKind.BeforeKeyword) || AtLaterKeyword("after", TokenKind.AfterKeyword);
+
+    /// <summary>
+    /// G-OP-3, G-OP-4: <c>when initialized</c>, or <c>when [not] value comparison value</c>. G-OP-5: <c>before</c> or
+    /// <c>after</c>, and <c>all</c> or a name.
+    /// </summary>
     private QualificationSyntax ParseQualification()
     {
+        if (AtOrder())
+        {
+            var keyword = NextToken();
+            return Current.Kind == TokenKind.AllKeyword
+                ? new OrderSyntax(keyword, NextToken(), null)
+                : new OrderSyntax(keyword, null, AtDeclarationStart()
+                    ? new NameSyntax([Missing(TokenKind.Word, DiagnosticDescriptors.ExpectedName)])
+                    : ParseName(DiagnosticDescriptors.ExpectedName));
+        }
+
         var when = Current.Kind == TokenKind.WhenKeyword
             ? NextToken()
             : Missing(TokenKind.WhenKeyword, DiagnosticDescriptors.ExpectedQualification);

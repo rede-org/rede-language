@@ -10,8 +10,7 @@ namespace Rede.Language.Contracts.Ir;
 // optional ordering). Declarations come from the application or from capability packages; every declaration
 // records its origin. Operations declared without a body are external: per-target bindings implement them.
 //
-// Only what the language can produce has a shape here; ordering is the one exception (feature L005). New parts
-// and node kinds are added with their features. Bump ContractVersions.Ir on breaking changes.
+// Only what the language can produce has a shape here. New parts and node kinds are added with their features. Bump ContractVersions.Ir on breaking changes.
 //
 // Symbol ids are "<origin>:<name>", where origin is "$app" (the application) or a capability id, which never
 // begins with '$' (e.g. "rede.console:Text Output"). A capability id may contain ':'; a name never does.
@@ -136,7 +135,7 @@ public sealed record IrOperationDto
     /// <summary>The qualifications (G-OP-3): part of the operation's "when".</summary>
     public IReadOnlyList<IrQualificationDto> Qualifications { get; set; } = [];
 
-    /// <summary>Explicit ordering relative to other operations, referenced by id.</summary>
+    /// <summary>The orders that the operation states (G-OP-5). They never contradict those of another operation.</summary>
     public IReadOnlyList<IrOrderingDto> Ordering { get; set; } = [];
 
     /// <summary>The operation's logic; empty for qualification-only and external operations.</summary>
@@ -197,13 +196,22 @@ public sealed record IrConditionDto : IrQualificationDto
     public required IrExpressionDto Right { get; init; }
 }
 
+/// <summary>
+/// Where an operation has its turn, compared with the others that can occur for the same reason (semantics S-ORD-2). It holds
+/// whether or not they occur. What follows from several orders together isn't worked out here.
+/// </summary>
 public sealed record IrOrderingDto
 {
-    /// <summary><c>before</c> or <c>after</c>.</summary>
+    /// <summary>
+    /// <c>before</c> or <c>after</c> one operation, or <c>beforeAll</c> or <c>afterAll</c>. Several operations can be
+    /// <c>afterAll</c>, which then has no order among them, and in the same way <c>beforeAll</c>.
+    /// </summary>
     public required string Relation { get; init; }
 
-    /// <summary>Id of the operation this one is ordered against.</summary>
-    public required string Operation { get; init; }
+    /// <summary>Id of the operation this one is ordered against; absent for <c>beforeAll</c> and <c>afterAll</c>.</summary>
+    public string? Operation { get; init; }
+
+    public LocationDto? Location { get; init; }
 }
 
 // ---- Procedural code (operation bodies) ----

@@ -104,6 +104,9 @@ public enum LanguageFeature
 
     /// <summary>L009: <c>when initialized</c> on an operation that requires contexts.</summary>
     StartingWithContexts,
+
+    /// <summary>L005: <c>before</c> and <c>after</c>.</summary>
+    OrderingOperations,
 }
 
 public static class LanguageFeatures
@@ -111,6 +114,7 @@ public static class LanguageFeatures
     /// <summary>The first language version in which a feature is available. Register new features here.</summary>
     public static LanguageVersion RequiredVersion(LanguageFeature feature) => feature switch
     {
+        >= LanguageFeature.OrderingOperations when Enum.IsDefined(feature) => LanguageVersion.V0_3_0,
         _ when Enum.IsDefined(feature) => LanguageVersion.V0_2_0,
         _ => throw new ArgumentOutOfRangeException(nameof(feature), feature, null),
     };
@@ -131,6 +135,7 @@ public static class LanguageFeatures
         LanguageFeature.NewInstances => "Making an instance with its type's name",
         LanguageFeature.NamingValues => "Naming a value with 'is'",
         LanguageFeature.StartingWithContexts => "Starting an application with contexts",
+        LanguageFeature.OrderingOperations => "Ordering operations with 'before' and 'after'",
         _ => feature.ToString(),
     };
 

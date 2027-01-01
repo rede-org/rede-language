@@ -32,8 +32,8 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 | [S-AS-1](#s-as-1) | `value as Context` creates a new instance with that primary value. |
 | [S-INPUT-1](#s-input-1) | An operation's input contexts are the contexts that were evaluated, not copies. |
 | [S-CAP-1](#s-cap-1) | A capability's operation without logic is performed by a binding. |
-| [S-ORD-1](#s-ord-1) | The order of qualifying operations is unspecified, but the same on every run. |
-| [S-ORD-2](#s-ord-2) | `before` and `after` state an order, whether or not the operations occur. *(0.3.0)* |
+| [S-ORD-1](#s-ord-1) | An order that isn't stated is unspecified, but the same on every run. |
+| [S-ORD-2](#s-ord-2) | `before` and `after` state an order, whether or not the operations occur. |
 | [S-WITH-1](#s-with-1) | `with` needs another operation to have occurred, and `without` needs it not to have. *(0.3.0)* |
 | [S-CONC-1](#s-conc-1) | One operation runs at a time. |
 | [S-TERM-1](#s-term-1) | A runtime may limit how deep evaluations nest, and must fail clearly at the limit. |
@@ -333,13 +333,12 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 **Order among operations**
 
-- **Rule:** When several operations occur for the same reason (at startup, or for one `evaluate`), their order is unspecified. It must be the same every time the same compiled program runs.
+- **Rule:** When several operations occur for the same reason (at startup, or for one `evaluate`), their order is unspecified, unless the program states it ([S-ORD-2](#s-ord-2)). It must be the same every time the same compiled program runs.
 - **Example:** If two operations both require a `Console Message`, evaluating one performs both. Which is first isn't defined, but it doesn't change from one run to the next.
 - **Details:** Since 0.2.0, operations can change contexts that others were given ([S-DATA-2](#s-data-2)), so the order can change a result. Programs must not rely on the order they observe. Another version of a tool, or a change elsewhere in the program, may change it. Every operation finishes before the next begins ([S-CONC-1](#s-conc-1)).
 - **Why:** A program that doesn't state an order says that the order doesn't matter to it.
-- **Analyzer:** Nothing yet, since source can't state an order.
-- **In 0.3.0:** source can state an order ([S-ORD-2](#s-ord-2)).
-- **Feature:** [L005](../Features/FeatureMap.html#L005) · **Grammar:** none yet · **Since:** 0.1.0
+- **Analyzer:** Nothing. The order of operations in the IR means nothing either.
+- **Feature:** [L005](../Features/FeatureMap.html#L005) · **Grammar:** [G-OP-5](Grammar.md#g-op-5) · **Since:** 0.1.0
 
 ### S-ORD-2
 
@@ -350,7 +349,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Details:** An order doesn't depend on what occurs. It holds when the named operation doesn't occur, and A is before C even if B doesn't. So the order of a whole program is known before it runs. An operation with children ([S-HIER-1](#s-hier-1)) has one turn together with all of them. What no statement settles follows [S-ORD-1](#s-ord-1).
 - **Why:** A tool can show the order, and a runtime can follow one list.
 - **Analyzer:** Rejects orders that contradict each other. Records what was stated, and doesn't work out the rest.
-- **Feature:** [L005](../Features/FeatureMap.html#L005) · **Grammar:** [G-OP-5](Grammar.md#g-op-5) · **Since:** 0.3.0, specified and not built yet
+- **Feature:** [L005](../Features/FeatureMap.html#L005) · **Grammar:** [G-OP-5](Grammar.md#g-op-5) · **Since:** 0.3.0
 
 ### S-WITH-1
 

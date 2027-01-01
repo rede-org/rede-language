@@ -283,6 +283,20 @@ public sealed class WhenInitializedSyntax(Token whenKeyword, Token initializedKe
     public override IEnumerable<Token> DescendantTokens() => [WhenKeyword, InitializedKeyword];
 }
 
+/// <summary>G-OP-5: <c>before Operation Name</c> or <c>after Operation Name</c>, or with <c>all</c> instead of a name.</summary>
+public sealed class OrderSyntax(Token keyword, Token? allKeyword, NameSyntax? name) : QualificationSyntax
+{
+    /// <summary><c>before</c> or <c>after</c>.</summary>
+    public Token Keyword { get; } = keyword;
+
+    public Token? AllKeyword { get; } = allKeyword;
+
+    /// <summary>The other operation's name; null after <c>all</c>.</summary>
+    public NameSyntax? Name { get; } = name;
+
+    public override IEnumerable<Token> DescendantTokens() => AllKeyword is null ? Name!.DescendantTokens().Prepend(Keyword) : [Keyword, AllKeyword];
+}
+
 /// <summary>G-OP-4: <c>when [not] value comparison value</c>. The comparison may be missing, and then so is the right value.</summary>
 public sealed class WhenConditionSyntax(
     Token whenKeyword, Token? notKeyword, ExpressionSyntax left, Token comparison, ExpressionSyntax right) : QualificationSyntax
