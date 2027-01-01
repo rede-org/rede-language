@@ -252,13 +252,13 @@ internal sealed class Parser
     }
 
     /// <summary>
-    /// G-LEX-2: a name from language 0.1.0 may contain a word that is a keyword now. That is one mistake, so it is reported
+    /// G-LEX-2: a name from an older language version may contain a word that is a keyword now. That is one mistake, so it is reported
     /// once, and the words up to '::' still become the name.
     /// </summary>
     private void TakeKeywordsInName(ImmutableArray<Token>.Builder nameWords)
     {
         var length = 0;
-        while (Peek(length).Kind is TokenKind.Word or TokenKind.IsKeyword or TokenKind.ToKeyword or TokenKind.NotKeyword
+        while ((Peek(length).Kind == TokenKind.Word || TokenFacts.IsLaterKeyword(Peek(length).Kind))
             && !LineBreakBetween(length == 0 ? nameWords[^1] : Peek(length - 1), Peek(length)))
         {
             length++;

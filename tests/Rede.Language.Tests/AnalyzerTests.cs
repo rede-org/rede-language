@@ -456,7 +456,7 @@ public class IrContractTests
 
         Assert.Equal(
             """
-            program (language 0.2.0, complete)
+            program (language 0.3.0, complete)
               capability rede.console@1.0.0
               document console/console.rede (rede.console)
               document main.rede ($app)

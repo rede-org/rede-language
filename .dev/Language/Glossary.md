@@ -428,7 +428,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 
 ## Added in 0.3.0
 
-Specified and not built yet. Each gets a full entry when its feature is built. The words are keywords only from 0.3.0 on, so earlier programs and capabilities can still use them in names.
+Each gets a full entry when its feature is built. The words are keywords only from 0.3.0 on, so earlier programs and capabilities can still use them in names.
 
 | Word or symbol | Meaning | Rule |
 |---|---|---|

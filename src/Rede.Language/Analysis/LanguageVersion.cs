@@ -13,8 +13,10 @@ public readonly record struct LanguageVersion(int Major, int Minor, int Patch) :
 
     public static LanguageVersion V0_2_0 { get; } = new(0, 2, 0);
 
+    public static LanguageVersion V0_3_0 { get; } = new(0, 3, 0);
+
     /// <summary>Every language version this build can analyze, oldest first. Add new versions here.</summary>
-    public static ImmutableArray<LanguageVersion> Supported { get; } = [V0_1_0, V0_2_0];
+    public static ImmutableArray<LanguageVersion> Supported { get; } = [V0_1_0, V0_2_0, V0_3_0];
 
     public static LanguageVersion Latest => Supported[^1];
 
