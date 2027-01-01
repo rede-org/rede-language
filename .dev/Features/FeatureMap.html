@@ -71,6 +71,7 @@
     <tr id="L023"><td class="id">L023</td><td><a href="L023_CombiningConditions.html">Combining conditions</a></td><td><span class="chip part">in design</span></td><td><code>when order(paid) &amp;&amp; order(quantity) &gt; 0</code>: comparisons as values, with <code>not</code>, <code>&amp;&amp;</code> and <code>||</code>.</td><td><a href="../Language/Grammar.md#g-val-10">G-VAL-10</a>, <a href="../Language/Semantics.md#s-bool-2">S-BOOL-2</a></td></tr>
     <tr id="L024"><td class="id">L024</td><td><a href="L024_Qualifiers.html">Qualifiers</a></td><td><span class="chip part">in design</span></td><td><code>when order is free</code>: questions that a context or record declares about itself, in plain words.</td><td><a href="../Language/Grammar.md#g-qual-1">G-QUAL-1</a>, <a href="../Language/Grammar.md#g-qual-2">G-QUAL-2</a>, <a href="../Language/Semantics.md#s-qual-1">S-QUAL-1</a></td></tr>
     <tr id="L025"><td class="id">L025</td><td><a href="L025_QualifiersWithValues.html">Qualifiers with values</a></td><td><span class="chip part">in design</span></td><td><code>when order has at least 10</code>: values inside those words.</td><td><a href="../Language/Grammar.md#g-qual-3">G-QUAL-3</a></td></tr>
+    <tr id="L026"><td class="id">L026</td><td><a href="L026_RulesThatMustHold.html">Rules that must hold</a></td><td><span class="chip part">in design</span></td><td>What a context always satisfies, and what an operation does when it is done. Proven where possible, and otherwise checked while the program runs. Planned after 0.3.0.</td><td>to be written</td></tr>
   </table></div>
 </section>
 
@@ -113,6 +114,21 @@
   </ul>
   <p>Only the warning is planned. The order of <code>as</code>, <code>+</code> and <code>is</code> stays as it is.</p>
   <p class="small">To settle: how to tell the second case from converting one side on purpose, as in <code>preceding message + number to String</code>, which must not be reported.</p>
+</section>
+
+<section id="goals">
+  <h2>Goals</h2>
+  <p>What should be possible in the future, without a feature planned for it yet. Each entry is short on purpose, and gets an ID when its design starts. These are about checking a program by its rules (<a href="#L026">L026</a>).</p>
+  <div class="scroll"><table>
+    <tr><th>Goal</th><th>What is expected</th></tr>
+    <tr><td>Finding missing rules</td><td>Only what is stated can be proven, not what was meant. Tools should help to find where a rule is missing.</td></tr>
+    <tr><td>Before and after</td><td>A rule can compare a value with what it was before the operation, as in "a transfer keeps the total the same". The book's <code>where</code> (3.2) may be enough.</td></tr>
+    <tr><td>Things that should happen</td><td>A program can state that something must respond, as in "every order gets an answer". A <code>default</code> child covers part of this.</td></tr>
+    <tr><td>Programs that finish</td><td>The checker can show that operations don't cause each other without end.</td></tr>
+    <tr><td>Sequences over time</td><td>Rules hold across many reactions, and across work that overlaps, once behaviors exist.</td></tr>
+    <tr><td>Rules that aren't proven</td><td>More rules are proven, and the others are tried with generated values, so that they don't depend on what happens to run.</td></tr>
+    <tr><td>The outside</td><td>A binding states what it promises, and can be tested against that. Timing, speed and how a program feels to use stay outside of what Rede can prove.</td></tr>
+  </table></div>
 </section>
 
 <section id="open">
