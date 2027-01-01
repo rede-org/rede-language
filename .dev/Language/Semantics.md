@@ -28,7 +28,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 | [S-EVAL-2](#s-eval-2) | Contexts evaluated together qualify operations that require exactly those contexts. |
 | [S-WHEN-1](#s-when-1) | A condition is checked when the operation's turn comes. |
 | [S-HIER-1](#s-hier-1) | Children are considered as part of their parent's turn, after its logic. |
-| [S-DEF-1](#s-def-1) | The default child occurs when no other child of its parent did. *(0.3.0)* |
+| [S-DEF-1](#s-def-1) | The default child occurs when no other child of its parent did. |
 | [S-AS-1](#s-as-1) | `value as Context` creates a new instance with that primary value. |
 | [S-INPUT-1](#s-input-1) | An operation's input contexts are the contexts that were evaluated, not copies. |
 | [S-CAP-1](#s-cap-1) | A capability's operation without logic is performed by a binding. |
@@ -285,7 +285,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Example:** For `7`, neither `Divisible By Three` nor `Divisible By Five` occurs, so `Otherwise` does.
 - **Details:** Only the parent's direct children count. One that only groups others has occurred even if none of its own children did. A child that a program adds to a capability's operation counts like any other, so the capability's default doesn't occur when that child did.
 - **Analyzer:** Records which child is the default.
-- **Feature:** [L021](../Features/FeatureMap.html#L021) · **Grammar:** [G-OP-8](Grammar.md#g-op-8) · **Since:** 0.3.0, specified and not built yet
+- **Feature:** [L021](../Features/FeatureMap.html#L021) · **Grammar:** [G-OP-8](Grammar.md#g-op-8) · **Since:** 0.3.0
 
 ### S-AS-1
 

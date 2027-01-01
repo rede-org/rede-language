@@ -1,0 +1,44 @@
+main.rede(5,38): error RL2039: 'Alone' has no parent, and only a child of another operation can be a 'default'.
+main.rede(9,37): error RL2040: 'Handle Count' can have only one default child, which is 'Otherwise' (at main.rede(8,1)).
+main.rede(12,41): error RL2041: 'Inner' is a default, which occurs whenever no other child did, so nothing else can qualify it. Leave out 'default', or give it a child with this qualification.
+main.rede(15,34): error RL2030: 'Late' can't refer to 'Otherwise', since that is the default, which is considered after all others and occurs only if none of them did.
+main.rede(18,31): error RL1017: 'default' is written without 'when'.
+program (language 0.3.0, partial)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Count "a Num"
+    field itself : Num (primary), default 0
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Handle Count "a Count"
+    depends on $app:Count
+    parameter count : $app:Count
+  operation $app:Alone "a Count"
+    depends on $app:Count
+    parameter count : $app:Count
+    default
+  operation $app:Otherwise
+    depends on $app:Handle Count
+    child of $app:Handle Count
+    default
+  operation $app:Another
+    depends on $app:Handle Count
+    child of $app:Handle Count
+    default
+  operation $app:Inner
+    depends on $app:Otherwise
+    child of $app:Otherwise
+    default
+  operation $app:Late
+    depends on $app:Handle Count, $app:Otherwise
+    child of $app:Handle Count
+    after $app:Otherwise
+  operation $app:When
+    depends on $app:Late
+    child of $app:Late
+    default
+5 error(s), 0 warning(s)

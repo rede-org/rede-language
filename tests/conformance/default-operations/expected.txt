@@ -1,0 +1,50 @@
+program (language 0.3.0, complete)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Count "a Num"
+    field itself : Num (primary), default 0
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Handle Count "decides what a Count means"
+    depends on $app:Count
+    parameter count : $app:Count
+  operation $app:Report Big
+    depends on $app:Handle Count, rede.console:Console Message
+    child of $app:Handle Count
+    when greater
+      read itself : Num
+        input count : $app:Count
+      literal Num 100
+    after all
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Big."
+  operation $app:Otherwise
+    depends on $app:Handle Count
+    child of $app:Handle Count
+    default
+  operation $app:Report Zero
+    depends on $app:Otherwise, rede.console:Console Message
+    child of $app:Otherwise
+    when equal
+      read itself : Num
+        input count : $app:Count
+      literal Num 0
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Zero."
+  operation $app:Report Plain
+    depends on $app:Otherwise, rede.console:Console Message
+    child of $app:Otherwise
+    default
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Nothing special."
+0 error(s), 0 warning(s)

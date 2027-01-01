@@ -51,6 +51,9 @@ internal sealed class ProgramBinder(
     /// <summary>Operations that their own capability gives children, and so aren't external (S-CAP-1).</summary>
     private readonly HashSet<OperationSymbol> _groups = [];
 
+    /// <summary>G-OP-8: each operation's default child.</summary>
+    private readonly Dictionary<OperationSymbol, OperationSymbol> _defaults = [];
+
     /// <summary>The contexts that an operation's logic and conditions can use, and its children's too. Null if they aren't known.</summary>
     private readonly Dictionary<OperationSymbol, ImmutableArray<IrParameter>?> _inputs = [];
 
@@ -474,7 +477,13 @@ internal sealed class ProgramBinder(
         }
 
         var ordering = ImmutableArray.CreateBuilder<IrOrdering>();
-        foreach (var qualification in syntax.Qualifications)
+        var boundDefault = BindDefault(symbol, isChild, parent);
+        if (boundDefault is not null)
+        {
+            qualifications.Add(boundDefault);
+        }
+
+        foreach (var qualification in boundDefault is not null ? [] : syntax.Qualifications)
         {
             var location = new SourceLocation(source, qualification.Span);
             if (qualification is WhenInitializedSyntax { WhenKeyword.IsMissing: false, InitializedKeyword.IsMissing: false })
@@ -592,6 +601,42 @@ internal sealed class ProgramBinder(
 
         _order.Add(symbol, other, isBefore, location);
         return new IrOrdering(isBefore ? IrOrderingRelation.Before : IrOrderingRelation.After, other.Id, location);
+    }
+
+    /// <summary>
+    /// G-OP-8: what makes the operation its parent's default. Nothing else can qualify it then. Null if it isn't one, or if this
+    /// language version doesn't have defaults.
+    /// </summary>
+    private IrDefault? BindDefault(OperationSymbol symbol, bool isChild, OperationSymbol? parent)
+    {
+        if (symbol.Syntax.Qualifications.OfType<DefaultSyntax>().FirstOrDefault() is not { } syntax)
+        {
+            return null;
+        }
+
+        var location = new SourceLocation(symbol.Source, syntax.Span);
+        if (!RequireFeature(LanguageFeature.DefaultOperations, symbol.LanguageVersion, location))
+        {
+            return null;
+        }
+
+        if (symbol.Syntax.Qualifications.FirstOrDefault(q => q != syntax) is { } other)
+        {
+            diagnostics.Report(DiagnosticDescriptors.DefaultStandsAlone, new SourceLocation(symbol.Source, other.Span), symbol.Name);
+        }
+
+        if (!isChild)
+        {
+            diagnostics.Report(DiagnosticDescriptors.DefaultWithoutParent, location, symbol.Name);
+        }
+        else if (parent is not null && !_defaults.TryAdd(parent, symbol))
+        {
+            var first = _defaults[parent];
+            diagnostics.Report(DiagnosticDescriptors.SeveralDefaults, location, parent.Name, first.Name, new SourceLocation(first.Source, first.Syntax.NameSpan));
+        }
+
+        _order.AddDefault(symbol);
+        return new IrDefault(location);
     }
 
     /// <summary>G-OP-6: what another operation's turn must have come to. Null if the name isn't valid, which is reported.</summary>

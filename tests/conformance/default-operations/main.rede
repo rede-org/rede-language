@@ -1,0 +1,14 @@
+Count :: a Num : context.
+
+Handle Count :: decides what a Count means : operation <count>.
+
+    Report Big [Handle Count] :: operation when count > 100, after all?
+        evaluate "Big." as Console Message.
+
+    Otherwise [Handle Count] :: operation default.
+
+        Report Zero [Otherwise] :: operation when count = 0?
+            evaluate "Zero." as Console Message.
+
+        Report Plain [Otherwise] :: operation default?
+            evaluate "Nothing special." as Console Message.

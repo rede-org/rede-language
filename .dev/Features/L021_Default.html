@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L021: default (in design)</title>
+<title>L021: default</title>
 <link rel="stylesheet" href="features.css">
 </head>
 <body>
 <main>
 <header>
   <h1>L021 · <code>default</code></h1>
-  <p>Stage: <b>in design</b>, for language 0.3.0. The design is settled, and nothing here is built yet.</p>
-  <p class="small">Builds on <a href="FeatureMap.html#L020">L020</a>. Part of the <a href="Plan-0.3.0.html">0.3.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+  <p>Stage: <b>implemented</b>, since language 0.3.0 and IR version 1.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L020">L020</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
 <section id="summary">
@@ -40,11 +40,11 @@
   <h3>What is reported</h3>
   <div class="scroll"><table>
     <tr><th>Written</th><th>Why it is an error</th></tr>
-    <tr><td><code>Otherwise :: for a Count : operation &lt;count&gt; default?</code></td><td>Only a child can be a default (new code)</td></tr>
-    <tr><td>A second <code>default</code> with the same parent</td><td>There can be only one (new code). The message names the first.</td></tr>
-    <tr><td><code>operation default, when count &gt; 0?</code></td><td>It has no conditions of its own (new code). The message suggests a child without <code>default</code>, or a child of the default.</td></tr>
-    <tr><td><code>after Otherwise</code>, in a sibling</td><td>Nothing comes after the default (new code)</td></tr>
-    <tr><td><code>when default</code></td><td>It is written without <code>when</code> (new code)</td></tr>
+    <tr><td><code>Otherwise :: for a Count : operation &lt;count&gt; default?</code></td><td>Only a child can be a default (<code>RL2039</code>)</td></tr>
+    <tr><td>A second <code>default</code> with the same parent</td><td>There can be only one (<code>RL2040</code>). The message names the first.</td></tr>
+    <tr><td><code>operation default, when count &gt; 0?</code></td><td>It has no conditions of its own (<code>RL2041</code>). The message suggests a child without <code>default</code>, or a child of the default.</td></tr>
+    <tr><td><code>after Otherwise</code>, in a sibling</td><td>Nothing comes after the default (<code>RL2030</code>)</td></tr>
+    <tr><td><code>when default</code></td><td>It is written without <code>when</code> (<code>RL1017</code>)</td></tr>
   </table></div>
 </section>
 
@@ -60,11 +60,26 @@
 
 <section id="how-it-works">
   <h2>How it works</h2>
-  <p>The checker looks for a second default among all children of a parent, including those from a capability. The IR gains a kind of qualification, <code>default</code>. The runtime already knows which children occurred, for <a href="FeatureMap.html#L019">L019</a>.</p>
+  <p>The checker looks for a second default among all children of a parent, including those from a capability, and reports the program's. In the IR, a default is a kind of qualification, next to the one that names the parent:</p>
+<pre><code>{ "kind": "childOf", "operation": "$app:Handle Count" }, { "kind": "default" }</code></pre>
+  <p>The runtime already knows which children occurred, for <a href="FeatureMap.html#L019">L019</a>.</p>
 </section>
 
 <section id="record">
   <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>Reading it</td><td><code>ParseQualification</code> in <code>Syntax/Parser.cs</code></td></tr>
+    <tr><td>Checking it</td><td><code>BindDefault</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>Refusing orders that name it</td><td><code>Semantics/OperationOrder.cs</code></td></tr>
+    <tr><td>What it becomes</td><td><code>IrDefault</code> in <code>Ir/IrNodes.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance cases:</b> <code>default-operations</code> and <code>default-operations-errors</code>.</li>
+    <li><b>Unit tests:</b> <code>OperationControlTests</code>.</li>
+  </ul>
   <h3>Known limits</h3>
   <ul>
     <li><b>Only hierarchies have one.</b> Operations without a parent can use <code>without</code> for the same.</li>

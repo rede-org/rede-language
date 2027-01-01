@@ -16,6 +16,7 @@ internal sealed class OperationOrder(DiagnosticBag diagnostics)
     private readonly Dictionary<OperationSymbol, string?> _reasons = [];
     private readonly Dictionary<OperationSymbol, OperationSymbol> _parents = [];
     private readonly Dictionary<OperationSymbol, bool> _ends = []; // true for 'before all', false for 'after all'
+    private readonly HashSet<OperationSymbol> _defaults = [];
     private readonly List<Edge> _edges = [];
     private readonly Dictionary<(OperationSymbol, OperationSymbol), bool> _dependences = []; // true for 'without'
 
@@ -39,6 +40,9 @@ internal sealed class OperationOrder(DiagnosticBag diagnostics)
             diagnostics.Report(DiagnosticDescriptors.BothEnds, location, operation.Name);
         }
     }
+
+    /// <summary><c>default</c>, which has its turn after all others and so can't be named by them (S-DEF-1).</summary>
+    public void AddDefault(OperationSymbol operation) => _defaults.Add(operation);
 
     /// <summary><c>before other</c> or <c>after other</c>.</summary>
     public void Add(OperationSymbol operation, OperationSymbol other, bool isBefore, SourceLocation location) =>
@@ -99,6 +103,13 @@ internal sealed class OperationOrder(DiagnosticBag diagnostics)
                 _parents.TryGetValue(edge.StatedBy, out var parent) ? $"a child can name only the other children of '{parent.Name}'"
                 : _parents.TryGetValue(other, out parent) ? $"that is a child of '{parent.Name}', and only its other children can"
                 : "they never occur for the same reason");
+            return false;
+        }
+
+        if (_defaults.Contains(other))
+        {
+            diagnostics.Report(DiagnosticDescriptors.UnrelatedOperations, edge.Statement, edge.StatedBy.Name, other.Name,
+                "that is the default, which is considered after all others and occurs only if none of them did");
             return false;
         }
 

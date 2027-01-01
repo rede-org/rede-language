@@ -225,6 +225,17 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Since:** 0.3.0
 - **Status:** Implemented
 
+### `default`
+
+- **Kind:** keyword
+- **Spelling:** `default`
+- **Token:** `TokenKind.DefaultKeyword`
+- **Meaning:** A qualification: the child occurs when no other child of its parent does.
+- **Used in:** [G-OP-8](Grammar.md#g-op-8)
+- **Example:** `Otherwise [Handle Count] :: operation default?`
+- **Since:** 0.3.0
+- **Status:** Implemented
+
 ---
 
 ## Symbols
@@ -487,7 +498,6 @@ Each gets a full entry when its feature is built. The words are keywords only fr
 
 | Word or symbol | Meaning | Rule |
 |---|---|---|
-| `default` | The child that occurs when no other does | [G-OP-8](Grammar.md#g-op-8) |
 | `True`, `False` | The two values of `Bool` | [G-VAL-9](Grammar.md#g-val-9) |
 | `Bool` | Built-in type. Default value: `False`. | [G-VAL-9](Grammar.md#g-val-9) |
 | `&&` | Both are `True` | [G-VAL-10](Grammar.md#g-val-10) |

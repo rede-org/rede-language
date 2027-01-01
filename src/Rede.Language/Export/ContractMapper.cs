@@ -101,6 +101,7 @@ public static class ContractMapper
                     {
                         IrWhenInitialized => (IrQualificationDto)new IrWhenInitializedDto { Location = ToDtoOrNull(q.Location) },
                         IrCondition condition => ToDto(condition),
+                        IrDefault => new IrDefaultDto { Location = ToDtoOrNull(q.Location) },
                         IrChildOf child => new IrChildOfDto { Operation = child.Parent.ToString(), Location = ToDtoOrNull(q.Location) },
                         IrDependence { IsNegated: false } with => new IrWithDto { Operation = with.Operation.ToString(), Location = ToDtoOrNull(q.Location) },
                         IrDependence without => new IrWithoutDto { Operation = without.Operation.ToString(), Location = ToDtoOrNull(q.Location) },

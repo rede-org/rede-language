@@ -160,6 +160,9 @@ public sealed record IrWhenInitialized(SourceLocation? Location) : IrQualificati
 /// </summary>
 public sealed record IrChildOf(IrSymbolId Parent, SourceLocation? Location) : IrQualification(Location);
 
+/// <summary>G-OP-8: <c>default</c>: the operation occurs if none of its parent's other children did, once they have had their turns (S-DEF-1).</summary>
+public sealed record IrDefault(SourceLocation? Location) : IrQualification(Location);
+
 /// <summary>
 /// G-OP-6: <c>with Operation</c>, or <c>without Operation</c> if <see cref="IsNegated"/>. The named operation must have occurred
 /// for the same reason, or not, and has its turn before this one (S-WITH-1).

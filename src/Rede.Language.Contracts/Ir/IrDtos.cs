@@ -171,6 +171,7 @@ public sealed record IrParameterDto
 [JsonDerivedType(typeof(IrWhenInitializedDto), "whenInitialized")]
 [JsonDerivedType(typeof(IrConditionDto), "condition")]
 [JsonDerivedType(typeof(IrChildOfDto), "childOf")]
+[JsonDerivedType(typeof(IrDefaultDto), "default")]
 [JsonDerivedType(typeof(IrWithDto), "with")]
 [JsonDerivedType(typeof(IrWithoutDto), "without")]
 public abstract record IrQualificationDto
@@ -213,6 +214,13 @@ public sealed record IrChildOfDto : IrQualificationDto
     /// <summary>Id of the parent.</summary>
     public required string Operation { get; init; }
 }
+
+/// <summary>
+/// The operation occurs only if none of its parent's other children did, and has its turn after all of them, including those that
+/// are <c>afterAll</c> (grammar G-OP-8, semantics S-DEF-1). Besides it, the operation has only an <see cref="IrChildOfDto"/>, and
+/// no <c>ordering</c>. A parent has at most one such child.
+/// </summary>
+public sealed record IrDefaultDto : IrQualificationDto;
 
 /// <summary>
 /// Another operation must have occurred for the same reason (grammar G-OP-6, semantics S-WITH-1). That one has its turn first,
