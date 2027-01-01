@@ -268,9 +268,9 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Syntax:**
   ```ebnf
   data-type-declaration = declaration-head , data-type-rest ;
-  data-type-rest        = ( "context" | "record" ) , [ data-names ] , "." ;
+  data-type-rest        = ( "context" | "record" ) , [ data-names ] , { ";" , qualifier } , "." ;
   ```
-- **Meaning:** Declares a **context** or **record** type named `name`. The description (optional, see [G-PROG-1](#g-prog-1)) says, in prose, what the type holds; the type names it mentions are the types of its data ([G-DATA-2](#g-data-2)). The data names that follow name those values in order ([G-DATA-3](#g-data-3)). Contexts and records are written identically; `context` or `record` decides which it is. Declaring a type doesn't create an instance.
+- **Meaning:** Declares a **context** or **record** type named `name`. The description (optional, see [G-PROG-1](#g-prog-1)) says, in prose, what the type holds; the type names it mentions are the types of its data ([G-DATA-2](#g-data-2)). The data names that follow name those values in order ([G-DATA-3](#g-data-3)). Contexts and records are written identically; `context` or `record` decides which it is. Since 0.3.0, qualifiers can follow, each after a `;` ([G-QUAL-1](#g-qual-1)). Declaring a type doesn't create an instance.
 - **Semantics:** [S-MODEL-1](Semantics.md#s-model-1) (contexts versus records), [S-STATE-1](Semantics.md#s-state-1) (default values)
 - **Constraints:** see G-DATA-2 to G-DATA-4. Syntax errors: a missing `::`, `:` or `.` (**RL1001**), a word other than `context`, `record` or `operation` after the `:` (**RL1003**). After an error, parsing resumes at the next declaration; a missing `.` never swallows the following declaration.
 - **Valid examples** (from *A General Introduction to Contextual Programming*, 2.1, which writes `Int` for `Num`):
@@ -402,12 +402,14 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Meaning:** A qualifier is a question about a context or record, asked in plain words and answered with a `Bool`. The phrase after `this` is its wording. `this` in the value is the context or record itself. Type names in the phrase are the types of the parameters, in order, as in a description ([G-DATA-2](#g-data-2)).
 - **Semantics:** [S-QUAL-1](Semantics.md#s-qual-1)
 - **Constraints:**
-  - The value must be a `Bool` (new code). It can use `this`, the parameters, types and literals.
-  - The phrase holds only words and commas, and begins with a word that is not a type name. Keywords are allowed. A comma stands between two words, and two type names need a word or a comma between them (new code).
+  - The value must be a `Bool`, or a context or record whose primary value is one (**RL2042**). It can use `this`, the parameters, types and literals.
+  - The phrase holds only words and commas, and begins with a word that is not a type name. Keywords are allowed. A comma stands between two words (**RL1018**). Two type names need a word or a comma between them (checked from [L025](../Features/FeatureMap.html#L025) on).
   - The number of parameter names equals the number of types in the phrase (**RL2002**), and the names are unique (**RL2005**).
-  - A type can't have two qualifiers with the same phrase, even if the types in it differ (new code).
-  - A qualifier can't use itself, directly or through others (new code).
-  - Without parameters, nothing is written between `:` and `=>`. `()` is an error (new code).
+  - A type can't have two qualifiers with the same phrase, even if the types in it differ (**RL2043**).
+  - A qualifier can't use itself, directly or through others (**RL2044**).
+  - Without parameters, nothing is written between `:` and `=>`. `()` is an error (**RL1019**).
+  - `this` is used only in the value of a qualifier (**RL2047**), and the type's data only through it, as in `this(x)` (**RL2014** otherwise).
+  - It needs language 0.3.0 (**RL9002**).
   - An operation can't have qualifiers.
 - **Valid examples:**
   - `Some Num :: Num : context; this is even : => this % 2 = 0.`
@@ -416,11 +418,11 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `this is even : => this % 2`: the value is a number.
   - `this is even : () => this % 2 = 0`: remove the `()`.
   - `this is even, : => …`: a comma can't end a phrase.
-- **Produces:** assigned when implemented
+- **Produces:** `IrQualifier` (`phrase`, `value`), one of the `qualifiers` of an `IrDataType`, and `IrThis`
 - **Feature:** [L024](../Features/FeatureMap.html#L024)
 - **Since:** 0.3.0
-- **Status:** Specified
-- **Conformance:** none yet
+- **Status:** Implemented
+- **Conformance:** `qualifiers`, `qualifiers-errors`
 
 ---
 
@@ -1034,8 +1036,10 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Meaning:** Asks the question of a value, in the same words as the declaration: `number is even`. The result is a `Bool`.
 - **Semantics:** [S-QUAL-1](Semantics.md#s-qual-1)
 - **Constraints:**
-  - The phrase must be one that the type of the value declares, or else the type of its primary value (new code). The type's own comes first. This goes one level deep, as arithmetic does.
-  - Names and phrases are both words, so they are told apart by what is declared: the longest name that is known there, and then a phrase. If more than one reading is possible, it is an error that suggests parentheses (new code).
+  - The phrase must be one that the type of the value declares, or else the type of its primary value (**RL2045**). The type's own comes first. This goes one level deep, as arithmetic does.
+  - Names and phrases are both words, so they are told apart by what is declared: the longest name that is known there, and then a phrase. If more than one reading is possible, it is an error that suggests parentheses (**RL2046**).
+  - To compare the answer, it goes in parentheses (**RL1020**): `when (number is even) = ready`.
+  - A comma belongs to the phrase if a declared phrase has one there. If what comes before it is a qualifier too, and what comes after it could be the next condition or statement, it is an error that asks for parentheses (**RL1021**). Inside `< >` and `[ ]`, a use whose phrase has commas always needs them.
   - In a statement, `name is …` changes or names a value ([G-IS-1](#g-is-1), [G-IS-2](#g-is-2)). A qualifier is used only where a value belongs.
   - A qualifier is never written in parentheses after the value.
 - **Valid examples:**
@@ -1045,11 +1049,11 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Invalid examples:**
   - `when number is evn`: no such qualifier. The message suggests a similar one.
   - `when number (is even)`: parentheses are for details ([G-VAL-6](#g-val-6)).
-- **Produces:** assigned when implemented
+- **Produces:** `IrQualifierUse` (`dataType`, `phrase`, `value`). If the phrase belongs to the type of the primary value, `value` is an `IrRead` of that.
 - **Feature:** [L024](../Features/FeatureMap.html#L024)
 - **Since:** 0.3.0
-- **Status:** Specified
-- **Conformance:** none yet
+- **Status:** Implemented
+- **Conformance:** `qualifiers`, `qualifiers-errors`
 
 ### G-QUAL-3
 
@@ -1064,7 +1068,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Constraints:**
   - There must be one value for each type in the phrase, in the same place (new code), and it must suit the type (**RL2011**). A context or record can stand for its primary value.
   - Arithmetic needs no parentheses. A comparison, `&&`, `||`, or another qualifier with values does.
-  - A comma belongs to the phrase if a declared phrase has one there and what follows fits it. Otherwise it separates conditions or statements, as usual. If both readings fit, it is an error that suggests parentheses (new code).
+  - A comma belongs to the phrase if a declared phrase has one there and what follows fits it. Otherwise it separates conditions or statements, as usual. If both readings fit, it is an error that suggests parentheses (**RL1021**).
   - Inside `< >` and `[ ]`, a qualifier whose phrase has commas needs parentheses.
 - **Valid examples:**
   - `position matches 1 and 2`

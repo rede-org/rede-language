@@ -40,6 +40,10 @@ public static class DiagnosticDescriptors
 
     public static readonly DiagnosticDescriptor ExpectedTarget = Error("RL1016", "Expected a name before 'is', with its details if needed, such as 'order(total)'; nothing else can be changed."); // G-IS-1
     public static readonly DiagnosticDescriptor DefaultAfterWhen = Error("RL1017", "'default' is written without 'when'."); // G-OP-8
+    public static readonly DiagnosticDescriptor InvalidPhrase = Error("RL1018", "After 'this', a qualifier has words, with commas between them if needed, and then ':', but this is {0}."); // G-QUAL-1
+    public static readonly DiagnosticDescriptor QualifierWithoutParameters = Error("RL1019", "This qualifier needs no other values, so nothing is written between ':' and '=>'."); // G-QUAL-1
+    public static readonly DiagnosticDescriptor ComparedQualifier = Error("RL1020", "To compare this with '{0}', put it in parentheses."); // G-QUAL-2
+    public static readonly DiagnosticDescriptor AmbiguousComma = Error("RL1021", "A comma here can be part of '{0}' or come after a value. Parentheses show which one is meant."); // G-QUAL-3
 
     // ---- RL2xxx: semantics ----
     public static readonly DiagnosticDescriptor DuplicateName = Error("RL2001", "'{0}' is already declared ({1}).");                                       // G-NAME-1
@@ -55,7 +59,7 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor PrimaryValueMismatch = Error("RL2011", "{0} can't be used as '{1}', {2}{3}.");  // G-VAL-2
     public static readonly DiagnosticDescriptor EvaluateRequiresContext = Error("RL2012", "Only contexts can be evaluated, but this is {0}{1}."); // G-EVAL-1
     public static readonly DiagnosticDescriptor RepeatedStartupType = Error("RL2013", "'{0}' requires more than one '{1}', so it can't occur 'when initialized'; an application can be started with only one context of each type."); // G-OP-3
-    public static readonly DiagnosticDescriptor UnknownInput = Error("RL2014", "'{0}' isn't an input context of '{1}', a name given earlier in its logic, or a type{2}");  // G-VAL-4, G-VAL-5, G-IS-2
+    public static readonly DiagnosticDescriptor UnknownInput = Error("RL2014", "'{0}' isn't {1}, or a type{2}");  // G-VAL-4, G-VAL-5, G-IS-2
 
     public static readonly DiagnosticDescriptor ReservedTypeName = Error("RL2015", "'{0}' is kept for a later number type, so it can't be declared.");  // G-NAME-2
     public static readonly DiagnosticDescriptor ReservedTypeUsed = Error("RL2016", "'{0}' isn't a type yet; use 'Num', which holds any number.");       // G-NAME-2
@@ -91,6 +95,12 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor DefaultWithoutParent = Error("RL2039", "'{0}' has no parent, and only a child of another operation can be a 'default'."); // G-OP-8
     public static readonly DiagnosticDescriptor SeveralDefaults = Error("RL2040", "'{0}' can have only one default child, which is '{1}' (at {2})."); // G-OP-8
     public static readonly DiagnosticDescriptor DefaultStandsAlone = Error("RL2041", "'{0}' is a default, which occurs whenever no other child did, so nothing else can qualify it. Leave out 'default', or give it a child with this qualification."); // G-OP-8
+    public static readonly DiagnosticDescriptor QualifierNotABool = Error("RL2042", "A qualifier is answered with a Bool, but the value of 'this {0}' is {1}."); // G-QUAL-1
+    public static readonly DiagnosticDescriptor DuplicateQualifier = Error("RL2043", "'{0}' already has a qualifier '{1}' (at {2})."); // G-QUAL-1
+    public static readonly DiagnosticDescriptor RecursiveQualifier = Error("RL2044", "'this {0}' of '{1}' can't use itself: {2}."); // G-QUAL-1
+    public static readonly DiagnosticDescriptor UnknownQualifier = Error("RL2045", "{0} has no qualifier '{1}'{2}"); // G-QUAL-2
+    public static readonly DiagnosticDescriptor AmbiguousQualifier = Error("RL2046", "This can be read in {0} ways. Put parentheses around the value that is asked about, as in '({1}) {2}'."); // G-QUAL-2
+    public static readonly DiagnosticDescriptor MisplacedThis = Error("RL2047", "'this' is what a qualifier is asked about, so it can be used only in the value of one."); // G-QUAL-1
 
     // ---- RL3xxx: capabilities ----
     public static readonly DiagnosticDescriptor DuplicateCapability = Error("RL3001", "Capability '{0}' is included more than once.");

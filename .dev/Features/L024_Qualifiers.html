@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L024: Qualifiers (in design)</title>
+<title>L024: Qualifiers</title>
 <link rel="stylesheet" href="features.css">
 </head>
 <body>
 <main>
 <header>
   <h1>L024 · Qualifiers</h1>
-  <p>Stage: <b>in design</b>, for language 0.3.0. The design is settled, and nothing here is built yet.</p>
-  <p class="small">Builds on <a href="FeatureMap.html#L001">L001</a> and <a href="FeatureMap.html#L023">L023</a>. Part of the <a href="Plan-0.3.0.html">0.3.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+  <p>Stage: <b>implemented</b>, since language 0.3.0 and IR version 1.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L001">L001</a> and <a href="FeatureMap.html#L023">L023</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
 <section id="summary">
@@ -41,12 +41,16 @@ Ship :: ships an Order : operation &lt;order&gt; when order is ready?
   <h3>What is reported</h3>
   <div class="scroll"><table>
     <tr><th>Written</th><th>Why it is an error</th></tr>
-    <tr><td><code>this is even : =&gt; this % 2</code></td><td>The value isn't a <code>Bool</code> (new code)</td></tr>
-    <tr><td><code>this is even : () =&gt; …</code></td><td>Without parameters, nothing is written there (new code)</td></tr>
-    <tr><td><code>when order is redy</code></td><td><code>Order</code> has no such qualifier (new code). The message suggests one.</td></tr>
-    <tr><td><code>this is ready</code> twice</td><td>Already declared for this type (new code)</td></tr>
-    <tr><td><code>this is odd : =&gt; not this is odd</code></td><td>A qualifier can't use itself, directly or through others (new code)</td></tr>
-    <tr><td><code>this is even, : …</code></td><td>A comma can't end a phrase (new code)</td></tr>
+    <tr><td><code>this is even : =&gt; this % 2</code></td><td>The value isn't a <code>Bool</code> (<code>RL2042</code>)</td></tr>
+    <tr><td><code>this is even : () =&gt; …</code></td><td>Without parameters, nothing is written there (<code>RL1019</code>)</td></tr>
+    <tr><td><code>when order is redy</code></td><td><code>Order</code> has no such qualifier (<code>RL2045</code>). The message suggests one.</td></tr>
+    <tr><td><code>this is ready</code> twice</td><td>Already declared for this type (<code>RL2043</code>)</td></tr>
+    <tr><td><code>this is odd : =&gt; not this is odd</code></td><td>A qualifier can't use itself, directly or through others (<code>RL2044</code>)</td></tr>
+    <tr><td><code>this is even, : …</code></td><td>A comma can't end a phrase (<code>RL1018</code>)</td></tr>
+    <tr><td><code>when order is ready = True</code></td><td>The question needs parentheses to be compared (<code>RL1020</code>)</td></tr>
+    <tr><td><code>when order is new, when initialized</code>, with the phrases <code>is new</code> and <code>is new, when initialized</code></td><td>The comma can be read in two ways (<code>RL1021</code>)</td></tr>
+    <tr><td><code>when box has a name</code>, where <code>box</code> and <code>box has a name</code> are both names</td><td>This can be read in two ways (<code>RL2046</code>)</td></tr>
+    <tr><td><code>evaluate this</code> in an operation</td><td><code>this</code> means something only in a qualifier (<code>RL2047</code>)</td></tr>
   </table></div>
 </section>
 
@@ -63,12 +67,29 @@ Ship :: ships an Order : operation &lt;order&gt; when order is ready?
 
 <section id="how-it-works">
   <h2>How it works</h2>
-  <p>Qualifiers are collected with the types, before any value is read. The parser keeps the words of a value together, and the checker splits them into a name and a phrase, because only the checker knows what is declared.</p>
-  <p>The IR lists the qualifiers of each type, with their phrase, parameters and value. Each use names the qualifier, and doesn't repeat what it says. Reder can then show the condition in the words of the program.</p>
+  <p>Names and phrases are both words, so the words alone don't say where a value ends. Every document is read once to collect the phrases that the program and its capabilities declare. If there are any, documents in 0.3.0 are read again with them.</p>
+  <p>Where a value belongs, the parser then looks for each phrase, and checks that what comes before it is a value. Which type declares a phrase isn't known yet. If the words can be read in several ways, the checker tries each and takes the only one that is valid.</p>
+  <p>The IR lists the qualifiers of each type, with their phrase and value. Each use names the qualifier, and doesn't repeat what it says. Reder can then show the condition in the words of the program:</p>
+<pre><code>{ "kind": "qualifier", "dataType": "$app:Order", "phrase": "is ready", "value": { "kind": "input", "name": "order", … }, "type": "Bool" }</code></pre>
 </section>
 
 <section id="record">
   <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>Reading a declaration</td><td><code>ParseQualifier</code> in <code>Syntax/Parser.cs</code></td></tr>
+    <tr><td>Phrases</td><td><code>Syntax/QualifierPhrase.cs</code></td></tr>
+    <tr><td>Reading a use</td><td><code>ParseQualifierUse</code> in <code>Syntax/Parser.cs</code></td></tr>
+    <tr><td>Reading documents again</td><td><code>WithPhrases</code> in <code>Syntax/SyntaxTree.cs</code></td></tr>
+    <tr><td>Checking them</td><td><code>BindQualifiers</code>, <code>BindQualifierUse</code> and <code>Choose</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>What they become</td><td><code>IrQualifier</code>, <code>IrThis</code> and <code>IrQualifierUse</code> in <code>Ir/IrNodes.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance cases:</b> <code>qualifiers</code> and <code>qualifiers-errors</code>.</li>
+    <li><b>Unit tests:</b> <code>QualifierTests</code>.</li>
+  </ul>
   <h3>Known limits</h3>
   <ul>
     <li><b>Only contexts and records have them,</b> not built-in types. A program can't add one to a capability's type.</li>

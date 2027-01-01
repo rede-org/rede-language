@@ -44,7 +44,7 @@ public sealed class AnalysisResult(IrProgram program, ImmutableArray<SyntaxTree>
 
 /// <summary>
 /// The public entry point of the library. Runs the pipeline:
-/// options → capability packages → lex + parse every document → bind the whole program → IR.
+/// options → capability packages → lex + parse every document, again if any declares qualifiers → bind the whole program → IR.
 /// Invalid source never throws; it produces diagnostics and a partial program.
 /// </summary>
 public static class RedeAnalyzer
@@ -84,16 +84,18 @@ public static class RedeAnalyzer
             capabilities.Add(package);
             foreach (var source in package.Documents)
             {
-                bindingDocuments.Add(new BindingDocument(SyntaxTree.Parse(source, packageVersion), IrOrigin.Capability(package.Id)));
+                bindingDocuments.Add(new BindingDocument(SyntaxTree.Parse(source, packageVersion, QualifierPhrases.None), IrOrigin.Capability(package.Id)));
             }
         }
 
         foreach (var source in input.Documents)
         {
-            bindingDocuments.Add(new BindingDocument(SyntaxTree.Parse(source, languageVersion), IrOrigin.Application));
+            bindingDocuments.Add(new BindingDocument(SyntaxTree.Parse(source, languageVersion, QualifierPhrases.None), IrOrigin.Application));
         }
 
-        var documents = bindingDocuments.ToImmutable();
+        // G-QUAL-2: where a qualifier is used can only be read once all of them are known.
+        var phrases = QualifierPhrases.DeclaredIn(bindingDocuments.Select(d => d.Tree.Root));
+        var documents = bindingDocuments.Select(d => d with { Tree = d.Tree.WithPhrases(phrases) }).ToImmutableArray();
         foreach (var document in documents)
         {
             diagnostics.AddRange(document.Tree.Diagnostics);

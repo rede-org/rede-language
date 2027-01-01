@@ -27,10 +27,22 @@ public sealed class SyntaxTree
 
     public static SyntaxTree Parse(SourceText source) => Parse(source, LanguageVersion.Latest);
 
+    /// <summary>Parses one document by itself. It can use the qualifiers that it declares, but not those of other documents.</summary>
     public static SyntaxTree Parse(SourceText source, LanguageVersion languageVersion)
     {
+        var tree = Parse(source, languageVersion, QualifierPhrases.None);
+        return tree.WithPhrases(QualifierPhrases.DeclaredIn([tree.Root]));
+    }
+
+    /// <summary>This document, read again with the qualifiers of its program (G-QUAL-2), if that can make a difference.</summary>
+    internal SyntaxTree WithPhrases(QualifierPhrases phrases) =>
+        phrases.IsEmpty || !LanguageFeatures.IsAvailable(LanguageFeature.Qualifiers, LanguageVersion) ? this : Parse(Source, LanguageVersion, phrases);
+
+    /// <summary>Parses a document that can use the qualifiers with these phrases.</summary>
+    internal static SyntaxTree Parse(SourceText source, LanguageVersion languageVersion, QualifierPhrases phrases)
+    {
         var diagnostics = new DiagnosticBag();
-        var root = new Parser(source, languageVersion, diagnostics).ParseCompilationUnit();
+        var root = new Parser(source, languageVersion, phrases, diagnostics).ParseCompilationUnit();
         return new SyntaxTree(source, languageVersion, root, diagnostics.ToImmutable());
     }
 

@@ -152,6 +152,15 @@ public static class ContractMapper
                 TypeLocation = ToDtoOrNull(f.TypeLocation),
             }),
         ],
+        Qualifiers = type.Qualifiers.IsEmpty ? null :
+        [
+            .. type.Qualifiers.Select(q => new IrQualifierDto
+            {
+                Phrase = q.Phrase,
+                Value = ToDto(q.Value),
+                Location = ToDtoOrNull(q.Location),
+            }),
+        ],
         DependsOn = [.. type.DependsOn.Select(id => id.ToString())],
         Location = ToDtoOrNull(type.Location),
     };
@@ -279,6 +288,15 @@ public static class ContractMapper
             Left = ToDto(logic.Left),
             Right = ToDto(logic.Right),
             Location = ToDtoOrNull(logic.Location),
+        },
+        IrThis => new IrThisDto { Type = expression.Type.Name, Location = ToDtoOrNull(expression.Location) },
+        IrQualifierUse use => new IrQualifierUseDto
+        {
+            Type = use.Type.Name,
+            DataType = use.DataType.ToString(),
+            Phrase = use.Phrase,
+            Value = ToDto(use.Value),
+            Location = ToDtoOrNull(use.Location),
         },
         IrConvert convert => new IrConvertDto
         {

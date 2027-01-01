@@ -120,6 +120,12 @@ public enum TokenKind
     /// <summary><c>||</c>: at least one is <c>True</c> (G-VAL-10).</summary>
     BarBar,
 
+    /// <summary><c>;</c> separates a context's or record's data and its qualifiers (G-QUAL-1).</summary>
+    Semicolon,
+
+    /// <summary><c>=&gt;</c> separates a qualifier's wording from its value (G-QUAL-1).</summary>
+    Arrow,
+
     /// <summary><c>::</c> separates a declaration's name from its description.</summary>
     DoubleColon,
 
@@ -306,6 +312,9 @@ public static class TokenFacts
     /// <summary>Whether <paramref name="kind"/> is a keyword that came after the first language version, and was a word before.</summary>
     public static bool IsLaterKeyword(TokenKind kind) => kind is >= TokenKind.IsKeyword and <= TokenKind.FalseKeyword;
 
+    /// <summary>Whether this is a word, which may be a keyword elsewhere. The phrase of a qualifier can have any (G-QUAL-1).</summary>
+    public static bool IsAnyWord(Token token) => token.Kind == TokenKind.Word || (token.Text.Length > 0 && char.IsLetter(token.Text[0]));
+
     /// <summary>The keywords that say what a declaration declares (G-PROG-1).</summary>
     public static bool IsDeclarationKindKeyword(TokenKind kind) =>
         kind is TokenKind.ContextKeyword or TokenKind.RecordKeyword or TokenKind.OperationKeyword;
@@ -344,6 +353,8 @@ public static class TokenFacts
         TokenKind.EqualsSign => "'='",
         TokenKind.AmpersandAmpersand => "'&&'",
         TokenKind.BarBar => "'||'",
+        TokenKind.Semicolon => "';'",
+        TokenKind.Arrow => "'=>'",
         TokenKind.LessThanOrEqual => "'<='",
         TokenKind.GreaterThanOrEqual => "'>='",
         TokenKind.DoubleColon => "'::'",

@@ -1,0 +1,152 @@
+program (language 0.3.0, complete)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Some Num "Num"
+    field itself : Num (primary), default 0
+    qualifier "is even"
+      equal
+        read itself : Num
+          operator remainder : $app:Some Num
+            this : $app:Some Num
+            literal Num 2
+        literal Num 0
+    qualifier "is odd"
+      not
+        qualifier "is even" of $app:Some Num
+          this : $app:Some Num
+    qualifier "is small, but not zero"
+      and
+        greater
+          read itself : Num
+            this : $app:Some Num
+          literal Num 0
+        less
+          read itself : Num
+            this : $app:Some Num
+          literal Num 10
+  context $app:Position "a Point and a String"
+    depends on $app:Point
+    field itself : $app:Point (primary), default from $app:Point
+    field name : String, default ""
+    qualifier "has a name"
+      not
+        equal
+          read name : String
+            this : $app:Position
+          literal String ""
+  context $app:Segment "from a Point to a Point"
+    depends on $app:Point
+    field start : $app:Point, default from $app:Point
+    field end : $app:Point, default from $app:Point
+    qualifier "goes nowhere"
+      and
+        qualifier "is at origin" of $app:Point
+          read start : $app:Point
+            this : $app:Segment
+        qualifier "is at origin" of $app:Point
+          read end : $app:Point
+            this : $app:Segment
+  record $app:Point "Num, Num"
+    field x : Num, default 0
+    field y : Num, default 0
+    qualifier "is at origin"
+      and
+        equal
+          read x : Num
+            this : $app:Point
+          literal Num 0
+        equal
+          read y : Num
+            this : $app:Point
+          literal Num 0
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Show Number
+    depends on $app:Some Num
+    when initialized
+    body
+      evaluate
+        as $app:Some Num
+          literal Num 4
+  operation $app:Write Even "writes a Some Num"
+    depends on $app:Some Num, rede.console:Console Message
+    parameter number : $app:Some Num
+    when
+      qualifier "is even" of $app:Some Num
+        input number : $app:Some Num
+    when
+      not
+        qualifier "is odd" of $app:Some Num
+          input number : $app:Some Num
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "even"
+  operation $app:Write Small "writes a Some Num"
+    depends on $app:Some Num, $app:Write Even, rede.console:Console Message
+    parameter number : $app:Some Num
+    when
+      qualifier "is small, but not zero" of $app:Some Num
+        input number : $app:Some Num
+    without $app:Write Even
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "small"
+  operation $app:Write Next "writes a Some Num"
+    depends on $app:Some Num, rede.console:Console Message
+    parameter number : $app:Some Num
+    when
+      or
+        qualifier "is odd" of $app:Some Num
+          operator add : $app:Some Num
+            input number : $app:Some Num
+            literal Num 1
+        equal
+          qualifier "is even" of $app:Some Num
+            input number : $app:Some Num
+          literal Bool False
+    body
+      name answer
+        qualifier "is small, but not zero" of $app:Some Num
+          input number : $app:Some Num
+      evaluate
+        as rede.console:Console Message
+          text
+            literal String "next is odd: "
+            convert : String
+              named answer : Bool
+  operation $app:Write Position "writes a Position"
+    depends on $app:Position, $app:Point, rede.console:Console Message
+    parameter position : $app:Position
+    when
+      and
+        qualifier "is at origin" of $app:Point
+          read itself : $app:Point
+            input position : $app:Position
+        qualifier "has a name" of $app:Position
+          input position : $app:Position
+    body
+      evaluate
+        as rede.console:Console Message
+          read name : String
+            input position : $app:Position
+  operation $app:Write Segment "writes a Segment"
+    depends on $app:Segment, $app:Point, rede.console:Console Message
+    parameter segment : $app:Segment
+    when
+      or
+        qualifier "goes nowhere" of $app:Segment
+          input segment : $app:Segment
+        qualifier "is at origin" of $app:Point
+          read start : $app:Point
+            input segment : $app:Segment
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "a segment"
+0 error(s), 0 warning(s)

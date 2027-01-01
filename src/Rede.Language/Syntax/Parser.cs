@@ -35,9 +35,33 @@ internal sealed class Parser
     /// before its end isn't another mistake.
     /// </summary>
     private int _unclosedStringEnd = -1;
+
+    /// <summary>The qualifiers that values can use.</summary>
+    private readonly QualifierPhrases _phrases;
+
+    /// <summary>Where this parser stops, and the token it finds there. Only a parser that tries one reading stops early.</summary>
+    private readonly int _end;
+    private readonly Token? _endToken;
+
+    /// <summary>What <see cref="TryParseSum"/> has found, by where the value starts and ends.</summary>
+    private readonly Dictionary<(int Start, int End), ExpressionSyntax?> _triedSums;
+
+    /// <summary>Whether something was wrong. A parser that tries a reading then gives up, without having changed any token.</summary>
+    private bool _hasFailed;
+
+    private CommaUse _commaUse;
     private int _noDeclarationBefore; // tokens before this index are known not to start a declaration
 
-    public Parser(SourceText source, LanguageVersion languageVersion, DiagnosticBag diagnostics)
+    /// <summary>What a comma after the current value separates.</summary>
+    private enum CommaUse
+    {
+        Nothing,
+        Values,
+        Qualifications,
+        Statements,
+    }
+
+    public Parser(SourceText source, LanguageVersion languageVersion, QualifierPhrases phrases, DiagnosticBag diagnostics)
     {
         _source = source;
         _languageVersion = languageVersion;
@@ -60,6 +84,25 @@ internal sealed class Parser
         }
 
         _tokens = [.. tokens];
+        _end = _tokens.Length - 1;
+        _phrases = phrases;
+        _triedSums = [];
+    }
+
+    /// <summary>A parser that tries to read the tokens from <paramref name="start"/> up to <paramref name="end"/>.</summary>
+    private Parser(Parser parser, int start, int end)
+    {
+        _source = parser._source;
+        _languageVersion = parser._languageVersion;
+        _diagnostics = [];
+        _tokens = parser._tokens;
+        _phrases = parser._phrases;
+        _triedSums = parser._triedSums;
+        _openGroups = parser._openGroups;
+        _commaUse = parser._commaUse;
+        _position = start;
+        _end = end;
+        _endToken = new Token(TokenKind.EndOfFile, new TextSpan(_tokens[end].FullSpan.Start, 0), string.Empty);
     }
 
     private static ImmutableArray<SyntaxTrivia> AsSkippedTrivia(Token token) =>
@@ -70,12 +113,12 @@ internal sealed class Parser
 
     private Token Current => Peek(0);
 
-    private Token Peek(int offset) => _tokens[Math.Min(_position + offset, _tokens.Length - 1)];
+    private Token Peek(int offset) => _position + offset < _end ? _tokens[_position + offset] : _endToken ?? _tokens[_end];
 
     private Token NextToken()
     {
         var current = Current;
-        if (_position < _tokens.Length - 1)
+        if (_position < _end)
         {
             _position++;
         }
@@ -89,6 +132,13 @@ internal sealed class Parser
     /// </summary>
     private void SkipTokensUntil(Func<bool> stop, Action? report = null)
     {
+        if (_endToken is not null && !stop())
+        {
+            _hasFailed = true;
+            _position = _end;
+            return;
+        }
+
         var skipped = ImmutableArray.CreateBuilder<SyntaxTrivia>();
         while (!stop())
         {
@@ -128,6 +178,7 @@ internal sealed class Parser
     /// <summary>Reports at <paramref name="span"/>, at most once per current-token position.</summary>
     private void Report(DiagnosticDescriptor descriptor, TextSpan span, params object?[] args)
     {
+        _hasFailed = true;
         if (Current.Span.Start == _lastErrorPosition || _position <= _unclosedStringEnd)
         {
             return;
@@ -358,7 +409,7 @@ internal sealed class Parser
         }
     }
 
-    /// <summary>G-DATA-1: the rest of <c>name :: [description :] (context | record) [data-names] .</c></summary>
+    /// <summary>G-DATA-1: the rest of <c>name :: [description :] (context | record) [data-names] { ; qualifier } .</c></summary>
     private DataTypeDeclarationSyntax ParseDataTypeRest(
         ImmutableArray<Token> nameWords, ParentSyntax? parent, Token doubleColon, ImmutableArray<Token> description, Token? colon, Token kindKeyword)
     {
@@ -375,9 +426,78 @@ internal sealed class Parser
             }
         }
 
+        var qualifiers = ImmutableArray.CreateBuilder<QualifierSyntax>();
+        while (Current.Kind == TokenKind.Semicolon)
+        {
+            qualifiers.Add(ParseQualifier());
+        }
+
         var period = MatchTerminator();
         return new DataTypeDeclarationSyntax(
-            nameWords, parent, doubleColon, description, colon, kindKeyword, dataNames.ToImmutable(), separators.ToImmutable(), period);
+            nameWords, parent, doubleColon, description, colon, kindKeyword, dataNames.ToImmutable(), separators.ToImmutable(), qualifiers.ToImmutable(), period);
+    }
+
+    /// <summary>G-QUAL-1: <c>; this phrase : =&gt; value</c></summary>
+    private QualifierSyntax ParseQualifier()
+    {
+        var semicolon = NextToken();
+        var thisKeyword = AtLaterKeyword("this", TokenKind.ThisKeyword)
+            ? NextToken()
+            : Missing(TokenKind.ThisKeyword, DiagnosticDescriptors.ExpectedToken, TokenFacts.GetDisplayName(TokenKind.ThisKeyword));
+        var words = ImmutableArray.CreateBuilder<Token>();
+        var isValid = !thisKeyword.IsMissing;
+        while ((TokenFacts.IsAnyWord(Current) || Current.Kind == TokenKind.Comma) && !AtDeclarationStart())
+        {
+            // A comma stands between two words.
+            if (isValid && Current.Kind == TokenKind.Comma && (words.Count == 0 || words[^1].Kind == TokenKind.Comma || !TokenFacts.IsAnyWord(Peek(1))))
+            {
+                Report(DiagnosticDescriptors.InvalidPhrase, Current.Span, "a comma without a word on each side");
+                isValid = false;
+            }
+
+            words.Add(NextToken());
+        }
+
+        if (isValid && (words.Count == 0 || Current.Kind is not TokenKind.Colon and not TokenKind.Arrow))
+        {
+            Report(DiagnosticDescriptors.InvalidPhrase, Current.Span, TokenFacts.Describe(Current));
+            isValid = false;
+            SkipTokensUntil(() => Current.Kind is TokenKind.Colon or TokenKind.Arrow || AtQualifierEnd());
+        }
+
+        var colon = Match(TokenKind.Colon);
+        if (Current.Kind != TokenKind.Arrow && ArrowFollows())
+        {
+            Report(DiagnosticDescriptors.QualifierWithoutParameters, Current.Span);
+            SkipTokensUntil(() => Current.Kind == TokenKind.Arrow);
+        }
+
+        var arrow = Match(TokenKind.Arrow);
+        var value = ParseWithin(CommaUse.Nothing, ParseExpression);
+        return new QualifierSyntax(semicolon, thisKeyword, words.ToImmutable(), isValid ? new QualifierPhrase(words.ToImmutable()) : null, colon, arrow, value);
+    }
+
+    private bool AtQualifierEnd() => Current.Kind is TokenKind.Semicolon or TokenKind.Period or TokenKind.EndOfFile || AtDeclarationStart();
+
+    /// <summary>Whether this qualifier has a '=&gt;' further on.</summary>
+    private bool ArrowFollows()
+    {
+        var offset = 0;
+        while (Peek(offset).Kind is not TokenKind.Semicolon and not TokenKind.Period and not TokenKind.EndOfFile and not TokenKind.DoubleColon and not TokenKind.Arrow)
+        {
+            offset++;
+        }
+
+        return Peek(offset).Kind == TokenKind.Arrow;
+    }
+
+    private T ParseWithin<T>(CommaUse commaUse, Func<T> parse)
+    {
+        var outer = _commaUse;
+        _commaUse = commaUse;
+        var result = parse();
+        _commaUse = outer;
+        return result;
     }
 
     /// <summary>
@@ -492,11 +612,11 @@ internal sealed class Parser
         if (Current.Kind == TokenKind.Question)
         {
             question = NextToken();
-            statements.Add(ParseStatement());
+            statements.Add(ParseWithin(CommaUse.Statements, ParseStatement));
             while (Current.Kind == TokenKind.Comma)
             {
                 statementSeparators.Add(NextToken());
-                statements.Add(ParseStatement());
+                statements.Add(ParseWithin(CommaUse.Statements, ParseStatement));
             }
         }
 
@@ -575,7 +695,7 @@ internal sealed class Parser
             return new WhenInitializedSyntax(when, Missing(TokenKind.InitializedKeyword, DiagnosticDescriptors.ExpectedInitialized));
         }
 
-        var value = ParseExpression();
+        var value = ParseWithin(CommaUse.Qualifications, ParseExpression);
         if (Current.Kind == TokenKind.IsKeyword)
         {
             // 'is' doesn't compare.
@@ -597,7 +717,7 @@ internal sealed class Parser
     /// <summary>Whether a value can start here.</summary>
     private bool AtValueStart() => Current.Kind
         is TokenKind.String or TokenKind.StringStart or TokenKind.Number or TokenKind.ItselfKeyword or TokenKind.Minus or TokenKind.OpenParenthesis
-            or TokenKind.TrueKeyword or TokenKind.FalseKeyword
+            or TokenKind.TrueKeyword or TokenKind.FalseKeyword or TokenKind.ThisKeyword
         || (Current.Kind == TokenKind.Word && !AtDeclarationStart());
 
     /// <summary>
@@ -619,7 +739,7 @@ internal sealed class Parser
             return new EvaluateNamedStatementSyntax(evaluate, ParseChange(nameEnd));
         }
 
-        return new EvaluateStatementSyntax(evaluate, Current.Kind == TokenKind.LessThan ? ParseOperable() : ParseExpression());
+        return new EvaluateStatementSyntax(evaluate, Current.Kind == TokenKind.LessThan ? ParseWithin(CommaUse.Values, ParseOperable) : ParseExpression());
     }
 
     /// <summary>
@@ -688,7 +808,7 @@ internal sealed class Parser
         }
 
         var isKeyword = Match(TokenKind.IsKeyword);
-        return new ChangeStatementSyntax(target, isKeyword, Current.Kind == TokenKind.OpenBrace ? ParseValues() : ParseExpression());
+        return new ChangeStatementSyntax(target, isKeyword, Current.Kind == TokenKind.OpenBrace ? ParseWithin(CommaUse.Values, ParseValues) : ParseExpression());
     }
 
     /// <summary>
@@ -789,23 +909,219 @@ internal sealed class Parser
         return new LogicExpressionSyntax(left, operatorToken, right);
     }
 
-    /// <summary><c>[ not ] sum [ comparison sum ]</c></summary>
+    /// <summary><c>[ not ] sum [ comparison sum | phrase ]</c></summary>
     private ExpressionSyntax ParseTest()
     {
         if (Current.Kind == TokenKind.NotKeyword)
         {
             var not = NextToken();
-            var value = ParseComparison();
+            var value = ParseQuestionOrComparison();
             IsTooDeep(value);
             return new NotExpressionSyntax(not, value);
         }
 
-        return ParseComparison();
+        return ParseQuestionOrComparison();
     }
 
-    private ExpressionSyntax ParseComparison()
+    private ExpressionSyntax ParseQuestionOrComparison()
     {
-        var left = ParseSum();
+        var value = ParseComparison(ParseQualifierUse());
+        var isQuestion = Current.Kind == TokenKind.IsKeyword ? TokenFacts.IsAnyWord(Peek(1))
+            : Current.Kind == TokenKind.Word && value is ThisExpressionSyntax or DetailExpressionSyntax or ParenthesizedExpressionSyntax
+                && !LineBreakBetween(_tokens[_position - 1], Current);
+        if (!isQuestion || !LanguageFeatures.IsAvailable(LanguageFeature.Qualifiers, _languageVersion)
+            || IsTooDeep(value))
+        {
+            return value;
+        }
+
+        // These words can only be meant as a qualifier.
+        var words = _tokens.AsSpan(_position, NextStop(_position) - _position).ToImmutableArray();
+        _position += words.Length;
+        _hasFailed = true;
+        return new UnknownQualifierSyntax(value, words);
+    }
+
+    /// <summary>
+    /// G-QUAL-2: a value and the phrase of a qualifier, if what follows can be read as that. If it can be read in several ways, they
+    /// are all in the result, for the binder to choose from. Null if it is a value by itself.
+    /// </summary>
+    private ExpressionSyntax? ParseQualifierUse()
+    {
+        if (_phrases.IsEmpty)
+        {
+            return null;
+        }
+
+        var start = _position;
+        var stop = NextStop(start);
+        var readings = new List<(int End, ExpressionSyntax Value)>();
+        foreach (var wordPosition in OuterPositions(start, stop).Where(p => p > start))
+        {
+            foreach (var phrase in _phrases.StartingWith(_tokens[wordPosition].Text))
+            {
+                if (EndOfPhrase(phrase, wordPosition) is { } phraseEnd && TryParseSum(start, wordPosition) is { } value && value.Depth < MaxValueDepth)
+                {
+                    readings.Add((phraseEnd, new QualifierUseSyntax(value, phrase, _tokens.AsSpan(wordPosition, phraseEnd - wordPosition).ToImmutableArray())));
+                }
+            }
+        }
+
+        if (readings.Count == 0)
+        {
+            return null;
+        }
+
+        // The same words can be a name.
+        if (TryParseSum(start, stop) is { } name)
+        {
+            if (TokenFacts.IsComparison(Peek(stop - start).Kind))
+            {
+                return null;
+            }
+
+            readings.Add((stop, name));
+        }
+
+        // A comma can belong to the phrase or come after it (G-QUAL-3).
+        var end = readings.Max(r => r.End);
+        var longest = readings.Find(r => r.End == end).Value as QualifierUseSyntax;
+        if (readings.Exists(r => r.End < end && CanGoOnAfter(r.End)) || (_commaUse == CommaUse.Values && longest?.Phrase.Words.Contains(",") == true))
+        {
+            Report(DiagnosticDescriptors.AmbiguousComma, TextSpan.FromBounds(Current.Span.Start, _tokens[end - 1].Span.End), longest?.Phrase.Text);
+        }
+
+        if (TokenFacts.IsComparison(Peek(end - start).Kind))
+        {
+            Report(DiagnosticDescriptors.ComparedQualifier, TextSpan.FromBounds(Current.Span.Start, _tokens[end - 1].Span.End), _tokens[end].Text);
+        }
+
+        _position = end;
+        var chosen = readings.Where(r => r.End == end).Select(r => r.Value).ToImmutableArray();
+        return chosen.Length == 1 ? chosen[0] : new AmbiguousExpressionSyntax(chosen);
+    }
+
+    /// <summary>Where a phrase ends whose first word is at <paramref name="position"/>. Null if it isn't there, or if the value goes on after it.</summary>
+    private int? EndOfPhrase(QualifierPhrase phrase, int position)
+    {
+        foreach (var word in phrase.Words)
+        {
+            if (position >= _end || _tokens[position].Text != word)
+            {
+                return null;
+            }
+
+            position++;
+        }
+
+        return IsStop(position) ? position : null;
+    }
+
+    /// <summary>The value from <paramref name="start"/> up to <paramref name="end"/>, if these tokens are exactly that.</summary>
+    private ExpressionSyntax? TryParseSum(int start, int end)
+    {
+        if (_triedSums.TryGetValue((start, end), out var tried))
+        {
+            return tried;
+        }
+
+        var parser = new Parser(this, start, end);
+        var value = parser.ParseSum();
+        return _triedSums[(start, end)] = parser._hasFailed || parser._position != end ? null : value;
+    }
+
+    /// <summary>Whether a comma at <paramref name="position"/> can separate qualifications or statements, going by what comes after it.</summary>
+    private bool CanGoOnAfter(int position)
+    {
+        var outer = _position;
+        _position = position + 1;
+        var result = _commaUse switch
+        {
+            CommaUse.Qualifications => AtQualification(),
+            CommaUse.Statements => Current.Kind == TokenKind.EvaluateKeyword || FindIs() is not null,
+            _ => false,
+        };
+        _position = outer;
+        return result;
+    }
+
+    /// <summary>The first position from <paramref name="position"/> on, outside of any brackets, where a value without '&amp;&amp;' and such must end.</summary>
+    private int NextStop(int position)
+    {
+        foreach (var outer in OuterPositions(position, _end))
+        {
+            if (IsStop(outer))
+            {
+                return outer;
+            }
+        }
+
+        return _end;
+    }
+
+    /// <summary>The positions outside of any brackets that open after <paramref name="start"/>. What closes one that opened before it is included.</summary>
+    private IEnumerable<int> OuterPositions(int start, int end)
+    {
+        var open = 0;
+        for (var position = start; position < end; position++)
+        {
+            switch (_tokens[position].Kind)
+            {
+                case TokenKind.OpenParenthesis or TokenKind.OpenBracket or TokenKind.OpenBrace or TokenKind.StringStart:
+                    open++;
+                    break;
+
+                case TokenKind.CloseParenthesis or TokenKind.CloseBracket or TokenKind.CloseBrace or TokenKind.StringEnd when open > 0:
+                    open--;
+                    break;
+
+                // A sentence ends here even if a bracket is still open.
+                case TokenKind.Period or TokenKind.DoubleColon:
+                    yield return position;
+                    break;
+
+                default:
+                    if (open == 0)
+                    {
+                        yield return position;
+                    }
+
+                    break;
+            }
+        }
+    }
+
+    private bool IsStop(int position)
+    {
+        if (position >= _end)
+        {
+            return true;
+        }
+
+        switch (_tokens[position].Kind)
+        {
+            case TokenKind.Comma or TokenKind.Period or TokenKind.Question or TokenKind.Colon or TokenKind.DoubleColon or TokenKind.Semicolon or TokenKind.Arrow
+                or TokenKind.AmpersandAmpersand or TokenKind.BarBar
+                or TokenKind.CloseParenthesis or TokenKind.CloseBracket or TokenKind.CloseBrace or TokenKind.StringMiddle or TokenKind.StringEnd or TokenKind.EvaluateKeyword or TokenKind.EndOfFile:
+                return true;
+
+            // The name of a declaration is a line of its own, or the '.' before it is missing.
+            case TokenKind.Word when position > _position && (_tokens[position - 1].Kind != TokenKind.Word || LineBreakBetween(_tokens[position - 1], _tokens[position])):
+                var (outer, known) = (_position, _noDeclarationBefore);
+                (_position, _noDeclarationBefore) = (position, 0);
+                var result = AtDeclarationStart();
+                (_position, _noDeclarationBefore) = (outer, known);
+                return result;
+
+            default:
+                return TokenFacts.IsComparison(_tokens[position].Kind);
+        }
+    }
+
+    /// <summary>A comparison, if one follows. <paramref name="first"/> is its left side if that was already read.</summary>
+    private ExpressionSyntax ParseComparison(ExpressionSyntax? first)
+    {
+        var left = first ?? ParseSum();
         var isReported = !LanguageFeatures.IsAvailable(LanguageFeature.Conditions, _languageVersion); // the binder reports it then
         while (TokenFacts.IsComparison(Current.Kind) && !IsTooDeep(left))
         {
@@ -925,6 +1241,9 @@ internal sealed class Parser
             case TokenKind.ItselfKeyword:
                 return new ItselfExpressionSyntax(NextToken());
 
+            case TokenKind.ThisKeyword:
+                return new ThisExpressionSyntax(NextToken());
+
             case TokenKind.StringStart when _openGroups < MaxValueDepth:
                 return ParseText();
 
@@ -937,12 +1256,12 @@ internal sealed class Parser
             // The next declaration's name isn't a value: the value and the period before it are missing.
             case TokenKind.Word when !AtDeclarationStart():
                 var input = new InputExpressionSyntax(ParseName(DiagnosticDescriptors.ExpectedName));
-                return Current.Kind == TokenKind.OpenBracket ? ParseInstance(input) : input;
+                return Current.Kind == TokenKind.OpenBracket ? ParseWithin(CommaUse.Values, () => ParseInstance(input)) : input;
 
             case TokenKind.OpenParenthesis when _openGroups < MaxValueDepth:
                 var open = NextToken();
                 _openGroups++;
-                var value = ParseExpression();
+                var value = ParseWithin(CommaUse.Nothing, ParseExpression);
                 _openGroups--;
                 IsTooDeep(value);
                 return new ParenthesizedExpressionSyntax(open, value, Match(TokenKind.CloseParenthesis));
@@ -1003,7 +1322,7 @@ internal sealed class Parser
         do
         {
             _openGroups++;
-            var value = ParseExpression();
+            var value = ParseWithin(CommaUse.Nothing, ParseExpression);
             _openGroups--;
             IsTooDeep(value);
             values.Add(value);
