@@ -1,0 +1,17 @@
+Position :: Num, Num : context x, y;
+    this matches Num and Num : a, b => this(x) = a && this(y) = b;
+    this matches Num and String : a, b => True;
+    this Num matches : a => True;
+    this fits Num Num : a, b => True;
+    this equals Num or Num : a => True;
+    this exceeds Num and Num : a, a => this(x) > a;
+    this has Num : => True;
+    this has Int : a => True;
+    this is new : a => True;
+    this is one of Num, Num : a, b => True;
+    this is one of Num : a => b = a.
+
+Read :: a Position : operation <position>
+    when position matches 1, when position matches "a" and 2, when position matches 1 and position,
+    when position matches 1 or 2, when 1 matches 1 and 2, when position is above 3?
+    evaluate Position [x[position is one of 1, 2]].

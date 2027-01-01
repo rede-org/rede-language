@@ -1,0 +1,182 @@
+program (language 0.3.0, complete)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Position "a 2D location of Num and Num"
+    field x : Num, default 0
+    field y : Num, default 0
+    qualifier "matches Num and Num"
+      parameter a : Num
+      parameter b : Num
+      and
+        equal
+          read x : Num
+            this : $app:Position
+          input a : Num
+        equal
+          read y : Num
+            this : $app:Position
+          input b : Num
+    qualifier "matches Position"
+      parameter other : $app:Position
+      qualifier "matches Num and Num" of $app:Position
+        this : $app:Position
+        read x : Num
+          input other : $app:Position
+        read y : Num
+          input other : $app:Position
+    qualifier "is at least Num from the origin"
+      parameter distance : Num
+      or
+        greater or equal
+          read x : Num
+            this : $app:Position
+          input distance : Num
+        greater or equal
+          read y : Num
+            this : $app:Position
+          input distance : Num
+  context $app:Light "a Color and a Bool"
+    depends on $app:Color
+    field itself : $app:Color (primary), default from $app:Color
+    field on : Bool, default False
+    qualifier "shows Color when on"
+      parameter color : $app:Color
+      and
+        read on : Bool
+          this : $app:Light
+        qualifier "matches Num, Num, and Num" of $app:Color
+          read itself : $app:Color
+            this : $app:Light
+          read red : Num
+            input color : $app:Color
+          read green : Num
+            input color : $app:Color
+          read blue : Num
+            input color : $app:Color
+    qualifier "has the switch state Bool"
+      parameter state : Bool
+      equal
+        read on : Bool
+          this : $app:Light
+        input state : Bool
+  record $app:Color "Num, Num, Num"
+    field red : Num, default 0
+    field green : Num, default 0
+    field blue : Num, default 0
+    qualifier "matches Num, Num, and Num"
+      parameter r : Num
+      parameter g : Num
+      parameter b : Num
+      and
+        and
+          equal
+            read red : Num
+              this : $app:Color
+            input r : Num
+          equal
+            read green : Num
+              this : $app:Color
+            input g : Num
+        equal
+          read blue : Num
+            this : $app:Color
+          input b : Num
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Start
+    depends on $app:Position, $app:Color, $app:Light
+    when initialized
+    body
+      evaluate
+        new $app:Position
+          x
+            literal Num 1
+          y
+            literal Num 2
+      evaluate
+        as $app:Light
+          new $app:Color
+            red
+              literal Num 255
+  operation $app:Move "reads a Position"
+    depends on $app:Position, rede.console:Console Message
+    parameter position : $app:Position
+    when
+      qualifier "matches Num and Num" of $app:Position
+        input position : $app:Position
+        literal Num 1
+        literal Num 2
+    when
+      not
+        qualifier "is at least Num from the origin" of $app:Position
+          input position : $app:Position
+          operator add : Num
+            literal Num 1
+            operator multiply : Num
+              literal Num 1
+              literal Num 2
+    body
+      name near
+        qualifier "matches Num and Num" of $app:Position
+          input position : $app:Position
+          operator subtract : Num
+            read x : Num
+              input position : $app:Position
+            literal Num 1
+          negative : Num
+            read y : Num
+              input position : $app:Position
+      name same
+        qualifier "matches Position" of $app:Position
+          input position : $app:Position
+          new $app:Position
+            x
+              literal Num 1
+      evaluate
+        as rede.console:Console Message
+          text
+            convert : String
+              named near : Bool
+            literal String " "
+            convert : String
+              named same : Bool
+  operation $app:Show "reads a Light"
+    depends on $app:Light, $app:Color, $app:Show Other, rede.console:Console Message
+    parameter light : $app:Light
+    when
+      qualifier "matches Num, Num, and Num" of $app:Color
+        read itself : $app:Color
+          input light : $app:Light
+        literal Num 255
+        literal Num 0
+        literal Num 0
+    without $app:Show Other
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "red"
+  operation $app:Show Other "reads a Light"
+    depends on $app:Light, $app:Color, rede.console:Console Message
+    parameter light : $app:Light
+    when
+      and
+        qualifier "shows Color when on" of $app:Light
+          input light : $app:Light
+          new $app:Color
+            red
+              literal Num 1
+        qualifier "has the switch state Bool" of $app:Light
+          input light : $app:Light
+          or
+            read on : Bool
+              input light : $app:Light
+            literal Bool True
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "other"
+0 error(s), 0 warning(s)

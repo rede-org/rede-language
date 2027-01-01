@@ -42,12 +42,12 @@
     <tr><td><code>change</code></td><td>A statement that gives data new values</td><td><a href="FeatureMap.html#L015">L015</a></td></tr>
     <tr><td><code>operable</code></td><td>Several contexts, evaluated together</td><td><a href="FeatureMap.html#L007">L007</a></td></tr>
     <tr><td><code>literal</code></td><td>Text, or an exact number of any size, written as text</td><td><a href="FeatureMap.html#L003">L003</a>, <a href="FeatureMap.html#L008">L008</a></td></tr>
-    <tr><td><code>input</code></td><td>One of the contexts the operation, or its parent, was given</td><td><a href="FeatureMap.html#L003">L003</a></td></tr>
+    <tr><td><code>input</code></td><td>One of the contexts the operation, or its parent, was given, or one of the values a qualifier was given</td><td><a href="FeatureMap.html#L003">L003</a></td></tr>
     <tr><td><code>read</code></td><td>One of the data inside a context or record. <code>itself</code> is the primary value.</td><td><a href="FeatureMap.html#L014">L014</a></td></tr>
     <tr><td><code>operator</code></td><td>Arithmetic on two values, or joining two texts, <code>left</code> and <code>right</code></td><td><a href="FeatureMap.html#L013">L013</a></td></tr>
     <tr><td><code>comparison</code>, <code>not</code>, <code>logic</code></td><td>A comparison, the opposite of a <code>Bool</code>, and two combined with <code>and</code> or <code>or</code></td><td><a href="FeatureMap.html#L023">L023</a></td></tr>
     <tr><td><code>qualifier</code></td><td>A question about a <code>value</code>, by the <code>phrase</code> of a qualifier that its type declares in <code>qualifiers</code></td><td><a href="FeatureMap.html#L024">L024</a></td></tr>
-    <tr><td><code>this</code></td><td>In the value of a qualifier, what is asked about</td><td><a href="FeatureMap.html#L024">L024</a></td></tr>
+    <tr><td><code>this</code></td><td>In the value of a qualifier, what is asked about. The values that the qualifier is given are its <code>input</code>s.</td><td><a href="FeatureMap.html#L024">L024</a></td></tr>
     <tr><td><code>negative</code></td><td>The negative of a value</td><td><a href="FeatureMap.html#L013">L013</a></td></tr>
     <tr><td><code>text</code></td><td>Text made of parts, in order</td><td><a href="FeatureMap.html#L017">L017</a></td></tr>
     <tr><td><code>convert</code></td><td>A number as text</td><td><a href="FeatureMap.html#L018">L018</a></td></tr>
@@ -77,7 +77,7 @@
     <tr><td><code>default</code></td><td>Considering that child last, and only if none of its siblings occurred.</td><td><a href="../Language/Semantics.md#s-def-1">S-DEF-1</a></td></tr>
     <tr><td>The type <code>Bool</code></td><td>Literals and defaults <code>True</code> and <code>False</code>, and a <code>convert</code> from one to text.</td><td><a href="../Language/Semantics.md#s-bool-1">S-BOOL-1</a></td></tr>
     <tr><td><code>holds</code>, <code>comparison</code>, <code>not</code>, <code>logic</code></td><td>Working out a <code>Bool</code>, in a condition and in logic. The right side of a <code>logic</code> is worked out only if the left one doesn't settle it.</td><td><a href="../Language/Semantics.md#s-bool-2">S-BOOL-2</a></td></tr>
-    <tr><td><code>qualifiers</code> of contexts and records, <code>qualifier</code>, <code>this</code></td><td>Working out the value of a qualifier each time it is used, with <code>this</code> as what is asked about. It never uses itself, so a compiler can also put its value in the place of each use.</td><td><a href="../Language/Semantics.md#s-qual-1">S-QUAL-1</a></td></tr>
+    <tr><td><code>qualifiers</code> of contexts and records, <code>qualifier</code>, <code>this</code></td><td>Working out the value of a qualifier each time it is used, with <code>this</code> as what is asked about, and its <code>arguments</code> as the qualifier's <code>parameters</code>. It never uses itself, so a compiler can also put its value in the place of each use.</td><td><a href="../Language/Semantics.md#s-qual-1">S-QUAL-1</a></td></tr>
   </table></div>
   <div class="callout"><b><code>before</code> and <code>after</code> aren't refused by every older tool,</b> because the IR has had a place for them since 0.1.0. Rede.Compiler accepts them without checking for loops, and Rede.Net warns that it ignores them. Every other addition of 0.3.0 is refused by a tool that doesn't know it.</div>
   <h3>For anyone reading it</h3>

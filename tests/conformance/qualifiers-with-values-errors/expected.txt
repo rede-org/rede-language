@@ -1,0 +1,85 @@
+main.rede(3,5): error RL2043: 'Position' already has a qualifier 'matches Num and Num' (at main.rede(2,5)).
+main.rede(4,10): error RL1018: After 'this', a qualifier has words, with commas between them if needed, and then ':', but this is the type 'Num' without a word or a comma before it.
+main.rede(5,10): error RL1018: After 'this', a qualifier has words, with commas between them if needed, and then ':', but this is the type 'Num' without a word or a comma before it.
+main.rede(6,5): error RL2002: 'this equals Num or Num' describes 2 type(s) (Num, Num) but names 1 value(s); types and names must correspond in order.
+main.rede(7,35): error RL2005: 'a' is named more than once in 'this exceeds Num and Num'.
+main.rede(8,5): error RL2002: 'this has Num' describes 1 type(s) (Num) but names no values; types and names must correspond in order.
+main.rede(9,5): error RL2043: 'Position' already has a qualifier 'has Num' (at main.rede(8,5)).
+main.rede(9,14): error RL2016: 'Int' isn't a type yet; use 'Num', which holds any number.
+main.rede(10,19): error RL1019: This qualifier needs no other values, so nothing is written between ':' and '=>'.
+main.rede(12,31): error RL2014: 'b' isn't one of the values that this qualifier is given, or a type.
+main.rede(15,19): error RL2045: The context 'Position' has no qualifier 'matches 1'; it has 'matches Num and Num', 'equals Num or Num', 'exceeds Num and Num' and others.
+main.rede(15,52): error RL2011: A String can't be used as 'a' of 'this matches Num and Num', which is a Num.
+main.rede(15,91): error RL2011: The context 'Position' can't be used as 'b' of 'this matches Num and Num', which is a Num.
+main.rede(16,19): error RL2045: The context 'Position' has no qualifier 'matches 1 or 2'; it has 'matches Num and Num', 'equals Num or Num', 'exceeds Num and Num' and others.
+main.rede(16,42): error RL2045: A Num has no qualifier 'matches 1 and 2'; use '=' to compare values.
+main.rede(16,73): error RL2045: The context 'Position' has no qualifier 'is above 3'; it has 'is new', 'is one of Num, Num', 'is one of Num' and others.
+main.rede(17,26): error RL1021: A comma here can be part of 'is one of Num, Num' or come after a value. Parentheses show which one is meant.
+main.rede(17,26): error RL2011: A Bool can't be used as 'x', which is a Num.
+program (language 0.3.0, partial)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Position "Num, Num"
+    field x : Num, default 0
+    field y : Num, default 0
+    qualifier "matches Num and Num"
+      parameter a : Num
+      parameter b : Num
+      and
+        equal
+          read x : Num
+            this : $app:Position
+          input a : Num
+        equal
+          read y : Num
+            this : $app:Position
+          input b : Num
+    qualifier "equals Num or Num"
+      parameter a : Num
+      literal Bool True
+    qualifier "exceeds Num and Num"
+      parameter a : Num
+      parameter a : Num
+      greater
+        read x : Num
+          this : $app:Position
+        input a : Num
+    qualifier "has Num"
+      literal Bool True
+    qualifier "is new"
+      literal Bool True
+    qualifier "is one of Num, Num"
+      parameter a : Num
+      parameter b : Num
+      literal Bool True
+    qualifier "is one of Num"
+      parameter a : Num
+      error
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Read "a Position"
+    depends on $app:Position
+    parameter position : $app:Position
+    when
+      qualifier "matches Num and Num" of $app:Position
+        input position : $app:Position
+        literal String "a"
+        literal Num 2
+    when
+      qualifier "matches Num and Num" of $app:Position
+        input position : $app:Position
+        literal Num 1
+        input position : $app:Position
+    body
+      evaluate
+        new $app:Position
+          x
+            qualifier "is one of Num, Num" of $app:Position
+              input position : $app:Position
+              literal Num 1
+              literal Num 2
+18 error(s), 0 warning(s)

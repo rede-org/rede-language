@@ -44,7 +44,7 @@ public class QualifierTests
     /// <summary>A value on one line, with parentheses around what a qualifier is asked about.</summary>
     private static string Written(IrExpression value) => value switch
     {
-        IrQualifierUse use => $"({Written(use.Value)}) {use.Phrase} [{use.DataType.Name}]",
+        IrQualifierUse use => $"({Written(use.Value)}) {use.Phrase} [{use.DataType.Name}]{string.Concat(use.Arguments.Select(a => $" ({Written(a)})"))}",
         IrLogic logic => $"{Written(logic.Left)} {(logic.IsOr ? "or" : "and")} {Written(logic.Right)}",
         IrNot not => $"not {Written(not.Value)}",
         IrComparison comparison => $"{Written(comparison.Left)} {comparison.Comparison} {Written(comparison.Right)}",
@@ -53,6 +53,7 @@ public class QualifierTests
         IrInput input => input.Name,
         IrNamed named => named.Name,
         IrThis => "this",
+        IrNegative negative => $"-{Written(negative.Value)}",
         IrOperator operation => $"{Written(operation.Left)} {operation.Operator} {Written(operation.Right)}",
         IrAs @as => $"{Written(@as.Value)} as {@as.Context.Name}",
         _ => value.ToString(),
@@ -147,11 +148,107 @@ public class QualifierTests
     [InlineData("this : => True", "RL1018")]
     [InlineData("this , is a : => True", "RL1018")]
     [InlineData("this is, , a : => True", "RL1018")]
+    [InlineData("this is a b = 1 => True; this is c : => True", "RL1018")]
+    [InlineData("this is a : => 1 = 1 2; this is b : => this is b", "RL1001", "RL2044")]
     [InlineData("this is a : => y = 1", "RL2014")]
     [InlineData("this is a : => itself", "RL2024")]
     public void Checks_declarations(string qualifiers, params string[] codes)
     {
         Assert.Equal(codes, Codes(Analyze($"X :: a Num : context; {qualifiers}.")).Take(Math.Max(1, codes.Length)));
+    }
+
+    private const string Shapes = """
+        Salt and Pepper :: a Num : context.
+        Place :: Num, Num : context x, y;
+            this matches Num and Num : a, b => this(x) = a && this(y) = b;
+            this matches Num, Num, and Num : a, b, c => True;
+            this matches Num : a => this matches a and a;
+            this is near Place : other => this matches other(x) and other(y);
+            this is within Num of Place : distance, other => True;
+            this tastes of Salt and Pepper : spice => spice > 0;
+            this has String written on it : text => text = "a".
+
+        """;
+
+    private static AnalysisResult AnalyzeUse(string condition) =>
+        Analyze($"{Shapes}Try :: Place, Place, Salt and Pepper : operation <place, other, salt> when {condition}? evaluate <place, other>.");
+
+    [Theory]
+    [InlineData("place matches 1 and 2", "(place) matches Num and Num [Place] (1) (2)")]
+    [InlineData("place matches 1 + 2 * 3 and -other(y)", "(place) matches Num and Num [Place] (1 Add 2 Multiply 3) (-other.y)")]
+    [InlineData("place matches 3", "(place) matches Num [Place] (3)")]
+    [InlineData("place matches salt", "(place) matches Num [Place] (salt.itself)")]
+    [InlineData("place matches 1, 2, and 3, without Other", "(place) matches Num, Num, and Num [Place] (1) (2) (3)")]
+    [InlineData("place matches 1, when place matches 2", "(place) matches Num [Place] (1)")]
+    [InlineData("place is near other", "(place) is near Place [Place] (other)")]
+    [InlineData("place is within (1 + 1) of other", "(place) is within Num of Place [Place] (1 Add 1) (other)")]
+    [InlineData("place tastes of salt", "(place) tastes of Salt and Pepper [Place] (salt)")]
+    [InlineData("place has \"of \\(1 to String) and\" written on it", null)]
+    [InlineData("place has other(x) to String written on it", null)]
+    public void Values_stand_where_the_types_are(string condition, string? expected)
+    {
+        var result = AnalyzeUse(condition.Replace(", without Other", "", StringComparison.Ordinal));
+
+        Assert.Empty(result.Diagnostics);
+        var value = Written(Assert.IsType<IrHolds>(Assert.Single(result.Program.Operations).Qualifications[0]).Value);
+        Assert.Equal(expected ?? value, value);
+    }
+
+    [Theory]
+    [InlineData("place matches 1 and", "RL2045", "The context 'Place' has no qualifier 'matches 1 and'; it has 'matches Num and Num', 'matches Num, Num, and Num', 'matches Num' and others.")]
+    [InlineData("place is within 3 off other", "RL2045", null)]
+    [InlineData("place matches \"a\" and 2", "RL2011", "A String can't be used as 'a' of 'this matches Num and Num', which is a Num.")]
+    [InlineData("place is near 1", "RL2011", "A Num can't be used as 'other' of 'this is near Place', which is the context 'Place'.")]
+    [InlineData("place tastes of 1", "RL2011", "A Num can't be used as 'spice' of 'this tastes of Salt and Pepper', which is the context 'Salt and Pepper'; use 'as Salt and Pepper'.")]
+    [InlineData("place matches unknown", "RL2014", null)]
+    [InlineData("place matches 1 = True", "RL1020", null)]
+    [InlineData("1 matches 1", "RL2045", "A Num has no qualifier 'matches 1'; use '=' to compare values.")]
+    public void Reports_values_that_do_not_fit(string condition, string code, string? message)
+    {
+        var diagnostic = Assert.Single(AnalyzeUse(condition).Diagnostics);
+
+        Assert.Equal(code, diagnostic.Code);
+        Assert.Equal(message ?? diagnostic.Message, diagnostic.Message);
+    }
+
+    [Theory]
+    [InlineData("this a Num : n => True")]
+    [InlineData("this a Num, Num : n, m => True")]
+    [InlineData("this a Num, or Num : n, m => m = n")]
+    [InlineData("this a X : x => x a x; this b : => True", "RL2044")]
+    [InlineData("this a Num : n => True; this a String : n => True", "RL2043")]
+    [InlineData("this a Num Num : n, m => True", "RL1018")]
+    [InlineData("this Num a : n => True", "RL1018")]
+    [InlineData("this a Int : n => True", "RL2016")]
+    [InlineData("this a Num : => True", "RL2002")]
+    [InlineData("this a Num : n, m => True", "RL2002")]
+    [InlineData("this a Num or Num : n, n => True", "RL2005")]
+    [InlineData("this a Num : n, => True", "RL1010")]
+    [InlineData("this a Num : n => m = 1", "RL2014")]
+    public void Checks_the_values_that_are_declared(string qualifiers, params string[] codes) =>
+        Assert.Equal(codes, Codes(Analyze($"X :: a Num : context; {qualifiers}.")));
+
+    [Fact]
+    public void Names_with_the_words_of_a_phrase_can_be_told_apart()
+    {
+        // 'a and b and c' has three readings, and only the names decide which one is meant.
+        static AnalysisResult Read(string names) =>
+            Analyze($"{Shapes}Try :: Place, Salt and Pepper, Salt and Pepper, Salt and Pepper : operation <place, {names}> when place matches a and b and c? evaluate place.");
+
+        Assert.Empty(Read("a, b and c, d").Diagnostics);
+        Assert.Empty(Read("a and b, c, d").Diagnostics);
+        Assert.Empty(Read("a and b and c, d, e").Diagnostics);
+        Assert.Equal(["RL2046"], Codes(Read("a, a and b and c, b and c")));
+    }
+
+    [Fact]
+    public void Long_ambiguous_phrases_are_read_quickly()
+    {
+        var words = string.Join(" and ", Enumerable.Repeat("a", 200));
+        var result = Analyze($"X :: a Num : context; this a {string.Join(" and ", Enumerable.Repeat("Num", 20))} : {string.Join(", ", Enumerable.Range(0, 20).Select(i => "n" + (char)('a' + i)))} => True. "
+            + $"Try :: X : operation <x> when x a {words}? evaluate x.");
+
+        Assert.NotEmpty(result.Diagnostics);
     }
 
     [Fact]

@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L025: Qualifiers with values (in design)</title>
+<title>L025: Qualifiers with values</title>
 <link rel="stylesheet" href="features.css">
 </head>
 <body>
 <main>
 <header>
   <h1>L025 · Qualifiers with values</h1>
-  <p>Stage: <b>in design</b>, for language 0.3.0. The design is settled, and nothing here is built yet.</p>
-  <p class="small">Builds on <a href="FeatureMap.html#L024">L024</a>. Part of the <a href="Plan-0.3.0.html">0.3.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+  <p>Stage: <b>implemented</b>, since language 0.3.0 and IR version 1.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L024">L024</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
 <section id="summary">
@@ -30,7 +30,7 @@ Arrive :: checks a Position : operation &lt;position&gt; when position matches 3
   <ul>
     <li><b>Types in the phrase are parameters,</b> named after the <code>:</code>, in the same order. A name can belong to any type, including contexts.</li>
     <li><b>Each value stands where its type is:</b> <code>position matches 3 and 4</code>.</li>
-    <li><b>A comma belongs to the phrase</b> if a declared phrase has one there and what follows fits it. With <code>this matches Num, Num, and Num</code>, the last comma in <code>when position matches 1, 2, and 3, without Report</code> separates, because the phrase is complete. Inside <code>&lt; &gt;</code> and <code>[ ]</code>, such a use needs parentheses.</li>
+    <li><b>A comma belongs to the phrase</b> if a declared phrase has one there and what follows fits it. With <code>this matches Num, Num, and Num</code>, the third comma in <code>when position matches 1, 2, and 3, without Report</code> separates, because the phrase is complete. Inside <code>&lt; &gt;</code> and <code>[ ]</code>, such a use needs parentheses.</li>
     <li><b>Arithmetic needs no parentheses:</b> <code>position matches width * 2 and 4</code>. Comparisons, <code>&amp;&amp;</code>, <code>||</code> and other qualifiers with values do.</li>
     <li><b>A context can stand for its primary value,</b> as it can elsewhere.</li>
     <li><b>The values are worked out first,</b> from left to right.</li>
@@ -38,10 +38,10 @@ Arrive :: checks a Position : operation &lt;position&gt; when position matches 3
   <h3>What is reported</h3>
   <div class="scroll"><table>
     <tr><th>Written</th><th>Why it is an error</th></tr>
-    <tr><td><code>position matches 3</code></td><td>The second value is missing (new code). The message shows the whole phrase.</td></tr>
+    <tr><td><code>position matches 3</code></td><td>The second value is missing (<code>RL2045</code>). The message shows the whole phrase.</td></tr>
     <tr><td><code>position matches "a" and 4</code></td><td>Text isn't a <code>Num</code> (<code>RL2011</code>)</td></tr>
     <tr><td><code>this matches Num and Num : a =&gt; …</code></td><td>There are two types and one name (<code>RL2002</code>)</td></tr>
-    <tr><td><code>this matches Num Num : a, b =&gt; …</code></td><td>Two types need a word or a comma between them (new code)</td></tr>
+    <tr><td><code>this matches Num Num : a, b =&gt; …</code></td><td>Two types need a word or a comma between them (<code>RL1018</code>)</td></tr>
   </table></div>
 </section>
 
@@ -56,11 +56,25 @@ Arrive :: checks a Position : operation &lt;position&gt; when position matches 3
 
 <section id="how-it-works">
   <h2>How it works</h2>
-  <p>Types in a phrase are found in the same way as those in a description. The checker matches the words between the values, and then checks each value against its type. In the IR, a use of a qualifier lists its values.</p>
+  <p>Types in a phrase are found in the same way as those in a description, once all types of the program are known. The parser matches the words between the values, and tries every place where such a word occurs, because it may also be part of a name. If more than one way fits, the checker decides, as with any qualifier (<a href="FeatureMap.html#L024">L024</a>). It then checks each value against its type.</p>
+  <p>In the IR, a qualifier has <code>parameters</code>, as an operation does, and each use lists its values in <code>arguments</code>:</p>
+<pre><code>{ "kind": "qualifier", "dataType": "$app:Position", "phrase": "matches Num and Num", "value": { … }, "arguments": [ { … }, { … } ], "type": "Bool" }</code></pre>
 </section>
 
 <section id="record">
   <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>Types in a phrase</td><td><code>QualifierPhrase</code> and <code>QualifierPhrases</code> in <code>Syntax/QualifierPhrase.cs</code></td></tr>
+    <tr><td>Finding the values</td><td><code>MatchPhrase</code> in <code>Syntax/Parser.cs</code></td></tr>
+    <tr><td>Checking them</td><td><code>BindQualifierParameters</code> and <code>BindQualifierUse</code> in <code>Semantics/Binder.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance cases:</b> <code>qualifiers-with-values</code> and <code>qualifiers-with-values-errors</code>.</li>
+    <li><b>Unit tests:</b> <code>QualifierTests</code>.</li>
+  </ul>
   <h3>Known limits</h3>
   <ul>
     <li><b>Two phrases that differ only in their types</b> can't be declared for the same type.</li>

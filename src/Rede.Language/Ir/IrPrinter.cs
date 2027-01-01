@@ -65,6 +65,11 @@ public static class IrPrinter
             foreach (var qualifier in type.Qualifiers)
             {
                 builder.Append("    qualifier ").AppendLine(FormatLiteral(qualifier.Phrase));
+                foreach (var parameter in qualifier.Parameters)
+                {
+                    builder.Append("      parameter ").Append(parameter.Name).Append(" : ").AppendLine(parameter.Type.ToString());
+                }
+
                 PrintExpression(builder, qualifier.Value, 3);
             }
         }
@@ -222,6 +227,11 @@ public static class IrPrinter
             case IrQualifierUse use:
                 builder.Append("qualifier ").Append(FormatLiteral(use.Phrase)).Append(" of ").AppendLine(use.DataType.ToString());
                 PrintExpression(builder, use.Value, depth + 1);
+                foreach (var argument in use.Arguments)
+                {
+                    PrintExpression(builder, argument, depth + 1);
+                }
+
                 break;
             case IrConvert convert:
                 builder.Append("convert : ").AppendLine(convert.Type.ToString());

@@ -105,9 +105,9 @@ public sealed record IrDataType(
 
 /// <summary>
 /// G-QUAL-1: a question about a context or record (S-QUAL-1). <see cref="Value"/> is of type <c>Bool</c>, and uses <see cref="IrThis"/> for
-/// what is asked about. No other qualifier of the type has the same <see cref="Phrase"/>.
+/// what is asked about, and <see cref="IrInput"/> for the values it is given (G-QUAL-3). No other qualifier of the type has the same <see cref="Phrase"/>.
 /// </summary>
-public sealed record IrQualifier(string Phrase, IrExpression Value, SourceLocation? Location);
+public sealed record IrQualifier(string Phrase, ImmutableArray<IrParameter> Parameters, IrExpression Value, SourceLocation? Location);
 
 /// <summary>
 /// A data value of a context or record (G-DATA-3). <see cref="IsPrimary"/> marks the type's primary value
@@ -301,7 +301,7 @@ public sealed record IrThis(RedeType Type, SourceLocation? Location) : IrExpress
 /// G-QUAL-2: the answer of the qualifier with the phrase <see cref="Phrase"/> of <see cref="DataType"/>, asked about <see cref="Value"/>, which
 /// is of that type.
 /// </summary>
-public sealed record IrQualifierUse(IrSymbolId DataType, string Phrase, IrExpression Value, SourceLocation? Location) : IrExpression(RedeType.Bool, Location);
+public sealed record IrQualifierUse(IrSymbolId DataType, string Phrase, ImmutableArray<IrExpression> Arguments, IrExpression Value, SourceLocation? Location) : IrExpression(RedeType.Bool, Location);
 
 /// <summary>
 /// <c>value to String</c> (S-TO-1): the text that a <c>Num</c> or <c>Bool</c> is written as. When the target is a context or record, an

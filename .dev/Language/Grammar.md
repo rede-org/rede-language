@@ -403,7 +403,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Semantics:** [S-QUAL-1](Semantics.md#s-qual-1)
 - **Constraints:**
   - The value must be a `Bool`, or a context or record whose primary value is one (**RL2042**). It can use `this`, the parameters, types and literals.
-  - The phrase holds only words and commas, and begins with a word that is not a type name. Keywords are allowed. A comma stands between two words (**RL1018**). Two type names need a word or a comma between them (checked from [L025](../Features/FeatureMap.html#L025) on).
+  - The phrase holds only words and commas, and begins with a word that is not a type name. Keywords are allowed. A comma stands between two words (**RL1018**). Two type names need a word or a comma between them (RL1018).
   - The number of parameter names equals the number of types in the phrase (**RL2002**), and the names are unique (**RL2005**).
   - A type can't have two qualifiers with the same phrase, even if the types in it differ (**RL2043**).
   - A qualifier can't use itself, directly or through others (**RL2044**).
@@ -418,7 +418,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `this is even : => this % 2`: the value is a number.
   - `this is even : () => this % 2 = 0`: remove the `()`.
   - `this is even, : => …`: a comma can't end a phrase.
-- **Produces:** `IrQualifier` (`phrase`, `value`), one of the `qualifiers` of an `IrDataType`, and `IrThis`
+- **Produces:** `IrQualifier` (`phrase`, `parameters`, `value`), one of the `qualifiers` of an `IrDataType`, and `IrThis`
 - **Feature:** [L024](../Features/FeatureMap.html#L024)
 - **Since:** 0.3.0
 - **Status:** Implemented
@@ -1049,7 +1049,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Invalid examples:**
   - `when number is evn`: no such qualifier. The message suggests a similar one.
   - `when number (is even)`: parentheses are for details ([G-VAL-6](#g-val-6)).
-- **Produces:** `IrQualifierUse` (`dataType`, `phrase`, `value`). If the phrase belongs to the type of the primary value, `value` is an `IrRead` of that.
+- **Produces:** `IrQualifierUse` (`dataType`, `phrase`, `value`, `arguments`). If the phrase belongs to the type of the primary value, `value` is an `IrRead` of that.
 - **Feature:** [L024](../Features/FeatureMap.html#L024)
 - **Since:** 0.3.0
 - **Status:** Implemented
@@ -1066,7 +1066,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Meaning:** Each value takes the place of its type in the phrase: `this matches Num and Num` is used as `position matches 1 and 2`.
 - **Semantics:** [S-QUAL-1](Semantics.md#s-qual-1)
 - **Constraints:**
-  - There must be one value for each type in the phrase, in the same place (new code), and it must suit the type (**RL2011**). A context or record can stand for its primary value.
+  - There must be one value for each type in the phrase, in the same place (**RL2045**), and it must suit the type (**RL2011**). A context or record can stand for its primary value.
   - Arithmetic needs no parentheses. A comparison, `&&`, `||`, or another qualifier with values does.
   - A comma belongs to the phrase if a declared phrase has one there and what follows fits it. Otherwise it separates conditions or statements, as usual. If both readings fit, it is an error that suggests parentheses (**RL1021**).
   - Inside `< >` and `[ ]`, a qualifier whose phrase has commas needs parentheses.
@@ -1076,10 +1076,10 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `order has at least 10`
   - `when position matches 1, 2, and 3, without Report`: the phrase has two commas, and the third separates the qualifications.
 - **Invalid examples:**
-  - `position matches 1`: the second value is missing.
+  - `position matches 1`: the second value is missing (RL2045).
   - `position matches "a" and 2`: text isn't a `Num` (RL2011).
-- **Produces:** assigned when implemented
+- **Produces:** the `parameters` of an `IrQualifier`, which its value uses as `IrInput`, and the `arguments` of an `IrQualifierUse`
 - **Feature:** [L025](../Features/FeatureMap.html#L025)
 - **Since:** 0.3.0
-- **Status:** Specified
-- **Conformance:** none yet
+- **Status:** Implemented
+- **Conformance:** `qualifiers-with-values`, `qualifiers-with-values-errors`
