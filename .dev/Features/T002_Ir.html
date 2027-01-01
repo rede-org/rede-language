@@ -91,6 +91,7 @@
     <li><b>Allow deep JSON.</b> Values can be up to 100 deep in source, and each can take a few levels of JSON. Many readers stop at 64 levels unless told otherwise. <code>rede-lang</code> itself allows 1000.</li>
     <li><b>Treat symbol ids as labels</b> where possible (<a href="FeatureMap.html#T007">T007</a>).</li>
     <li><b>Give no meaning to the order of operations.</b> Only their <code>ordering</code> says which comes first (<a href="../Language/Semantics.md#s-ord-2">S-ORD-2</a>).</li>
+    <li><b>The flow of a program can be drawn from it.</b> What an <code>evaluate</code> reaches follows from the types of <code>parameters</code>, <code>childOf</code> gives the families, and <code>ordering</code>, <code>with</code>, <code>without</code> and <code>default</code> how the operations of each depend on each other. The conformance case <code>order-handling</code> has all of them.</li>
     <li><b>After a change, analyze everything again.</b> Then recompile only what changed, or what depends on it.</li>
   </ul>
 </section>

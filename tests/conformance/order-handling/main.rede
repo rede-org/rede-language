@@ -1,0 +1,24 @@
+Order :: a Num of items, a Num for the price of each and a Bool for whether it was paid : context
+    quantity, price, paid;
+    this is free : => this(price) = 0;
+    this has at least Num : count => this(quantity) >= count;
+    always this(quantity) >= 0 && this(price) >= 0.
+
+Start :: operation when initialized?
+    evaluate Order [quantity[12], price[5], paid[True]].
+
+Check Order :: looks at an Order first : operation <order> before all?
+    evaluate "Checking an order." as Console Message.
+
+Handle Order :: decides what happens to an Order : operation <order>.
+
+    Ask For Payment [Handle Order] :: operation
+        when not order(paid) && not order is free?
+            evaluate "Please pay first." as Console Message.
+
+    Thank For Big Order [Handle Order] :: operation
+        when order has at least 10, without Ask For Payment?
+            evaluate "Thank you for the big order!" as Console Message.
+
+    Ship Order [Handle Order] :: operation default?
+        evaluate "Ready to ship." as Console Message.
