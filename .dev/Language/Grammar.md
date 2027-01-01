@@ -498,9 +498,10 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Syntax:**
   ```ebnf
   qualifications = qualification , { "," , qualification } ;
-  qualification  = "when" , ( "initialized" | condition-test ) ;
+  qualification  = "when" , ( "initialized" | condition-test )
+                 | ( "before" | "after" ) , ( "all" | name ) ;
   ```
-- **Meaning:** Qualifications prescribe **when** the operation occurs. `when initialized` is a *circumstantial* qualification: it qualifies the operation when the application starts. A `condition-test` compares two values ([G-OP-4](#g-op-4)). More qualification forms (`where`, ordering with `before`/`after`, `default`, …) will be added from the book.
+- **Meaning:** Qualifications prescribe **when** the operation occurs. `when initialized` is a *circumstantial* qualification: it qualifies the operation when the application starts. A `condition-test` compares two values ([G-OP-4](#g-op-4)). `before` and `after` state an order ([G-OP-5](#g-op-5)). More qualification forms, such as `where`, will be added from the book.
 - **Semantics:** [S-INIT-1](Semantics.md#s-init-1), [S-INIT-2](Semantics.md#s-init-2)
 - **Constraints:**
   - `when` must be followed by `initialized` or a condition (**RL1007**).
@@ -508,7 +509,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - Anything other than a qualification, `?` or `.` after the parameters is an error (**RL1006**).
 - **Valid examples:** `operation when initialized?`, `operation <settings> when initialized?`. A qualification may be repeated, and qualifications may be on separate lines.
 - **Invalid examples:** `operation <count> when?` (RL1007)
-- **Produces:** the `IrOperation`'s `qualifications` (`whenInitialized` or `condition`)
+- **Produces:** the `IrOperation`'s `qualifications` (`whenInitialized` or `condition`), and its `ordering`
 - **Feature:** [L002](../Features/FeatureMap.html#L002), [L009](../Features/FeatureMap.html#L009)
 - **Since:** 0.1.0
 - **Status:** Implemented
@@ -555,21 +556,22 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Semantics:** [S-ORD-2](Semantics.md#s-ord-2)
 - **Constraints:**
   - The name must be that of an operation (**RL2008**, **RL2009**), which can belong to a capability.
-  - Both operations must be able to occur for the same reason: both are `when initialized`, both require the same contexts, or both have the same parent (new code).
-  - Orders can't contradict each other, directly or through other operations (new code). The message names every operation involved.
-  - No operation can come after one that is `after all`, or before one that is `before all`, even one that shares that end (new code).
+  - Both operations must be able to occur for the same reason: both are `when initialized`, both require the same contexts, or both have the same parent (**RL2030**).
+  - Orders can't contradict each other, directly or through other operations (**RL2031**). The message names every operation involved.
+  - No operation can come after one that is `after all`, or before one that is `before all`, even one that shares that end (**RL2032**), and none can be both (**RL2033**).
   - An order isn't a reason to occur, so parameters, `when initialized` or a parent are still needed (**RL1011**).
+  - It needs language 0.3.0 (**RL9002**).
 - **Valid examples:**
   - `operation <response> after Capture Response?`
   - `operation <score> when score > 0, after all?`
 - **Invalid examples:**
   - `First … before Second?` and `Second … before First?`: each comes before the other.
   - `Clean Up … after Report?`, where `Report` is `after all`: nothing comes after it.
-- **Produces:** assigned when implemented
+- **Produces:** `IrOrdering` (`before`, `after`, `beforeAll` or `afterAll`, and the other operation if there is one), in the `IrOperation`'s `ordering`
 - **Feature:** [L005](../Features/FeatureMap.html#L005)
 - **Since:** 0.3.0
-- **Status:** Specified
-- **Conformance:** none yet
+- **Status:** Implemented
+- **Conformance:** `operation-ordering`, `operation-ordering-errors`
 
 ### G-OP-6
 

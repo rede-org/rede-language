@@ -111,8 +111,8 @@ public static class IrPrinter
 
             foreach (var ordering in operation.Ordering)
             {
-                builder.Append("    ").Append(ordering.Relation.ToString().ToLowerInvariant())
-                    .Append(' ').AppendLine(ordering.Operation.ToString());
+                builder.Append(ordering.Relation is IrOrderingRelation.Before or IrOrderingRelation.BeforeAll ? "    before " : "    after ")
+                    .AppendLine(ordering.Operation?.ToString() ?? "all");
             }
 
             if (!operation.Body.IsEmpty)

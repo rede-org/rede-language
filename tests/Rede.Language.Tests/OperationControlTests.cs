@@ -1,0 +1,135 @@
+using System.Text.Json;
+using Rede.Language.Analysis;
+using Rede.Language.Capabilities;
+using Rede.Language.Contracts;
+using Rede.Language.Export;
+using Rede.Language.Ir;
+using Rede.Language.Text;
+
+namespace Rede.Language.Tests;
+
+/// <summary>How operations relate to each other: their order.</summary>
+public class OperationControlTests
+{
+    private const string Declarations = """
+        Score :: a Num : context.
+        Text :: a String : context.
+
+        """;
+
+    private static AnalysisResult Analyze(string source, string version = "0.3.0", string? capability = null) =>
+        RedeAnalyzer.Analyze(new AnalysisInput
+        {
+            Documents = [SourceText.From(Declarations, "declarations.rede"), SourceText.From(source, "main.rede")],
+            Capabilities = capability is null ? [] : [new CapabilityPackage("desk", "1.0.0", [SourceText.From(capability, "desk.rede")])],
+            Options = new AnalysisOptions { LanguageVersion = version },
+        });
+
+    private static void AssertReports(string source, params string[] codes) => Assert.Equal(codes, Analyze(source).Diagnostics.Select(d => d.Code));
+
+    private static void AssertMessage(string source, string code, string message)
+    {
+        var diagnostic = Assert.Single(Analyze(source).Diagnostics);
+        Assert.Equal((code, message), (diagnostic.Code, diagnostic.Message));
+    }
+
+    private static IrOperation Operation(AnalysisResult result, string name) => result.Program.Operations.Single(o => o.Id.Name == name);
+
+    private static string Json(AnalysisResult result) => JsonSerializer.Serialize(ContractMapper.ToDto(result.Program), RedeJson.Compact.IrProgramDto);
+
+    /// <summary>Operations called A, B and so on that require a Score, each with these qualifications.</summary>
+    private static string Operations(params string[] qualifications) =>
+        string.Join("\n", qualifications.Select((q, i) => $"{(char)('A' + i)} :: a Score : operation <score> {q}."));
+
+    // ---- L005: order ----
+
+    [Theory]
+    [InlineData("before B, after C", "", "")]
+    [InlineData("before B, before B", "after A", "")]              // said twice
+    [InlineData("before all", "before all, before C", "after all")]
+    [InlineData("after all", "after all", "before A")]
+    [InlineData("before C", "after A", "after B, after A")]
+    public void Orders_that_agree_are_fine(params string[] qualifications) => AssertReports(Operations(qualifications));
+
+    [Theory]
+    [InlineData("before B", "before A")]
+    [InlineData("before B", "before C", "before A")]
+    [InlineData("after B", "", "before A, after A")]
+    [InlineData("before A")]
+    public void Each_loop_is_reported_once(params string[] qualifications) => AssertReports(Operations(qualifications), "RL2031");
+
+    [Fact]
+    public void A_loop_names_every_operation_in_it() => AssertMessage(Operations("before B", "before C", "before A", "after A"),
+        "RL2031", "These orders contradict each other: 'A' comes before 'B', which comes before 'C', which comes before 'A'.");
+
+    [Theory]
+    [InlineData("after all", "after A", "'B' can't come after 'A', which is 'after all'; if it can share that place, write 'after all' here too.")]
+    [InlineData("after all, before B", "", "'B' can't come after 'A', which is 'after all'.")]
+    [InlineData("after all", "after all, after A", "'B' can't come after 'A', which is 'after all'.")]
+    [InlineData("before all", "before A", "'B' can't come before 'A', which is 'before all'; if it can share that place, write 'before all' here too.")]
+    [InlineData("after all", "before all, after A", "'B' can't come after 'A', which is 'after all'.")]
+    public void Nothing_comes_beyond_an_end(string a, string b, string message) => AssertMessage(Operations(a, b), "RL2032", message);
+
+    [Theory]
+    [InlineData("A :: a Score : operation <s> after B.\nB :: a Text : operation <t>.")]
+    [InlineData("A :: a Score : operation <s> after B.\nB :: a Score : operation <s> when initialized.")]
+    [InlineData("A :: a Score : operation <s> after B.\nB :: a Score and a Text : operation <s, t>.")]
+    public void Operations_that_never_occur_together_have_no_order(string source) =>
+        AssertMessage(source, "RL2030", "'A' can't refer to 'B', since they never occur for the same reason.");
+
+    [Theory]
+    [InlineData("A :: a Score and a Text : operation <s, t> after B.\nB :: a Text with a Score : operation <t, s>.")]
+    [InlineData("A :: a Score : operation <s> when initialized, after B.\nB :: operation when initialized.")]
+    public void What_operations_occur_for_decides_what_has_an_order(string source) => AssertReports(source);
+
+    [Theory]
+    [InlineData("A :: a Scroe : operation <s> after B.\nB :: a Score : operation <s>.", "RL2002")]
+    [InlineData("A :: a Score : operation <s> after B.\nB :: operation.", "RL1011")]
+    [InlineData("A :: a Score : operation <s> after.\nB :: a Score : operation <s>.", "RL1010")]
+    [InlineData("A :: a Score : operation <s> after\nB :: a Score : operation <s>.", "RL1010")]
+    [InlineData("A :: a Score : operation <s>, after all.", "RL1006")]
+    [InlineData("A :: a Score : operation <s> when after all.", "RL1007")]
+    public void One_mistake_is_reported_once(string source, string code) => AssertReports(source, code);
+
+    [Fact]
+    public void A_capabilitys_operation_can_have_an_order()
+    {
+        const string capability = "Reply :: a String : context.\nSay :: a Reply : operation <reply> after all.";
+
+        Assert.Empty(Analyze("Log :: a Reply : operation <reply> before Say.", capability: capability).Diagnostics);
+        var diagnostic = Assert.Single(Analyze("Log :: a Reply : operation <reply> after Say.", capability: capability).Diagnostics);
+        Assert.Equal(("RL2032", "main.rede"), (diagnostic.Code, diagnostic.Location!.Path));
+    }
+
+    [Theory]
+    [InlineData("before B")]
+    [InlineData("after all")]
+    [InlineData("when score > 0, after B")]
+    public void An_older_program_is_told_which_version_an_order_needs(string qualifications)
+    {
+        var diagnostic = Assert.Single(Analyze(Operations(qualifications, ""), "0.2.0").Diagnostics);
+        Assert.Equal("RL9002", diagnostic.Code);
+        Assert.EndsWith("requires language version 0.3.0 or later.", diagnostic.Message);
+    }
+
+    [Fact]
+    public void Serializes_orders()
+    {
+        var result = Analyze(Operations("before B, after all", ""));
+
+        Assert.Equal(["$app:Score", "$app:B"], Operation(result, "A").DependsOn.Select(d => d.ToString()));
+        var json = Json(result);
+        Assert.Contains("\"ordering\":[{\"relation\":\"before\",\"operation\":\"$app:B\",\"location\":", json);
+        Assert.Contains("{\"relation\":\"afterAll\",\"location\":", json);
+    }
+
+    [Fact]
+    public void Many_orders_are_checked_quickly()
+    {
+        const int count = 2000;
+        var source = string.Concat(Enumerable.Range(0, count).Select(i => $"Step{i} :: a Score : operation <s>{(i == 0 ? "" : $" after Step{i - 1}")}.\n"));
+
+        Assert.Empty(Analyze(source).Diagnostics);
+        AssertReports(source + $"Last :: a Score : operation <s> after Step{count - 1}, before Step0.\n", "RL2031");
+    }
+}

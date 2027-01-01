@@ -30,7 +30,7 @@
   </table></div>
   <p>Every declaration also has its place in the source, and <code>dependsOn</code>, the declarations it refers to.</p>
   <h3>When an operation occurs</h3>
-  <p>Its <code>parameters</code> say which contexts it requires, and its <code>qualifications</code> must all hold. A qualification is <code>whenInitialized</code> (<a href="FeatureMap.html#L002">L002</a>) or a <code>condition</code> (<a href="FeatureMap.html#L010">L010</a>).</p>
+  <p>Its <code>parameters</code> say which contexts it requires, and its <code>qualifications</code> must all hold. A qualification is <code>whenInitialized</code> (<a href="FeatureMap.html#L002">L002</a>) or a <code>condition</code> (<a href="FeatureMap.html#L010">L010</a>). Its <code>ordering</code> holds the orders it states (<a href="FeatureMap.html#L005">L005</a>).</p>
   <h3>What logic is made of</h3>
   <p>Each part of an operation's logic has a <code>kind</code>. A value also has its <code>type</code>.</p>
   <div class="scroll"><table>
@@ -64,6 +64,13 @@
     <tr><td><code>new</code>, <code>name</code>, <code>named</code></td><td>Instances with some of their data given, and values that last until their operation has finished</td><td><a href="../Language/Semantics.md#s-new-1">S-NEW-1</a></td></tr>
     <tr><td><code>whenInitialized</code> with <code>parameters</code></td><td>A way to start an application with contexts, which are checked before anything occurs</td><td><a href="../Language/Semantics.md#s-init-2">S-INIT-2</a></td></tr>
   </table></div>
+  <h3 id="language-0-3">What language 0.3.0 needs</h3>
+  <p>The IR version is still 1, for the same reason.</p>
+  <div class="scroll"><table>
+    <tr><th>In the IR</th><th>What has to be supported</th><th>Rules</th></tr>
+    <tr><td><code>ordering</code>, with <code>before</code>, <code>after</code>, <code>beforeAll</code> and <code>afterAll</code></td><td>Giving operations their turns in the stated order. A compiler can work out one order for the whole program.</td><td><a href="../Language/Semantics.md#s-ord-2">S-ORD-2</a></td></tr>
+  </table></div>
+  <div class="callout"><b><code>before</code> and <code>after</code> aren't refused by every older tool,</b> because the IR has had a place for them since 0.1.0. Rede.Compiler accepts them without checking for loops, and Rede.Net warns that it ignores them. Every other addition of 0.3.0 is refused by a tool that doesn't know it.</div>
   <h3>For anyone reading it</h3>
   <ul>
     <li><b>Check <code>irVersion</code> first,</b> and refuse a version you don't know. It is <code>1</code> now.</li>
@@ -71,7 +78,7 @@
     <li><b>Refuse a <code>kind</code> you don't know,</b> with a clear error. A new kind can appear without a new version.</li>
     <li><b>Allow deep JSON.</b> Values can be up to 100 deep in source, and each can take a few levels of JSON. Many readers stop at 64 levels unless told otherwise. <code>rede-lang</code> itself allows 1000.</li>
     <li><b>Treat symbol ids as labels</b> where possible (<a href="FeatureMap.html#T007">T007</a>).</li>
-    <li><b>Give no meaning to the order of operations.</b> It says nothing about the order they occur in (<a href="../Language/Semantics.md#s-ord-1">S-ORD-1</a>).</li>
+    <li><b>Give no meaning to the order of operations.</b> Only their <code>ordering</code> says which comes first (<a href="../Language/Semantics.md#s-ord-2">S-ORD-2</a>).</li>
     <li><b>After a change, analyze everything again.</b> Then recompile only what changed, or what depends on it.</li>
   </ul>
 </section>
@@ -104,7 +111,7 @@
   </ul>
   <h3>Known limits</h3>
   <ul>
-    <li><b>An operation's <code>ordering</code> is always empty</b> until <a href="FeatureMap.html#L005">L005</a>. Nothing else has a place before the language can produce it.</li>
+    <li><b>It doesn't say what follows from several orders together.</b> A tool that needs the full order works it out.</li>
   </ul>
   <h3>Decisions</h3>
   <ul>

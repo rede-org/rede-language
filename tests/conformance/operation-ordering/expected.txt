@@ -1,0 +1,61 @@
+program (language 0.3.0, complete)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Answer "a String"
+    field itself : String (primary), default ""
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Report "reports on an Answer"
+    depends on $app:Answer, rede.console:Console Message
+    parameter answer : $app:Answer
+    after all
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Done."
+  operation $app:Check "checks an Answer"
+    depends on $app:Answer, $app:Capture, $app:Report, rede.console:Console Message
+    parameter answer : $app:Answer
+    when equal
+      read itself : String
+        input answer : $app:Answer
+      literal String "yes"
+    after $app:Capture
+    before $app:Report
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Checking."
+  operation $app:Capture "reads an Answer"
+    depends on $app:Answer, rede.console:Console Message
+    parameter answer : $app:Answer
+    before all
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Reading."
+  operation $app:Clean Up "an Answer"
+    depends on $app:Answer
+    parameter answer : $app:Answer
+    after all
+  operation $app:Count Messages "a Console Message"
+    depends on rede.console:Console Message, rede.console:Write Console Message
+    parameter message : rede.console:Console Message
+    after rede.console:Write Console Message
+  operation $app:Start
+    depends on $app:Continue, $app:Answer
+    when initialized
+    before $app:Continue
+    body
+      evaluate
+        as $app:Answer
+          literal String "yes"
+  operation $app:Continue "an Answer"
+    depends on $app:Answer
+    parameter answer : $app:Answer
+    when initialized
+0 error(s), 0 warning(s)

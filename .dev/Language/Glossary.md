@@ -170,6 +170,39 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Since:** 0.1.0
 - **Status:** Implemented
 
+### `before`
+
+- **Kind:** keyword
+- **Spelling:** `before`
+- **Token:** `TokenKind.BeforeKeyword`
+- **Meaning:** Places an operation before another one, or with `all` before every other, whenever both are considered for the same reason.
+- **Used in:** [G-OP-5](Grammar.md#g-op-5)
+- **Example:** `operation <answer> before Report?`
+- **Since:** 0.3.0
+- **Status:** Implemented
+
+### `after`
+
+- **Kind:** keyword
+- **Spelling:** `after`
+- **Token:** `TokenKind.AfterKeyword`
+- **Meaning:** Places an operation after another one, or with `all` after every other.
+- **Used in:** [G-OP-5](Grammar.md#g-op-5)
+- **Example:** `operation <answer> after all?`
+- **Since:** 0.3.0
+- **Status:** Implemented
+
+### `all`
+
+- **Kind:** keyword
+- **Spelling:** `all`
+- **Token:** `TokenKind.AllKeyword`
+- **Meaning:** After `before` or `after`: every other operation that can occur for the same reason.
+- **Used in:** [G-OP-5](Grammar.md#g-op-5)
+- **Example:** `operation <answer> before all?`
+- **Since:** 0.3.0
+- **Status:** Implemented
+
 ---
 
 ## Symbols
@@ -432,8 +465,6 @@ Each gets a full entry when its feature is built. The words are keywords only fr
 
 | Word or symbol | Meaning | Rule |
 |---|---|---|
-| `before`, `after` | States an order among operations | [G-OP-5](Grammar.md#g-op-5) |
-| `all` | After `before` or `after`: every other operation that can occur for the same reason | [G-OP-5](Grammar.md#g-op-5) |
 | `with`, `without` | Depends on whether another operation occurred | [G-OP-6](Grammar.md#g-op-6) |
 | `[ ]` after an operation's name | Holds the name of its parent | [G-OP-7](Grammar.md#g-op-7) |
 | `default` | The child that occurs when no other does | [G-OP-8](Grammar.md#g-op-8) |

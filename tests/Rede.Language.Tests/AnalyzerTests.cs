@@ -441,7 +441,7 @@ public class IrContractTests
                 new IrOperation(
                     greet, "", [],
                     [new IrWhenInitialized(null)],
-                    [new IrOrdering(IrOrderingRelation.Before, write)],
+                    [new IrOrdering(IrOrderingRelation.Before, write, null)],
                     ImmutableArray.Create<IrStatement>(
                         new IrEvaluate(new IrAs(new IrLiteral(RedeType.Num, Num("42"), null), output, null), null)),
                     IsExternal: false, [output], null),

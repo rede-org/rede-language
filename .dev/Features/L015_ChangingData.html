@@ -90,7 +90,7 @@ Move :: moves a Position by an Offset : operation &lt;position, offset&gt;?
   </ul>
   <h3>Known limits</h3>
   <ul>
-    <li><b>Order can now change a result.</b> When two operations respond to the same context and one changes it, what the other sees depends on their order, which is unspecified until <a href="FeatureMap.html#L005">L005</a>.</li>
+    <li><b>Order can now change a result.</b> When two operations respond to the same context and one changes it, what the other sees depends on their order, which is unspecified unless the program states it (<a href="FeatureMap.html#L005">L005</a>).</li>
     <li><b>A binding still can't change a context</b> (<a href="../Language/Semantics.md#s-cap-1">S-CAP-1</a>).</li>
   </ul>
   <h3>Decisions</h3>

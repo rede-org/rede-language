@@ -119,10 +119,14 @@ public enum IrOrderingRelation
 {
     Before,
     After,
+
+    /// <summary>Before every other operation that can occur for the same reason, apart from any that is this too (S-ORD-2).</summary>
+    BeforeAll,
+    AfterAll,
 }
 
-/// <summary>Orders an operation relative to another operation, referenced by id (operations are never invoked).</summary>
-public sealed record IrOrdering(IrOrderingRelation Relation, IrSymbolId Operation);
+/// <summary>Orders an operation relative to another one, or to all others, and then <see cref="Operation"/> is null (G-OP-5).</summary>
+public sealed record IrOrdering(IrOrderingRelation Relation, IrSymbolId? Operation, SourceLocation? Location);
 
 /// <summary>
 /// An operation (G-OP-1). It occurs when its <see cref="Qualifications"/> hold and contexts matching its

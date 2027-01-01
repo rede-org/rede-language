@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L005: Operation ordering (in design)</title>
+<title>L005: Operation ordering</title>
 <link rel="stylesheet" href="features.css">
 </head>
 <body>
 <main>
 <header>
   <h1>L005 · Operation ordering</h1>
-  <p>Stage: <b>in design</b>, for language 0.3.0. The design is settled, and nothing here is built yet.</p>
-  <p class="small">Builds on <a href="FeatureMap.html#L002">L002</a> and <a href="FeatureMap.html#L007">L007</a>. Part of the <a href="Plan-0.3.0.html">0.3.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+  <p>Stage: <b>implemented</b>, since language 0.3.0 and IR version 1.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L002">L002</a> and <a href="FeatureMap.html#L007">L007</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
 <section id="summary">
@@ -40,10 +40,10 @@ Report :: reports on a Console Response : operation &lt;response&gt; after all?
   <h3>What is reported</h3>
   <div class="scroll"><table>
     <tr><th>Written</th><th>Why it is an error</th></tr>
-    <tr><td><code>before Second</code> and <code>before First</code>, in each other</td><td>They contradict each other (new code). The message names every operation involved.</td></tr>
-    <tr><td><code>after Report</code>, where <code>Report</code> is <code>after all</code></td><td>Nothing comes after it (new code). The message suggests <code>after all</code>.</td></tr>
-    <tr><td><code>before all, after all</code></td><td>An operation can't be at both ends (new code)</td></tr>
-    <tr><td><code>after Start</code>, where <code>Start</code> is <code>when initialized</code> and this one isn't</td><td>They never occur for the same reason (new code)</td></tr>
+    <tr><td><code>before Second</code> and <code>before First</code>, in each other</td><td>They contradict each other (<code>RL2031</code>). The message names every operation involved.</td></tr>
+    <tr><td><code>after Report</code>, where <code>Report</code> is <code>after all</code></td><td>Nothing comes after it (<code>RL2032</code>). The message suggests <code>after all</code>.</td></tr>
+    <tr><td><code>before all, after all</code></td><td>An operation can't be at both ends (<code>RL2033</code>)</td></tr>
+    <tr><td><code>after Start</code>, where <code>Start</code> is <code>when initialized</code> and this one isn't</td><td>They never occur for the same reason (<code>RL2030</code>)</td></tr>
     <tr><td><code>after Capture Respons</code></td><td>Not declared (<code>RL2008</code>), with a suggestion</td></tr>
   </table></div>
 </section>
@@ -61,12 +61,32 @@ Report :: reports on a Console Response : operation &lt;response&gt; after all?
 
 <section id="how-it-works">
   <h2>How it works</h2>
-  <p>The parser reads the order after <code>before</code> or <code>after</code>. Once every operation is bound, the checker puts those that can occur for the same reason in a graph, and reports each loop once.</p>
-  <p>The IR already has a place for <code>before</code> and <code>after</code> with an operation, and gains <code>beforeAll</code> and <code>afterAll</code>. It holds what was written. Rede.Compiler works out the full order, and uses the hash of each id where nothing decides. It already writes operations in the order in which Rede.Net performs them, so a runtime needs little more.</p>
+  <p>The parser reads the order after <code>before</code> or <code>after</code>. Once every operation is bound, the checker compares those that can occur for the same reason, and reports each loop once.</p>
+  <p>The IR holds what was written, in the operation's <code>ordering</code>. This is <code>before Report, after all</code>, without the places in the source:</p>
+<pre><code>[ { "relation": "before", "operation": "$app:Report" },
+  { "relation": "afterAll" } ]</code></pre>
+  <ul>
+    <li><b>The relation is</b> <code>before</code>, <code>after</code>, <code>beforeAll</code> or <code>afterAll</code>.</li>
+    <li><b>The orders never contradict each other,</b> so a full order always exists. Rede.Compiler works it out, and uses the hash of each id where nothing decides.</li>
+    <li><b>Which operations an order is about</b> follows from what they require. Two that never occur for the same reason have none.</li>
+  </ul>
 </section>
 
 <section id="record">
   <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>Reading an order</td><td><code>ParseQualification</code> in <code>Syntax/Parser.cs</code></td></tr>
+    <tr><td>Finding the other operation</td><td><code>BindOrder</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>Checking them together</td><td><code>Semantics/OperationOrder.cs</code>, and <code>Semantics/Cycles.cs</code> for loops</td></tr>
+    <tr><td>What they become</td><td><code>IrOrdering</code> in <code>Ir/IrNodes.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance cases:</b> <code>operation-ordering</code> and <code>operation-ordering-errors</code>.</li>
+    <li><b>Unit tests:</b> <code>OperationControlTests</code>.</li>
+  </ul>
   <h3>Known limits</h3>
   <ul>
     <li><b>It doesn't reach into an operation.</b> What an operation evaluates in its logic is finished before the next one's turn, whatever the order says (<a href="../Language/Semantics.md#s-eval-1">S-EVAL-1</a>).</li>
