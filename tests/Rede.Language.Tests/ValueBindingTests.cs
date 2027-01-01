@@ -246,8 +246,8 @@ public class ValueBindingTests
     [InlineData("7 to Score", "RL2021", "A Num doesn't need converting to 'Score'; use 'as Score'.")]
     [InlineData("bonus to Score", "RL2021", "The context 'Bonus' doesn't need converting to 'Score'; use 'as Score'.")]
     [InlineData("score to Num as Score", "RL2021", "The context 'Score' doesn't need converting to 'Num'; leave out 'to Num'.")]
-    [InlineData("\"7\" to Score", "RL2020", "A String can't be converted to 'Score'; only a number can be converted, and only to text.")]
-    [InlineData("segment to Text", "RL2020", "The context 'Segment' can't be converted to 'Text'; only a number can be converted, and only to text.")]
+    [InlineData("\"7\" to Score", "RL2020", "A String can't be converted to 'Score'; only a number or a Bool can be converted, and only to text.")]
+    [InlineData("segment to Text", "RL2020", "The context 'Segment' can't be converted to 'Text'; only a number or a Bool can be converted, and only to text.")]
     [InlineData("score to Segment", "RL2010", "'Segment' has no primary value, so nothing can be converted to it.")]
     [InlineData("score to text", "RL2008", "No context or record named 'text' is declared; did you mean 'Text'?")]
     [InlineData("score to Try", "RL2009", "'Try' is an operation, but a context or record is required here.")]
@@ -308,7 +308,7 @@ public class ValueBindingTests
         AssertMessage(@"evaluate ""\(visitor)"" as Text", "RL2010",
             "'Visitor' has no primary value, so it can't be put in a string; name one of its data instead, such as 'visitor(first name)'.");
         AssertMessage(@"evaluate ""\(nested)"" as Text", "RL2018",
-            "Only text and numbers can be put in a string, but this is the context 'Nested', whose primary value is the record 'Points'.");
+            "Only text, numbers and Bools can be put in a string, but this is the context 'Nested', whose primary value is the record 'Points'.");
         AssertMessage(@"evaluate (""Total: "" + 5) as Text", "RL2018",
             "'+' joins text with text, but its right side is a Num; use 'to String' to convert it.");
         AssertMessage("evaluate score + text", "RL2018",

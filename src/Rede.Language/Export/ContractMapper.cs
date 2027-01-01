@@ -201,7 +201,7 @@ public static class ContractMapper
             Value = literal.Value switch
             {
                 string text => text,
-                bool boolean => boolean ? "true" : "false",
+                bool boolean => boolean ? "True" : "False",
                 RedeNumber number => number.Text,
                 var other => Convert.ToString(other, CultureInfo.InvariantCulture) ?? string.Empty,
             },

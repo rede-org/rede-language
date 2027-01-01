@@ -1,0 +1,74 @@
+program (language 0.3.0, complete)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:App State "whether the app should go on, a Bool"
+    field continue running : Bool, default True (stand-in)
+  context $app:Answer "Bool and String"
+    field itself : Bool (primary), default True (stand-in)
+    field reason : String, default "none" (stand-in)
+  record $app:Flags "Bool, Bool"
+    field x : Bool, default False
+    field y : Bool, default False (stand-in)
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Stop "stops the app"
+    depends on $app:App State, rede.console:Console Message, $app:Answer, $app:Flags
+    when initialized
+    body
+      name state
+        new $app:App State
+      change
+        read continue running : Bool
+          named state : $app:App State
+        literal Bool False
+      evaluate
+        as rede.console:Console Message
+          text
+            literal String "Running: "
+            convert : String
+              read continue running : Bool
+                named state : $app:App State
+      name answer
+        as $app:Answer
+          read continue running : Bool
+            named state : $app:App State
+      change
+        read itself : Bool
+          named answer : $app:Answer
+        literal Bool True
+      evaluate
+        named answer : $app:Answer
+      evaluate
+        as rede.console:Console Message
+          convert : String
+            read itself : Bool
+              named answer : $app:Answer
+      evaluate
+        as rede.console:Console Message
+          convert : String
+            literal Bool True
+      evaluate
+        as rede.console:Console Message
+          text
+            convert : String
+              literal Bool False
+            literal String " "
+            convert : String
+              read itself : Bool
+                named answer : $app:Answer
+      name flags
+        new $app:Flags
+          x
+            literal Bool True
+      evaluate
+        new $app:Answer
+          itself
+            read x : Bool
+              named flags : $app:Flags
+          reason
+            literal String "copied"
+0 error(s), 0 warning(s)

@@ -370,13 +370,13 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 
 - **Syntax:**
   ```ebnf
-  stand-in = "[" , ( [ "-" ] , NUMBER | STRING ) , "]" ;
+  stand-in = "[" , ( [ "-" ] , NUMBER | STRING | "True" | "False" ) , "]" ;
   ```
-- **Meaning:** Square brackets enclose a **stand-in**: a value that takes the place of another in specific circumstances. After a data name, the stand-in is that data value's **default**. Without a stand-in, a data value's default is its type's default (`Num`: `0`; a record: its own defaults). `-` makes the number negative.
+- **Meaning:** Square brackets enclose a **stand-in**: a value that takes the place of another in specific circumstances. After a data name, the stand-in is that data value's **default**. Without a stand-in, a data value's default is its type's default (`Num`: `0`; `Bool`: `False`; a record: its own defaults). `-` makes the number negative.
 - **Semantics:** [S-STATE-1](Semantics.md#s-state-1)
 - **Constraints:**
-  - The stand-in must suit the data value's type (**RL2006**): a `Num` needs a number, a `String` needs a string, and a literal can't stand in for a record.
-  - Only numbers and strings may appear in a stand-in for now (**RL1005**).
+  - The stand-in must suit the data value's type (**RL2006**): a `Num` needs a number, a `String` needs a string, a `Bool` needs `True` or `False` ([G-VAL-9](#g-val-9)), and a literal can't stand in for a record.
+  - Only numbers, strings, `True` and `False` may appear in a stand-in for now (**RL1005**).
 - **Valid examples:** `context itself[-1].`, `context x[-1], y[-1].`, `record count[3].`, `context text["Hello"].`, `context price[2.50].`
 - **Invalid examples:**
   - `Ratio :: Num : context value["1.5"].`: text isn't a `Num` (RL2006).
@@ -940,17 +940,17 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   ```ebnf
   conversion = signed , "to" , name ;
   ```
-- **Meaning:** Turns a number into text. The name is `String`, or a context or record whose primary value is a `String`, which gives a new instance of it.
+- **Meaning:** Turns a number, or since 0.3.0 a `Bool`, into text. The name is `String`, or a context or record whose primary value is a `String`, which gives a new instance of it.
 - **Semantics:** [S-TO-1](Semantics.md#s-to-1)
 - **Constraints:**
-  - The value must be a `Num`, or a context or record whose primary value is one. No other conversion exists yet (**RL2020**).
+  - The value must be a `Num` or a `Bool`, or a context or record whose primary value is one. No other conversion exists yet (**RL2020**).
   - If nothing needs converting, it is an error (**RL2021**) whose message suggests `as`.
   - The name must be `String` or a declared context or record (**RL2008**, **RL2009**). If declared, it must have a primary value (**RL2010**).
 - **Valid examples:** `7 to String`, `score to Console Message`
 - **Invalid examples:**
   - `7 to Score`: use `as` (RL2021).
   - `"7" to Score`: text might not be a number (RL2020).
-- **Produces:** `IrConvert` (the number), inside an `IrAs` if the name is a context or record
+- **Produces:** `IrConvert` (the number or `Bool`), inside an `IrAs` if the name is a context or record
 - **Feature:** [L018](../Features/FeatureMap.html#L018)
 - **Since:** 0.2.0
 - **Status:** Implemented
@@ -971,6 +971,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `True` and `False` are keywords, and `Bool` can't be the name of a declaration (**RL2001**).
   - A stand-in for a `Bool` is one of the two (**RL2006**).
   - `to` turns a `Bool` into text, as it does a number ([G-VAL-8](#g-val-8)).
+  - They need language 0.3.0 (**RL9002**). In earlier programs and capabilities, the three words are names like any other. A `Bool` that such a capability declares is what the name means in a program that includes it.
 - **Valid examples:**
   - `App State :: whether the app runs, as a Bool : context continue running[True].`
   - `app(continue running) is False`
@@ -978,11 +979,11 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Invalid examples:**
   - `running[1]`, where `running` is a `Bool` (RL2006)
   - `true`: the words are capitalized (RL2014).
-- **Produces:** assigned when implemented
+- **Produces:** `IrLiteral` of type `Bool`, and `IrConvert` where it becomes text
 - **Feature:** [L022](../Features/FeatureMap.html#L022)
 - **Since:** 0.3.0
-- **Status:** Specified
-- **Conformance:** none yet
+- **Status:** Implemented
+- **Conformance:** `bool-values`, `bool-values-errors`
 
 ### G-VAL-10
 

@@ -1,7 +1,7 @@
 main.rede(3,33): error RL1001: Expected ':' but found 'Missing'.
 main.rede(4,34): error RL1001: Expected '.' but found 'Missing'.
 main.rede(5,22): error RL1003: Expected 'context', 'record' or 'operation' but found 'x'.
-main.rede(6,32): error RL1005: Expected a number or string inside '[' and ']' but found 'y'.
+main.rede(6,32): error RL1005: Expected a number, a string, 'True' or 'False' inside '[' and ']' but found 'y'.
 main.rede(7,38): error RL1001: Expected ']' but found '.'.
 main.rede(8,31): error RL1001: Expected '.' but found '5'.
 program (language 0.1.0, partial)

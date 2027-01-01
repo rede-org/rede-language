@@ -230,7 +230,7 @@ public static class IrPrinter
     internal static string FormatLiteral(object value) => value switch
     {
         string text => "\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n").Replace("\r", "\\r").Replace("\t", "\\t") + "\"",
-        bool boolean => boolean ? "true" : "false",
+        bool boolean => boolean ? "True" : "False",
         RedeNumber number => number.Text,
         _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty,
     };

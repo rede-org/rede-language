@@ -1,0 +1,16 @@
+App State :: whether the app should go on, a Bool : context continue running[True].
+Answer :: Bool and String : context itself[True], reason["none"].
+Flags :: Bool, Bool : record x, y[False].
+
+Stop :: stops the app : operation when initialized?
+    state is App State,
+    state(continue running) is False,
+    evaluate "Running: \(state(continue running))" as Console Message,
+    answer is state(continue running) as Answer,
+    answer is True,
+    evaluate answer,
+    evaluate answer to Console Message,
+    evaluate True to Console Message,
+    evaluate "\(Bool) \(answer)" as Console Message,
+    flags is Flags [x[True]],
+    evaluate Answer [flags(x), reason["copied"]].

@@ -505,6 +505,16 @@ public sealed class NumberLiteralSyntax(Token literal) : ExpressionSyntax
     public override IEnumerable<Token> DescendantTokens() => [Literal];
 }
 
+/// <summary>G-VAL-9: <c>True</c> or <c>False</c>.</summary>
+public sealed class BoolLiteralSyntax(Token literal) : ExpressionSyntax
+{
+    public Token Literal { get; } = literal;
+
+    public bool Value => Literal.Kind == TokenKind.TrueKeyword;
+
+    public override IEnumerable<Token> DescendantTokens() => [Literal];
+}
+
 /// <summary>G-VAL-7: <c>-value</c>.</summary>
 public sealed class NegativeExpressionSyntax(Token minus, ExpressionSyntax value) : ExpressionSyntax(value)
 {

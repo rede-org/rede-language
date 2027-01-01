@@ -431,7 +431,7 @@ internal sealed class Parser
         return new NameSyntax(words.ToImmutable());
     }
 
-    /// <summary>G-DATA-4: <c>[ [-] number ]</c> or <c>[ string ]</c>.</summary>
+    /// <summary>G-DATA-4: <c>[ [-] number ]</c>, <c>[ string ]</c>, <c>[ True ]</c> or <c>[ False ]</c>.</summary>
     private StandInSyntax ParseStandIn()
     {
         var open = NextToken();
@@ -450,7 +450,8 @@ internal sealed class Parser
             return new StandInSyntax(open, minus, missing, Match(TokenKind.CloseBracket));
         }
 
-        var value = Current.Kind == TokenKind.Number || (minus is null && Current.Kind == TokenKind.String)
+        var value = Current.Kind == TokenKind.Number
+            || (minus is null && (Current.Kind == TokenKind.String || AtLaterKeyword("True", TokenKind.TrueKeyword) || AtLaterKeyword("False", TokenKind.FalseKeyword)))
             ? NextToken()
             : Missing(TokenKind.Number, DiagnosticDescriptors.ExpectedStandInValue);
         var close = Match(TokenKind.CloseBracket);
@@ -608,6 +609,7 @@ internal sealed class Parser
     /// <summary>Whether a value can start here.</summary>
     private bool AtValueStart() => Current.Kind
         is TokenKind.String or TokenKind.StringStart or TokenKind.Number or TokenKind.ItselfKeyword or TokenKind.Minus or TokenKind.OpenParenthesis
+            or TokenKind.TrueKeyword or TokenKind.FalseKeyword
         || (Current.Kind == TokenKind.Word && !AtDeclarationStart());
 
     /// <summary>
@@ -872,6 +874,9 @@ internal sealed class Parser
 
             case TokenKind.Number:
                 return new NumberLiteralSyntax(NextToken());
+
+            case TokenKind.TrueKeyword or TokenKind.FalseKeyword:
+                return new BoolLiteralSyntax(NextToken());
 
             // The next declaration's name isn't a value: the value and the period before it are missing.
             case TokenKind.Word when !AtDeclarationStart():

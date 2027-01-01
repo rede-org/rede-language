@@ -336,6 +336,7 @@ public abstract record IrExpressionDto
 /// <summary>
 /// A literal value. <see cref="Value"/> is its text. For a <c>Num</c> that is the shortest form of an exact decimal of any
 /// size: digits with <c>-</c> in front if it is negative, and a decimal point only if it isn't a whole number (S-NUM-1).
+/// For a <c>Bool</c> it is <c>True</c> or <c>False</c> (S-BOOL-1).
 /// </summary>
 public sealed record IrLiteralDto : IrExpressionDto
 {
@@ -416,18 +417,18 @@ public sealed record IrNegativeDto : IrExpressionDto
 }
 
 /// <summary>
-/// A <c>Num</c> as the text it is written as (semantics S-TO-1). The type is <c>String</c>, the only one that anything can be
+/// A <c>Num</c> or <c>Bool</c> as the text it is written as (semantics S-TO-1). The type is <c>String</c>, the only one that anything can be
 /// converted to so far. Converting to a context or record is an <see cref="IrAsDto"/> around this.
 /// </summary>
 public sealed record IrConvertDto : IrExpressionDto
 {
-    /// <summary>Always a <c>Num</c>.</summary>
+    /// <summary>A <c>Num</c> or a <c>Bool</c>.</summary>
     public required IrExpressionDto Value { get; init; }
 }
 
 /// <summary>
 /// A <c>String</c> made of parts that are worked out in order and then joined (semantics S-TEXT-1). Each part is a
-/// <c>String</c> itself: a number is an <see cref="IrConvertDto"/>.
+/// <c>String</c> itself: a number or <c>Bool</c> is in an <see cref="IrConvertDto"/>.
 /// </summary>
 public sealed record IrTextDto : IrExpressionDto
 {

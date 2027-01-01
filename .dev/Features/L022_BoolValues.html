@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L022: Bool values (in design)</title>
+<title>L022: Bool values</title>
 <link rel="stylesheet" href="features.css">
 </head>
 <body>
 <main>
 <header>
   <h1>L022 · <code>Bool</code> values</h1>
-  <p>Stage: <b>in design</b>, for language 0.3.0. The design is settled, and nothing here is built yet.</p>
-  <p class="small">Builds on <a href="FeatureMap.html#L001">L001</a> and <a href="FeatureMap.html#L014">L014</a>. Part of the <a href="Plan-0.3.0.html">0.3.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+  <p>Stage: <b>implemented</b>, since language 0.3.0 and IR version 1.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L001">L001</a> and <a href="FeatureMap.html#L014">L014</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
 <section id="summary">
@@ -38,7 +38,7 @@ Stop :: stops the app : operation when initialized?
     <tr><td><code>running[1]</code></td><td><code>1</code> isn't a <code>Bool</code> (<code>RL2006</code>)</td></tr>
     <tr><td><code>state(continue running) is "yes"</code></td><td>Text isn't a <code>Bool</code> (<code>RL2011</code>)</td></tr>
     <tr><td><code>true</code></td><td>Not a name here (<code>RL2014</code>). The message suggests <code>True</code>.</td></tr>
-    <tr><td><code>True + 1</code></td><td>A <code>Bool</code> can't be used in arithmetic</td></tr>
+    <tr><td><code>True + 1</code></td><td>A <code>Bool</code> can't be used in arithmetic (<code>RL2018</code>)</td></tr>
   </table></div>
 </section>
 
@@ -57,11 +57,29 @@ Stop :: stops the app : operation when initialized?
 
 <section id="how-it-works">
   <h2>How it works</h2>
-  <p><code>Bool</code> joins <code>String</code> and <code>Num</code> as a built-in type, and <code>True</code> and <code>False</code> become literals. The IR uses its existing shapes for built-in types and literals, with a new type name. Rede.Compiler and Rede.Net both have to know it.</p>
+  <p><code>Bool</code> is a built-in type next to <code>String</code> and <code>Num</code>, and <code>True</code> and <code>False</code> are literals. The IR uses its existing shapes, with a new type name:</p>
+<pre><code>{ "kind": "literal", "value": "True", "type": "Bool" }</code></pre>
+  <ul>
+    <li><b>Where text needs it,</b> a <code>Bool</code> is in a <code>convert</code>, as a number is.</li>
+    <li><b>Rede.Compiler and Rede.Net have to know the type.</b> They refuse one they don't know.</li>
+    <li><b>Older documents don't have it.</b> Whether a name is a built-in type depends on the version of the document that uses it.</li>
+  </ul>
 </section>
 
 <section id="record">
   <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>The type</td><td><code>Semantics/RedeType.cs</code></td></tr>
+    <tr><td>Reading the values</td><td><code>ParseBasicValue</code> and <code>ParseStandIn</code> in <code>Syntax/Parser.cs</code></td></tr>
+    <tr><td>As text</td><td><code>BindTextValue</code> and <code>BindTo</code> in <code>Semantics/Binder.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance cases:</b> <code>bool-values</code> and <code>bool-values-errors</code>.</li>
+    <li><b>Unit tests:</b> <code>BoolTests</code>.</li>
+  </ul>
   <h3>Known limits</h3>
   <ul>
     <li><b>Text can't become a <code>Bool</code>.</b> That can fail, so it waits for <code>where</code>, as with numbers.</li>

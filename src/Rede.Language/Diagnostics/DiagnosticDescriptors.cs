@@ -23,7 +23,7 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor ExpectedDeclaration = Error("RL1002", "Expected a declaration (a name followed by '::') but found {0}.");    // G-PROG-1
     public static readonly DiagnosticDescriptor ExpectedDeclarationKind = Error("RL1003", "Expected 'context', 'record' or 'operation' but found {0}.");    // G-PROG-1
     public static readonly DiagnosticDescriptor ExpectedDataName = Error("RL1004", "Expected a data name or 'itself' but found {0}.");                     // G-DATA-3
-    public static readonly DiagnosticDescriptor ExpectedStandInValue = Error("RL1005", "Expected a number or string inside '[' and ']' but found {0}.");    // G-DATA-4
+    public static readonly DiagnosticDescriptor ExpectedStandInValue = Error("RL1005", "Expected a number, a string, 'True' or 'False' inside '[' and ']' but found {0}.");    // G-DATA-4
     public static readonly DiagnosticDescriptor ExpectedQualification = Error("RL1006", "Expected a qualification (such as 'when initialized'), '?' or '.' but found {0}."); // G-OP-3
     public static readonly DiagnosticDescriptor ExpectedInitialized = Error("RL1007", "Expected 'initialized' or a condition (such as 'count > 0') after 'when' but found {0}."); // G-OP-3
     public static readonly DiagnosticDescriptor ExpectedStatement = Error("RL1008", "Expected a statement ('evaluate', or a name and 'is') but found {0}.");            // G-OP-1
@@ -55,7 +55,7 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor PrimaryValueMismatch = Error("RL2011", "{0} can't be used as '{1}', {2}{3}.");  // G-VAL-2
     public static readonly DiagnosticDescriptor EvaluateRequiresContext = Error("RL2012", "Only contexts can be evaluated, but this is {0}{1}."); // G-EVAL-1
     public static readonly DiagnosticDescriptor RepeatedStartupType = Error("RL2013", "'{0}' requires more than one '{1}', so it can't occur 'when initialized'; an application can be started with only one context of each type."); // G-OP-3
-    public static readonly DiagnosticDescriptor UnknownInput = Error("RL2014", "'{0}' isn't an input context of '{1}', a name given earlier in its logic, or a type.");  // G-VAL-4, G-VAL-5, G-IS-2
+    public static readonly DiagnosticDescriptor UnknownInput = Error("RL2014", "'{0}' isn't an input context of '{1}', a name given earlier in its logic, or a type{2}");  // G-VAL-4, G-VAL-5, G-IS-2
 
     public static readonly DiagnosticDescriptor ReservedTypeName = Error("RL2015", "'{0}' is kept for a later number type, so it can't be declared.");  // G-NAME-2
     public static readonly DiagnosticDescriptor ReservedTypeUsed = Error("RL2016", "'{0}' isn't a type yet; use 'Num', which holds any number.");       // G-NAME-2
@@ -65,7 +65,7 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor OperandMismatch = Error("RL2018", "{0}, but {1} is {2}.");                                                // G-VAL-7, G-LEX-5
     public static readonly DiagnosticDescriptor DivisionByZero = Error("RL2019", "This always divides by zero.");                                       // G-VAL-7
 
-    public static readonly DiagnosticDescriptor NoConversion = Error("RL2020", "{0} can't be converted to '{1}'; only a number can be converted, and only to text."); // G-VAL-8
+    public static readonly DiagnosticDescriptor NoConversion = Error("RL2020", "{0} can't be converted to '{1}'; only a number or a Bool can be converted, and only to text."); // G-VAL-8
     public static readonly DiagnosticDescriptor NothingToConvert = Error("RL2021", "{0} doesn't need converting to '{1}'; {2}.");                       // G-VAL-8
 
     public static readonly DiagnosticDescriptor ComparisonMismatch = Error("RL2022", "'{0}' can't compare {1} with {2}; {3}.");                       // G-OP-4

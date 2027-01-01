@@ -19,7 +19,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 | [S-NUM-3](#s-num-3) | Arithmetic on a context gives a new one, with its other data copied. |
 | [S-TEXT-1](#s-text-1) | Text can contain values, written the same way on every target. |
 | [S-TO-1](#s-to-1) | `to` turns a number into text. |
-| [S-BOOL-1](#s-bool-1) | A `Bool` is `True` or `False`. *(0.3.0)* |
+| [S-BOOL-1](#s-bool-1) | A `Bool` is `True` or `False`. |
 | [S-BOOL-2](#s-bool-2) | Comparisons and logic give a `Bool`, and stop once the result is settled. *(0.3.0)* |
 | [S-QUAL-1](#s-qual-1) | A qualifier answers a question about a context or record, and changes nothing. *(0.3.0)* |
 | [S-INIT-1](#s-init-1) | Operations qualified `when initialized` occur once, at startup. |
@@ -68,7 +68,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 **Every data value has a default**
 
-- **Rule:** A new instance starts with every data value at its default: the stand-in if one is written, and otherwise the default of its type. `Num` ([S-NUM-1](#s-num-1)) defaults to `0` and `String` to `""`. A record defaults to an instance with all of its own values at their defaults. There is no null.
+- **Rule:** A new instance starts with every data value at its default: the stand-in if one is written, and otherwise the default of its type. `Num` ([S-NUM-1](#s-num-1)) defaults to `0`, `String` to `""`, and `Bool` ([S-BOOL-1](#s-bool-1)) to `False`. A record defaults to an instance with all of its own values at their defaults. There is no null.
 - **Example:** With `Position :: Num, Num : context x[-1], y.`, a new `Position` has `x` at `-1` and `y` at `0`.
 - **Details:** Records can't contain themselves, so working out a default always ends. Since 0.2.0, an instance can be made with other values than its defaults ([S-NEW-1](#s-new-1)).
 - **Analyzer:** Records each field's default in the IR. A field without one there takes its record type's default. Rejects a stand-in that doesn't suit the type (`RL2006`).
@@ -157,10 +157,10 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 **Text with values**
 
-- **Rule:** Values in text are worked out from left to right when the text is made, and then written into it. A `String` is written as it is. A `Num` is written in digits, with `-` in front if it is negative, and with a decimal point only if it isn't a whole number. There are no zeros at the end after a decimal point, no exponent, no separators, and at least one digit before the point. `+` joins two texts.
+- **Rule:** Values in text are worked out from left to right when the text is made, and then written into it. A `String` is written as it is. A `Num` is written in digits, with `-` in front if it is negative, and with a decimal point only if it isn't a whole number. There are no zeros at the end after a decimal point, no exponent, no separators, and at least one digit before the point. A `Bool` is written `True` or `False` ([S-BOOL-1](#s-bool-1)). `+` joins two texts.
 - **Example:** `"\(1.50 * 2) and \(-0.5)"` is `3 and -0.5`.
 - **Details:** A later change to a value doesn't change text already made. The language or region of the computer makes no difference.
-- **Analyzer:** Records the parts of the text in order, with each conversion from a number.
+- **Analyzer:** Records the parts of the text in order, with each conversion from a number or a `Bool`.
 - **Not decided:** Formats, such as a fixed number of digits.
 - **Feature:** [L017](../Features/FeatureMap.html#L017) · **Grammar:** [G-LEX-5](Grammar.md#g-lex-5), [G-VAL-7](Grammar.md#g-val-7) · **Since:** 0.2.0
 
@@ -168,7 +168,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 **`to`: converting**
 
-- **Rule:** `value to String` is the number written as in [S-TEXT-1](#s-text-1). `value to Type` is that text as the primary value of a new `Type`, with its other data at their defaults, as `as` would make it ([S-AS-1](#s-as-1)).
+- **Rule:** `value to String` is the number or `Bool` written as in [S-TEXT-1](#s-text-1). `value to Type` is that text as the primary value of a new `Type`, with its other data at their defaults, as `as` would make it ([S-AS-1](#s-as-1)).
 - **Example:** `7 to Console Message` is a `Console Message` whose text is `7`.
 - **Details:** A context or record that is converted gives its primary value. It isn't changed.
 - **Analyzer:** Rejects any other conversion (`RL2020`), and one that isn't needed (`RL2021`).
@@ -182,7 +182,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Example:** With `running is count > 0`, `"Running: \(running)"` is `Running: True` when `count` is `3`.
 - **Details:** The language or region of the computer makes no difference.
 - **Analyzer:** Records each value as a literal of type `Bool`.
-- **Feature:** [L022](../Features/FeatureMap.html#L022) · **Grammar:** [G-VAL-9](Grammar.md#g-val-9) · **Since:** 0.3.0, specified and not built yet
+- **Feature:** [L022](../Features/FeatureMap.html#L022) · **Grammar:** [G-VAL-9](Grammar.md#g-val-9) · **Since:** 0.3.0
 
 ### S-BOOL-2
 
