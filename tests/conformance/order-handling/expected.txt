@@ -1,0 +1,93 @@
+program (language 0.3.0, complete)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Order "a Num of items, a Num for the price of each and a Bool for whether it was paid"
+    field quantity : Num, default 0
+    field price : Num, default 0
+    field paid : Bool, default False
+    qualifier "is free"
+      equal
+        read price : Num
+          this : $app:Order
+        literal Num 0
+    qualifier "has at least Num"
+      parameter count : Num
+      greater or equal
+        read quantity : Num
+          this : $app:Order
+        input count : Num
+    always
+      and
+        greater or equal
+          read quantity : Num
+            this : $app:Order
+          literal Num 0
+        greater or equal
+          read price : Num
+            this : $app:Order
+          literal Num 0
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Start
+    depends on $app:Order
+    when initialized
+    body
+      evaluate
+        new $app:Order
+          quantity
+            literal Num 12
+          price
+            literal Num 5
+          paid
+            literal Bool True
+  operation $app:Check Order "looks at an Order first"
+    depends on $app:Order, rede.console:Console Message
+    parameter order : $app:Order
+    before all
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Checking an order."
+  operation $app:Handle Order "decides what happens to an Order"
+    depends on $app:Order
+    parameter order : $app:Order
+  operation $app:Ask For Payment
+    depends on $app:Handle Order, $app:Order, rede.console:Console Message
+    child of $app:Handle Order
+    when
+      and
+        not
+          read paid : Bool
+            input order : $app:Order
+        not
+          qualifier "is free" of $app:Order
+            input order : $app:Order
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Please pay first."
+  operation $app:Thank For Big Order
+    depends on $app:Handle Order, $app:Order, $app:Ask For Payment, rede.console:Console Message
+    child of $app:Handle Order
+    when
+      qualifier "has at least Num" of $app:Order
+        input order : $app:Order
+        literal Num 10
+    without $app:Ask For Payment
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Thank you for the big order!"
+  operation $app:Ship Order
+    depends on $app:Handle Order, rede.console:Console Message
+    child of $app:Handle Order
+    default
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Ready to ship."
+0 error(s), 0 warning(s)
