@@ -1,0 +1,18 @@
+Count :: a Num : context.
+Handle Count :: a Count : operation <count>.
+
+`RL2039: only a child can be a default.`
+Alone :: a Count : operation <count> default.
+
+`RL2040: one default.`
+Otherwise [Handle Count] :: operation default.
+Another [Handle Count] :: operation default.
+
+`RL2041: it stands alone.`
+Inner [Otherwise] :: operation default, when count > 0.
+
+`RL2030: nothing comes after it.`
+Late [Handle Count] :: operation after Otherwise.
+
+`RL1017: there is no 'when' before it.`
+When [Late] :: operation when default.

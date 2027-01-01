@@ -228,6 +228,49 @@ public class OperationControlTests
         Assert.Empty(Analyze("C0 :: a Score : operation <score>.\n" + source).Diagnostics);
     }
 
+    // ---- L021: default ----
+
+    [Theory]
+    [InlineData("C [P] :: operation default.")]
+    [InlineData("C [P] :: operation default? evaluate score.\nD [P] :: operation after all.\nE [C] :: operation default.")]
+    [InlineData("C [P] :: operation when default.", "RL1017")]
+    [InlineData("C :: operation default.", "RL2039")]
+    [InlineData("C :: a Score : operation <score> default.", "RL2039")]
+    [InlineData("C [Q] :: operation default.", "RL2008")]
+    [InlineData("C [P] :: operation default.\nD [P] :: operation default.", "RL2040")]
+    [InlineData("C [P] :: operation default, when score > 0, after P.", "RL2041")]
+    [InlineData("C [P] :: operation before all, default.", "RL2041")]
+    [InlineData("C [P] :: operation default, default.", "RL2041")]
+    [InlineData("C [P] :: operation default.\nD [P] :: operation before C.", "RL2030")]
+    [InlineData("C [P] :: operation default.\nD [P] :: operation without C.", "RL2030")]
+    [InlineData("C [P] :: operation default when score > 0.", "RL1006")]
+    public void A_default_is_one_child_that_stands_alone(string source, params string[] codes) => AssertReports(Parent + source, codes);
+
+    [Fact]
+    public void A_program_cant_add_a_second_default_to_a_capabilitys_operation()
+    {
+        const string capability = "Reply :: a String : context.\nGroup :: a Reply : operation <reply>.\nSay [Group] :: operation default.";
+
+        var diagnostic = Assert.Single(Analyze("Count [Group] :: operation default.", capability: capability).Diagnostics);
+
+        Assert.Equal("RL2040", diagnostic.Code);
+        Assert.StartsWith("'Group' can have only one default child, which is 'Say' (at ", diagnostic.Message);
+        Assert.EndsWith("main.rede", diagnostic.Location!.Source.Path);
+    }
+
+    [Fact]
+    public void A_default_is_a_qualification()
+    {
+        var result = Analyze(Parent + "C [P] :: operation default.");
+
+        Assert.IsType<IrDefault>(Operation(result, "C").Qualifications[1]);
+        Assert.Contains(",{\"kind\":\"default\",\"location\":", Json(result));
+    }
+
+    [Fact]
+    public void An_older_program_is_told_which_version_a_default_needs() =>
+        Assert.Equal(["RL9002", "RL9002"], Analyze(Parent + "C [P] :: operation default.", "0.2.0").Diagnostics.Select(d => d.Code));
+
     [Fact]
     public void Many_orders_are_checked_quickly()
     {

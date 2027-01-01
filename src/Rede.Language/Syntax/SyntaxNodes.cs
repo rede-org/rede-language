@@ -328,6 +328,14 @@ public sealed class DependenceSyntax(Token keyword, NameSyntax name) : Qualifica
     public override IEnumerable<Token> DescendantTokens() => Name.DescendantTokens().Prepend(Keyword);
 }
 
+/// <summary>G-OP-8: <c>default</c>. A <c>when</c> before it is a mistake, which the parser reports.</summary>
+public sealed class DefaultSyntax(Token? whenKeyword, Token defaultKeyword) : QualificationSyntax
+{
+    public Token? WhenKeyword { get; } = whenKeyword;
+    public Token DefaultKeyword { get; } = defaultKeyword;
+    public override IEnumerable<Token> DescendantTokens() => WhenKeyword is null ? [DefaultKeyword] : [WhenKeyword, DefaultKeyword];
+}
+
 /// <summary>G-OP-4: <c>when [not] value comparison value</c>. The comparison may be missing, and then so is the right value.</summary>
 public sealed class WhenConditionSyntax(
     Token whenKeyword, Token? notKeyword, ExpressionSyntax left, Token comparison, ExpressionSyntax right) : QualificationSyntax

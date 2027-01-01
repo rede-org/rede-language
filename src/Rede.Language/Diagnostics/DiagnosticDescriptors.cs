@@ -39,6 +39,7 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor ChainedComparison = Error("RL1015", "A condition compares only two values; write another condition for the rest, as in 'when 0 < count, when count < 5'."); // G-OP-4
 
     public static readonly DiagnosticDescriptor ExpectedTarget = Error("RL1016", "Expected a name before 'is', with its details if needed, such as 'order(total)'; nothing else can be changed."); // G-IS-1
+    public static readonly DiagnosticDescriptor DefaultAfterWhen = Error("RL1017", "'default' is written without 'when'."); // G-OP-8
 
     // ---- RL2xxx: semantics ----
     public static readonly DiagnosticDescriptor DuplicateName = Error("RL2001", "'{0}' is already declared ({1}).");                                       // G-NAME-1
@@ -87,6 +88,9 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor ChildDecidesItself = Error("RL2036", "'{0}' is a child of '{1}', which decides when it is considered, so it can't {2}."); // G-OP-7
     public static readonly DiagnosticDescriptor RecursiveParent = Error("RL2037", "'{0}' can't be part of itself: '{0}' is a child of {1}."); // G-OP-7
     public static readonly DiagnosticDescriptor SeveralParents = Error("RL2038", "'{0}' can have only one parent."); // G-OP-7
+    public static readonly DiagnosticDescriptor DefaultWithoutParent = Error("RL2039", "'{0}' has no parent, and only a child of another operation can be a 'default'."); // G-OP-8
+    public static readonly DiagnosticDescriptor SeveralDefaults = Error("RL2040", "'{0}' can have only one default child, which is '{1}' (at {2})."); // G-OP-8
+    public static readonly DiagnosticDescriptor DefaultStandsAlone = Error("RL2041", "'{0}' is a default, which occurs whenever no other child did, so nothing else can qualify it. Leave out 'default', or give it a child with this qualification."); // G-OP-8
 
     // ---- RL3xxx: capabilities ----
     public static readonly DiagnosticDescriptor DuplicateCapability = Error("RL3001", "Capability '{0}' is included more than once.");

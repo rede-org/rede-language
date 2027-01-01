@@ -500,9 +500,10 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   qualifications = qualification , { "," , qualification } ;
   qualification  = "when" , ( "initialized" | condition-test )
                  | ( "before" | "after" ) , ( "all" | name )
-                 | ( "with" | "without" ) , name ;
+                 | ( "with" | "without" ) , name
+                 | "default" ;
   ```
-- **Meaning:** Qualifications prescribe **when** the operation occurs. `when initialized` is a *circumstantial* qualification: it qualifies the operation when the application starts. A `condition-test` compares two values ([G-OP-4](#g-op-4)). `before` and `after` state an order ([G-OP-5](#g-op-5)), and `with` and `without` ask whether another operation occurred ([G-OP-6](#g-op-6)). More qualification forms, such as `where`, will be added from the book.
+- **Meaning:** Qualifications prescribe **when** the operation occurs. `when initialized` is a *circumstantial* qualification: it qualifies the operation when the application starts. A `condition-test` compares two values ([G-OP-4](#g-op-4)). `before` and `after` state an order ([G-OP-5](#g-op-5)), and `with` and `without` ask whether another operation occurred ([G-OP-6](#g-op-6)). `default` stands alone ([G-OP-8](#g-op-8)). More qualification forms, such as `where`, will be added from the book.
 - **Semantics:** [S-INIT-1](Semantics.md#s-init-1), [S-INIT-2](Semantics.md#s-init-2)
 - **Constraints:**
   - `when` must be followed by `initialized` or a condition (**RL1007**).
@@ -510,7 +511,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - Anything other than a qualification, `?` or `.` after the parameters is an error (**RL1006**).
 - **Valid examples:** `operation when initialized?`, `operation <settings> when initialized?`. A qualification may be repeated, and qualifications may be on separate lines.
 - **Invalid examples:** `operation <count> when?` (RL1007)
-- **Produces:** the `IrOperation`'s `qualifications` (`whenInitialized`, `condition`, `with` or `without`), and its `ordering`
+- **Produces:** the `IrOperation`'s `qualifications` (`whenInitialized`, `condition`, `with`, `without` or `default`), and its `ordering`
 - **Feature:** [L002](../Features/FeatureMap.html#L002), [L009](../Features/FeatureMap.html#L009)
 - **Since:** 0.1.0
 - **Status:** Implemented
@@ -642,19 +643,21 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Meaning:** The child that occurs when no other child of the same parent does.
 - **Semantics:** [S-DEF-1](Semantics.md#s-def-1)
 - **Constraints:**
-  - It needs a parent (new code), and a parent has at most one (new code). A program can't add a second to a capability's operation.
-  - It stands alone: no other qualification can be written with it (new code).
-  - Its siblings can't name it in `before`, `after`, `with` or `without` (new code).
+  - It needs a parent (**RL2039**), and a parent has at most one (**RL2040**). A program can't add a second to a capability's operation.
+  - It stands alone: no other qualification can be written with it (**RL2041**).
+  - Its siblings can't name it in `before`, `after`, `with` or `without` (**RL2030**).
+  - It is written without `when` (**RL1017**).
+  - It needs language 0.3.0 (**RL9002**).
 - **Valid examples:**
   - `Otherwise [Handle Number] :: operation default? evaluate "Something else." as Console Message.`
 - **Invalid examples:**
   - `operation default, when number > 0?`: it has no conditions of its own.
   - `operation when default?`: `default` is written without `when`.
-- **Produces:** assigned when implemented
+- **Produces:** `IrDefault`, one of the `IrOperation`'s `qualifications`
 - **Feature:** [L021](../Features/FeatureMap.html#L021)
 - **Since:** 0.3.0
-- **Status:** Specified
-- **Conformance:** none yet
+- **Status:** Implemented
+- **Conformance:** `default-operations`, `default-operations-errors`
 
 ---
 

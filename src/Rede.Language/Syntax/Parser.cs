@@ -523,15 +523,17 @@ internal sealed class Parser
         return new ParameterListSyntax(lessThan, names.ToImmutable(), separators.ToImmutable(), greaterThan);
     }
 
-    private bool AtQualification() => Current.Kind == TokenKind.WhenKeyword || AtOrder() || AtDependence();
+    private bool AtQualification() => Current.Kind == TokenKind.WhenKeyword || AtOrder() || AtDependence() || AtDefault();
 
     private bool AtOrder() => AtLaterKeyword("before", TokenKind.BeforeKeyword) || AtLaterKeyword("after", TokenKind.AfterKeyword);
 
     private bool AtDependence() => AtLaterKeyword("with", TokenKind.WithKeyword) || AtLaterKeyword("without", TokenKind.WithoutKeyword);
 
+    private bool AtDefault() => AtLaterKeyword("default", TokenKind.DefaultKeyword);
+
     /// <summary>
     /// G-OP-3, G-OP-4: <c>when initialized</c>, or <c>when [not] value comparison value</c>. G-OP-5: <c>before</c> or
-    /// <c>after</c>, and <c>all</c> or a name. G-OP-6: <c>with</c> or <c>without</c>, and a name.
+    /// <c>after</c>, and <c>all</c> or a name. G-OP-6: <c>with</c> or <c>without</c>, and a name. G-OP-8: <c>default</c>.
     /// </summary>
     private QualificationSyntax ParseQualification()
     {
@@ -548,12 +550,23 @@ internal sealed class Parser
             return new DependenceSyntax(NextToken(), ParseOperationName());
         }
 
+        if (AtDefault())
+        {
+            return new DefaultSyntax(null, NextToken());
+        }
+
         var when = Current.Kind == TokenKind.WhenKeyword
             ? NextToken()
             : Missing(TokenKind.WhenKeyword, DiagnosticDescriptors.ExpectedQualification);
         if (Current.Kind == TokenKind.InitializedKeyword)
         {
             return new WhenInitializedSyntax(when, NextToken());
+        }
+
+        if (Current.Kind == TokenKind.DefaultKeyword)
+        {
+            Report(DiagnosticDescriptors.DefaultAfterWhen, Current.Span);
+            return new DefaultSyntax(when, NextToken());
         }
 
         var not = Current.Kind == TokenKind.NotKeyword ? NextToken() : null;
