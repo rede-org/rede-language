@@ -388,6 +388,40 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Status:** Implemented
 - **Conformance:** `context-declarations`, `declaration-errors`, `declaration-syntax-errors`, `num-values`
 
+### G-QUAL-1
+
+**Declaring qualifiers**
+
+- **Syntax:**
+  ```ebnf
+  data-type-rest  = ( "context" | "record" ) , [ data-names ] , { ";" , qualifier } , "." ;
+  qualifier       = "this" , phrase , ":" , [ parameter-names ] , "=>" , value ;
+  phrase          = phrase-word , { phrase-word | type-name } ;
+  parameter-names = name , { "," , name } ;
+  ```
+- **Meaning:** A qualifier is a question about a context or record, asked in plain words and answered with a `Bool`. The phrase after `this` is its wording. `this` in the value is the context or record itself. Type names in the phrase are the types of the parameters, in order, as in a description ([G-DATA-2](#g-data-2)).
+- **Semantics:** [S-QUAL-1](Semantics.md#s-qual-1)
+- **Constraints:**
+  - The value must be a `Bool` (new code). It can use `this`, the parameters, types and literals.
+  - The phrase holds only words, and begins with one that is not a type name. Keywords are allowed. Two type names need a word between them (new code).
+  - The number of parameter names equals the number of types in the phrase (**RL2002**), and the names are unique (**RL2005**).
+  - A type can't have two qualifiers with the same phrase, even if the types in it differ (new code).
+  - A qualifier can't use itself, directly or through others (new code).
+  - Without parameters, nothing is written between `:` and `=>`. `()` is an error (new code).
+  - An operation can't have qualifiers.
+- **Valid examples:**
+  - `Some Num :: Num : context; this is even : => this % 2 = 0.`
+  - `Position :: Num, Num : context x, y; this matches Num and Num : a, b => this(x) = a && this(y) = b.`
+- **Invalid examples:**
+  - `this is even : => this % 2`: the value is a number.
+  - `this is even : () => this % 2 = 0`: remove the `()`.
+  - `this matches Num, Num : a, b => …`: a phrase has no commas.
+- **Produces:** assigned when implemented
+- **Feature:** [L024](../Features/FeatureMap.html#L024)
+- **Since:** 0.3.0
+- **Status:** Specified
+- **Conformance:** none yet
+
 ---
 
 ## Operations
@@ -508,6 +542,114 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Since:** 0.2.0
 - **Status:** Implemented
 - **Conformance:** `conditions`, `conditions-errors`
+
+### G-OP-5
+
+**Order**
+
+- **Syntax:**
+  ```ebnf
+  qualification = ( "before" | "after" ) , ( "all" | name ) ;
+  ```
+- **Meaning:** States where the operation has its turn, compared with one other operation or with all others that can occur for the same reason: at the same startup, for the same `evaluate`, or under the same parent ([G-OP-7](#g-op-7)). It doesn't say that either of them occurs.
+- **Semantics:** [S-ORD-2](Semantics.md#s-ord-2)
+- **Constraints:**
+  - The name must be that of an operation (**RL2008**, **RL2009**), which can belong to a capability.
+  - Both operations must be able to occur for the same reason: both are `when initialized`, both require the same contexts, or both have the same parent (new code).
+  - Orders can't contradict each other, directly or through other operations (new code). The message names every operation involved.
+  - No operation can come after one that is `after all`, or before one that is `before all`, even one that shares that end (new code).
+  - An order isn't a reason to occur, so parameters, `when initialized` or a parent are still needed (**RL1011**).
+- **Valid examples:**
+  - `operation <response> after Capture Response?`
+  - `operation <score> when score > 0, after all?`
+- **Invalid examples:**
+  - `First … before Second?` and `Second … before First?`: each comes before the other.
+  - `Clean Up … after Report?`, where `Report` is `after all`: nothing comes after it.
+- **Produces:** assigned when implemented
+- **Feature:** [L005](../Features/FeatureMap.html#L005)
+- **Since:** 0.3.0
+- **Status:** Specified
+- **Conformance:** none yet
+
+### G-OP-6
+
+**Depending on another operation**
+
+- **Syntax:**
+  ```ebnf
+  qualification = ( "with" | "without" ) , name ;
+  ```
+- **Meaning:** `with` needs the named operation to have occurred for the same reason, and `without` needs it not to have. Either places the operation after the named one.
+- **Semantics:** [S-WITH-1](Semantics.md#s-with-1)
+- **Constraints:**
+  - The name and the order follow [G-OP-5](#g-op-5), as if `after` were written with the same name. So naming an operation that is `after all` is an error, and so is adding `before` with the same name (new code).
+  - `with` and `without` can't name the same operation (new code).
+- **Valid examples:**
+  - `operation <order> with Accept Order?`
+  - `operation <number> when number % 3 = 0, without Divisible By 15?`
+- **Invalid examples:**
+  - `First … without Second?` and `Second … without First?`: each waits for the other.
+- **Produces:** assigned when implemented
+- **Feature:** [L019](../Features/FeatureMap.html#L019)
+- **Since:** 0.3.0
+- **Status:** Specified
+- **Conformance:** none yet
+
+### G-OP-7
+
+**Children of an operation**
+
+- **Syntax:**
+  ```ebnf
+  declaration-head = name , [ "[" , name , "]" ] , "::" , [ description , ":" ] ;
+  ```
+- **Meaning:** The name in brackets is the operation's **parent**. The child occurs as part of its parent, and can use the contexts that the parent requires by the parent's names for them. A child can have children too. Indentation has no meaning.
+- **Semantics:** [S-HIER-1](Semantics.md#s-hier-1)
+- **Constraints:**
+  - Only an operation can have a parent, and the parent must be an operation (**RL2008**, **RL2009**), which can belong to a capability. An operation has at most one parent (new code).
+  - A child has no parameters and can't be `when initialized`. Its parent decides both (new code). It needs no qualification.
+  - No operation can be its own parent, directly or through others (new code).
+  - `before`, `after`, `with` and `without` on a child can name only other children of the same parent (new code).
+  - Names that the parent's logic gives to values can't be used (**RL2014**).
+- **Valid examples:**
+  - ```rede
+  Handle Number :: handles a Count : operation <number>.
+
+      Report Zero [Handle Number] :: operation when number = 0?
+          evaluate "Nothing left." as Console Message.
+  ```
+- **Invalid examples:**
+  - `Report Zero [Handle Number] :: reports a Count : operation <count>?`: a child has no contexts of its own.
+- **Produces:** assigned when implemented
+- **Feature:** [L020](../Features/FeatureMap.html#L020)
+- **Since:** 0.3.0
+- **Status:** Specified
+- **Conformance:** none yet
+
+### G-OP-8
+
+**Default child**
+
+- **Syntax:**
+  ```ebnf
+  operation-rest = "operation" , "default" , [ "?" , logic ] , "." ;
+  ```
+- **Meaning:** The child that occurs when no other child of the same parent does.
+- **Semantics:** [S-DEF-1](Semantics.md#s-def-1)
+- **Constraints:**
+  - It needs a parent (new code), and a parent has at most one (new code). A program can't add a second to a capability's operation.
+  - It stands alone: no other qualification can be written with it (new code).
+  - Its siblings can't name it in `before`, `after`, `with` or `without` (new code).
+- **Valid examples:**
+  - `Otherwise [Handle Number] :: operation default? evaluate "Something else." as Console Message.`
+- **Invalid examples:**
+  - `operation default, when number > 0?`: it has no conditions of its own.
+  - `operation when default?`: `default` is written without `when`.
+- **Produces:** assigned when implemented
+- **Feature:** [L021](../Features/FeatureMap.html#L021)
+- **Since:** 0.3.0
+- **Status:** Specified
+- **Conformance:** none yet
 
 ---
 
@@ -805,3 +947,123 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Since:** 0.2.0
 - **Status:** Implemented
 - **Conformance:** `converting`, `converting-errors`
+
+### G-VAL-9
+
+**Bool values**
+
+- **Syntax:**
+  ```ebnf
+  literal  = STRING | [ "-" ] , NUMBER | "True" | "False" ;
+  stand-in = "[" , ( [ "-" ] , NUMBER | STRING | "True" | "False" ) , "]" ;
+  ```
+- **Meaning:** `True` and `False` are the two values of the built-in type `Bool`. They can be given wherever a literal can, including as a default.
+- **Semantics:** [S-BOOL-1](Semantics.md#s-bool-1)
+- **Constraints:**
+  - `True` and `False` are keywords, and `Bool` can't be the name of a declaration (**RL2001**).
+  - A stand-in for a `Bool` is one of the two (**RL2006**).
+  - `to` turns a `Bool` into text, as it does a number ([G-VAL-8](#g-val-8)).
+- **Valid examples:**
+  - `App State :: whether the app runs, as a Bool : context continue running[True].`
+  - `app(continue running) is False`
+  - `True to Console Message`
+- **Invalid examples:**
+  - `running[1]`, where `running` is a `Bool` (RL2006)
+  - `true`: the words are capitalized (RL2014).
+- **Produces:** assigned when implemented
+- **Feature:** [L022](../Features/FeatureMap.html#L022)
+- **Since:** 0.3.0
+- **Status:** Specified
+- **Conformance:** none yet
+
+### G-VAL-10
+
+**Comparisons and logic**
+
+- **Syntax:**
+  ```ebnf
+  value  = both , { "||" , both } ;
+  both   = test , { "&&" , test } ;
+  test   = [ "not" ] , sum , [ comparison , sum | phrase ] ;
+  sum    = ? what G-VAL-7 calls value ? ;
+  qualification = "when" , ( "initialized" | value ) ;
+  ```
+- **Meaning:** A comparison is a value, and so is what `not`, `&&` and `||` make of one. Each is a `Bool`. After `when`, any `Bool` can be the condition. The operators apply after arithmetic: `not` and comparisons first, then `&&`, then `||`.
+- **Semantics:** [S-BOOL-2](Semantics.md#s-bool-2)
+- **Constraints:**
+  - Each side of `&&` and `||`, and what follows `not`, must be a `Bool`, or a context or record whose primary value is one (new code).
+  - `=` also compares two `Bool`s. The other comparisons are for numbers (**RL2022**).
+  - A comparison compares two values only (**RL1015**). The message suggests `&&`.
+  - A condition that isn't a `Bool` is an error (**RL1014**).
+  - Inside `< >` after `evaluate`, a comparison needs parentheses.
+- **Valid examples:**
+  - `when app(continue running)`
+  - `when count > 0 && count < 5`
+  - `large is not count < 100`
+  - `when (a = 1 || b = 1) && not done`
+- **Invalid examples:**
+  - `when count`: a number isn't a condition (RL1014).
+  - `when count > 0 && 5`: a number isn't a `Bool`.
+- **Produces:** assigned when implemented
+- **Feature:** [L023](../Features/FeatureMap.html#L023)
+- **Since:** 0.3.0
+- **Status:** Specified
+- **Conformance:** none yet
+
+---
+
+## Qualifiers
+
+### G-QUAL-2
+
+**Using qualifiers**
+
+- **Syntax:**
+  ```ebnf
+  qualifier-use = sum , phrase ;
+  ```
+- **Meaning:** Asks the question of a value, in the same words as the declaration: `number is even`. The result is a `Bool`.
+- **Semantics:** [S-QUAL-1](Semantics.md#s-qual-1)
+- **Constraints:**
+  - The phrase must be one that the type of the value declares, or else the type of its primary value (new code). The type's own comes first. This goes one level deep, as arithmetic does.
+  - Names and phrases are both words, so they are told apart by what is declared: the longest name that is known there, and then a phrase. If more than one reading is possible, it is an error that suggests parentheses (new code).
+  - In a statement, `name is …` changes or names a value ([G-IS-1](#g-is-1), [G-IS-2](#g-is-2)). A qualifier is used only where a value belongs.
+  - A qualifier is never written in parentheses after the value.
+- **Valid examples:**
+  - `when number is even`
+  - `when not segment(start) is at origin`
+  - `ready is order is paid`: names the answer.
+- **Invalid examples:**
+  - `when number is evn`: no such qualifier. The message suggests a similar one.
+  - `when number (is even)`: parentheses are for details ([G-VAL-6](#g-val-6)).
+- **Produces:** assigned when implemented
+- **Feature:** [L024](../Features/FeatureMap.html#L024)
+- **Since:** 0.3.0
+- **Status:** Specified
+- **Conformance:** none yet
+
+### G-QUAL-3
+
+**Giving values to qualifiers**
+
+- **Syntax:**
+  ```ebnf
+  qualifier-use = sum , phrase-word , { phrase-word | sum } ;
+  ```
+- **Meaning:** Each value takes the place of its type in the phrase: `this matches Num and Num` is used as `position matches 1 and 2`.
+- **Semantics:** [S-QUAL-1](Semantics.md#s-qual-1)
+- **Constraints:**
+  - There must be one value for each type in the phrase, in the same place (new code), and it must suit the type (**RL2011**). A context or record can stand for its primary value.
+  - Arithmetic needs no parentheses. A comparison, `&&`, `||`, or another qualifier with values does.
+- **Valid examples:**
+  - `position matches 1 and 2`
+  - `position matches width * 2 and other(y)`
+  - `order has at least 10`
+- **Invalid examples:**
+  - `position matches 1`: the second value is missing.
+  - `position matches "a" and 2`: text isn't a `Num` (RL2011).
+- **Produces:** assigned when implemented
+- **Feature:** [L025](../Features/FeatureMap.html#L025)
+- **Since:** 0.3.0
+- **Status:** Specified
+- **Conformance:** none yet

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L025: Qualifiers with values (in design)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L025 · Qualifiers with values</h1>
+  <p>Stage: <b>in design</b>, for language 0.3.0. The design is settled, and nothing here is built yet.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L024">L024</a>. Part of the <a href="Plan-0.3.0.html">0.3.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>The words of a qualifier can contain types, and values take their place when it is used.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+<pre><code>Position :: a Num across and a Num down : context x, y;
+    this matches Num and Num : a, b =&gt; this(x) = a &amp;&amp; this(y) = b;
+    this is beyond Position : other =&gt; this(x) &gt; other(x) &amp;&amp; this(y) &gt; other(y).
+
+Arrive :: checks a Position : operation &lt;position&gt; when position matches 3 and 4?
+    evaluate "Arrived." as Console Message.</code></pre>
+  <ul>
+    <li><b>Types in the phrase are parameters,</b> named after the <code>:</code>, in the same order. A name can belong to any type, including contexts.</li>
+    <li><b>Each value stands where its type is:</b> <code>position matches 3 and 4</code>.</li>
+    <li><b>Arithmetic needs no parentheses:</b> <code>position matches width * 2 and 4</code>. Comparisons, <code>&amp;&amp;</code>, <code>||</code> and other qualifiers with values do.</li>
+    <li><b>A context can stand for its primary value,</b> as it can elsewhere.</li>
+    <li><b>The values are worked out first,</b> from left to right.</li>
+  </ul>
+  <h3>What is reported</h3>
+  <div class="scroll"><table>
+    <tr><th>Written</th><th>Why it is an error</th></tr>
+    <tr><td><code>position matches 3</code></td><td>The second value is missing (new code). The message shows the whole phrase.</td></tr>
+    <tr><td><code>position matches "a" and 4</code></td><td>Text isn't a <code>Num</code> (<code>RL2011</code>)</td></tr>
+    <tr><td><code>this matches Num and Num : a =&gt; …</code></td><td>There are two types and one name (<code>RL2002</code>)</td></tr>
+    <tr><td><code>this matches Num Num : a, b =&gt; …</code></td><td>Two types need a word between them (new code)</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it settles</th></tr>
+    <tr><td><a href="../Language/Grammar.md#g-qual-3">G-QUAL-3</a></td><td>How values are given</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-qual-1">S-QUAL-1</a></td><td>When they are worked out</td></tr>
+  </table></div>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p>Types in a phrase are found in the same way as those in a description. The checker matches the words between the values, and then checks each value against its type. In the IR, a use of a qualifier lists its values.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>Two phrases that differ only in their types</b> can't be declared for the same type.</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>Values inside the phrase are from <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-2-creating-context/2.2-decorators">book 2.2</a>.</b></li>
+    <li><b>A phrase begins with a word, and two types have a word between them.</b> Otherwise it isn't clear where one value ends.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

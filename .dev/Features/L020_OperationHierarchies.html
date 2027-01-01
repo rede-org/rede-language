@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L020: Operation hierarchies (in design)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L020 · Operation hierarchies</h1>
+  <p>Stage: <b>in design</b>, for language 0.3.0. The design is settled, and nothing here is built yet.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L005">L005</a>, <a href="FeatureMap.html#L010">L010</a> and <a href="FeatureMap.html#L019">L019</a>. Part of the <a href="Plan-0.3.0.html">0.3.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>An operation can have children, which are considered when it occurs. What they share is written once, in the parent.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+<pre><code>Count :: a Num : context.
+
+Handle Count :: decides what a Count means : operation &lt;count&gt; when count &gt; 0?
+    evaluate "Looking." as Console Message.
+
+    Report Even [Handle Count] :: operation when count % 2 = 0?
+        evaluate "Even." as Console Message.
+
+    Report Big [Handle Count] :: operation when count &gt; 100, after Report Even?
+        evaluate "Big." as Console Message.</code></pre>
+  <ul>
+    <li><b>The name in brackets is the parent.</b> Indentation only helps the reader, and a child can be written anywhere.</li>
+    <li><b>The parent comes first.</b> Its conditions are checked once, and its logic runs. Then each child has its turn, and its own conditions are checked at that point.</li>
+    <li><b>Children don't exclude each other.</b> For <code>200</code>, all three texts are written.</li>
+    <li><b>A family stays together.</b> Nothing outside it has a turn before the parent and all of its children are finished. <code>after Handle Count</code> waits for the children too.</li>
+    <li><b>A child uses the parent's contexts</b> by the parent's names. It can't use values that the parent's logic named.</li>
+    <li><b>Order and dependence stay within a family.</b> A child can name only its siblings, and <code>all</code> means its siblings.</li>
+    <li><b>A child can have children.</b> One that only groups others has neither conditions nor logic. It counts as having occurred, even if none of its children did.</li>
+    <li><b>A capability's operation can be a parent too.</b> Its binding performs its part first, and then the program's children are considered.</li>
+  </ul>
+  <h3>What is reported</h3>
+  <div class="scroll"><table>
+    <tr><th>Written</th><th>Why it is an error</th></tr>
+    <tr><td><code>Report Even [Handle Count] :: for a Count : operation &lt;count&gt;?</code></td><td>A child can't require contexts of its own (new code)</td></tr>
+    <tr><td><code>[Handle Count] :: operation when initialized?</code></td><td>The parent decides when a child is considered (new code)</td></tr>
+    <tr><td><code>[First, Second]</code></td><td>An operation has one parent (new code)</td></tr>
+    <tr><td><code>A [B] ::</code> and <code>B [A] ::</code></td><td>An operation can't be its own parent (new code)</td></tr>
+    <tr><td><code>after Report</code>, in a child, where <code>Report</code> isn't a sibling</td><td>A child can name only siblings (new code)</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it settles</th></tr>
+    <tr><td><a href="../Language/Grammar.md#g-prog-1">G-PROG-1</a></td><td>Changed: a declaration can begin with a name and its parent</td></tr>
+    <tr><td><a href="../Language/Grammar.md#g-op-1">G-OP-1</a></td><td>Changed: a child needs neither parameters nor qualifications</td></tr>
+    <tr><td><a href="../Language/Grammar.md#g-op-7">G-OP-7</a></td><td>How a parent is named, and what a child can't have</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-eval-1">S-EVAL-1</a></td><td>Changed: waiting includes the children</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-cap-1">S-CAP-1</a></td><td>Changed: a capability's operation that groups children isn't external</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-hier-1">S-HIER-1</a></td><td>When children are considered, and how long a family's turn lasts</td></tr>
+  </table></div>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p>Parents are bound before their children, so that the parent's contexts are in reach. Orders are then checked separately for each parent's children.</p>
+  <p>The IR gains a kind of qualification, <code>childOf</code>, that names the parent. A compiler that doesn't know it refuses the program, where an unknown property would be ignored and the child would be treated as an operation of its own. Every operation stays in one list, and Reder can draw the flow from the parents and the orders.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>A child can't require contexts of its own.</b> An enclosing behavior may allow this later.</li>
+    <li><b>An operation has only one parent.</b></li>
+    <li><b>What a parent names, its children can't use.</b> They would depend on the inside of its logic.</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>Parents in brackets are from <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-3-evaluating-with-operations/3.3-operation-hierarchies">book 3.3</a>.</b></li>
+    <li><b>A parent's conditions are checked once.</b> A change that one child makes then can't stop the others halfway.</li>
+    <li><b>A family isn't interrupted,</b> so that it can be shown and understood as one step.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L005: Operation ordering (in design)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L005 · Operation ordering</h1>
+  <p>Stage: <b>in design</b>, for language 0.3.0. The design is settled, and nothing here is built yet.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L002">L002</a> and <a href="FeatureMap.html#L007">L007</a>. Part of the <a href="Plan-0.3.0.html">0.3.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>An operation can say that it has its turn <code>before</code> or <code>after</code> another one, or before or after all others. Where nothing is stated, the order stays unspecified.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+<pre><code>Capture Response :: reads a Console Response : operation &lt;response&gt; before all?
+    evaluate "Reading." as Console Message.
+
+Check Response :: checks a Console Response : operation &lt;response&gt; after Capture Response?
+    evaluate "Checking." as Console Message.
+
+Report :: reports on a Console Response : operation &lt;response&gt; after all?
+    evaluate "Done." as Console Message.</code></pre>
+  <ul>
+    <li><b>It states an order, and nothing else.</b> It holds whether or not the other operation occurs, and doesn't make either of them occur.</li>
+    <li><b><code>all</code> means every other operation that can occur for the same reason:</b> at the same startup, for the same <code>evaluate</code>, or under the same parent (<a href="FeatureMap.html#L020">L020</a>).</li>
+    <li><b><code>after all</code> is an ending that operations can share.</b> Any number can have it, with no order between them, and nothing comes after them. <code>before all</code> is the same at the beginning.</li>
+    <li><b>An order carries through others.</b> If A is before B and B is before C, then A is before C, even if B doesn't occur.</li>
+    <li><b>Several can be stated,</b> separated by commas: <code>after Capture Response, before Report</code>.</li>
+    <li><b>A capability's operation can be named,</b> and can state orders itself.</li>
+  </ul>
+  <h3>What is reported</h3>
+  <div class="scroll"><table>
+    <tr><th>Written</th><th>Why it is an error</th></tr>
+    <tr><td><code>before Second</code> and <code>before First</code>, in each other</td><td>They contradict each other (new code). The message names every operation involved.</td></tr>
+    <tr><td><code>after Report</code>, where <code>Report</code> is <code>after all</code></td><td>Nothing comes after it (new code). The message suggests <code>after all</code>.</td></tr>
+    <tr><td><code>before all, after all</code></td><td>An operation can't be at both ends (new code)</td></tr>
+    <tr><td><code>after Start</code>, where <code>Start</code> is <code>when initialized</code> and this one isn't</td><td>They never occur for the same reason (new code)</td></tr>
+    <tr><td><code>after Capture Respons</code></td><td>Not declared (<code>RL2008</code>), with a suggestion</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it settles</th></tr>
+    <tr><td><a href="../Language/Grammar.md#g-op-3">G-OP-3</a></td><td>Changed: an order is a qualification</td></tr>
+    <tr><td><a href="../Language/Grammar.md#g-op-5">G-OP-5</a></td><td>How an order is written, and what it can name</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-ord-1">S-ORD-1</a></td><td>Changed: only the order that nothing states is unspecified</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-ord-2">S-ORD-2</a></td><td>What a stated order means</td></tr>
+  </table></div>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p>The parser reads the order after <code>before</code> or <code>after</code>. Once every operation is bound, the checker puts those that can occur for the same reason in a graph, and reports each loop once.</p>
+  <p>The IR already has a place for <code>before</code> and <code>after</code> with an operation, and gains <code>beforeAll</code> and <code>afterAll</code>. It holds what was written. Rede.Compiler works out the full order, and uses the hash of each id where nothing decides. It already writes operations in the order in which Rede.Net performs them, so a runtime needs little more.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>It doesn't reach into an operation.</b> What an operation evaluates in its logic is finished before the next one's turn, whatever the order says (<a href="../Language/Semantics.md#s-eval-1">S-EVAL-1</a>).</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b><code>before</code>, <code>after</code> and <code>all</code> are from <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-3-evaluating-with-operations/3.2-expanding-on-when">book 3.2</a>.</b> The book uses them without saying what happens when orders conflict.</li>
+    <li><b>Naming an operation that is <code>after all</code> is an error,</b> and doesn't make an exception for the one that names it. An ending is then always an ending.</li>
+    <li><b>Rede.Compiler chooses what nothing states,</b> by sorting on a hash of each operation's id (<a href="FeatureMap.html#T007">T007</a>). That gives the same order every time, lets tools show it, and can't practically be steered by choosing names, as alphabetical order could. Renaming an operation can change it, which is allowed, because no program may rely on it.</li>
+    <li><b>Loops are errors, not warnings.</b> There is no order that a runtime could follow.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

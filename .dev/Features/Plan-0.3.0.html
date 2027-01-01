@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rede.Language: Plan for 0.3.0</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>Plan for 0.3.0</h1>
+  <p>What Rede.Language 0.3.0 adds. The design is settled, and nothing is built yet.</p>
+  <p class="small">Current as of 2027-01-01. This page goes away when 0.3.0 is done, and the <a href="FeatureMap.html">feature map</a> and the feature pages remain.</p>
+</header>
+
+<section id="goal">
+  <h2>What a program can do then</h2>
+  <p>In 0.2.0, operations can't refer to each other. With 0.3.0, a program says how its operations fit together, and what its conditions mean. This one writes <code>Checking an order.</code> and then <code>Thank you for the big order!</code></p>
+<pre><code>Order :: a Num of items, a Num for the price of each and a Bool for whether it was paid : context
+    quantity, price, paid;
+    this is free : =&gt; this(price) = 0;
+    this has at least Num : count =&gt; this(quantity) &gt;= count.
+
+Start :: operation when initialized?
+    evaluate Order [quantity[12], price[5], paid[True]].
+
+Check Order :: looks at an Order first : operation &lt;order&gt; before all?
+    evaluate "Checking an order." as Console Message.
+
+Handle Order :: decides what happens to an Order : operation &lt;order&gt;.
+
+    Ask For Payment [Handle Order] :: operation
+        when not order(paid) &amp;&amp; not order is free?
+            evaluate "Please pay first." as Console Message.
+
+    Thank For Big Order [Handle Order] :: operation
+        when order has at least 10, without Ask For Payment?
+            evaluate "Thank you for the big order!" as Console Message.
+
+    Ship Order [Handle Order] :: operation default?
+        evaluate "Ready to ship." as Console Message.</code></pre>
+  <figure class="scroll">
+    <svg viewBox="0 0 920 250" role="img" aria-labelledby="flow-title">
+      <title id="flow-title">Evaluating an Order performs Check Order first, and then Handle Order with its three children: Ask For Payment, then Thank For Big Order if payment wasn't asked for, and Ship Order if neither occurred</title>
+      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0 10 5 0 10z"/></marker></defs>
+      <rect class="outside" x="10" y="26" width="140" height="48" rx="8"/><text class="mid mono" x="80" y="54">evaluate Order</text>
+      <rect class="box" x="200" y="26" width="150" height="48" rx="8"/><text class="mid title" x="275" y="47">Check Order</text><text class="mid dim" x="275" y="64">before all</text>
+      <rect class="frame" x="390" y="10" width="520" height="226" rx="12"/>
+      <rect class="box" x="410" y="26" width="150" height="48" rx="8"/><text class="mid title" x="485" y="54">Handle Order</text>
+      <rect class="box" x="410" y="140" width="150" height="48" rx="8"/><text class="mid title" x="485" y="161">Ask For Payment</text><text class="mid dim" x="485" y="178">when not paid or free</text>
+      <rect class="box" x="585" y="140" width="160" height="48" rx="8"/><text class="mid title" x="665" y="161">Thank For Big Order</text><text class="mid dim" x="665" y="178">without the first</text>
+      <rect class="box" x="770" y="140" width="125" height="48" rx="8"/><text class="mid title" x="832" y="161">Ship Order</text><text class="mid dim" x="832" y="178">default</text>
+      <path class="line" marker-end="url(#a)" d="M150 50H198"/><path class="line" marker-end="url(#a)" d="M350 50H408"/>
+      <path class="line" marker-end="url(#a)" d="M485 74V138"/><path class="line" marker-end="url(#a)" d="M560 164H583"/><path class="line" marker-end="url(#a)" d="M745 164H768"/>
+      <text class="mid dim" x="650" y="222">one turn for the whole family</text>
+    </svg>
+    <figcaption>The flow of this program. Everything in it can be read from the IR.</figcaption>
+  </figure>
+</section>
+
+<section id="scope">
+  <h2>Scope</h2>
+  <div class="scroll"><table>
+    <tr><th>Feature</th><th>Adds</th></tr>
+    <tr><td><a href="L005_OperationOrdering.html">L005 · Operation ordering</a></td><td><code>before</code>, <code>after</code>, <code>before all</code>, <code>after all</code></td></tr>
+    <tr><td><a href="L019_WithAndWithout.html">L019 · <code>with</code> and <code>without</code></a></td><td><code>without Ask For Payment</code></td></tr>
+    <tr><td><a href="L020_OperationHierarchies.html">L020 · Operation hierarchies</a></td><td><code>Ship Order [Handle Order] :: …</code></td></tr>
+    <tr><td><a href="L021_Default.html">L021 · <code>default</code></a></td><td><code>operation default?</code></td></tr>
+    <tr><td><a href="L022_BoolValues.html">L022 · <code>Bool</code> values</a></td><td><code>True</code>, <code>False</code>, and <code>Bool</code> as data</td></tr>
+    <tr><td><a href="L023_CombiningConditions.html">L023 · Combining conditions</a></td><td><code>order(paid) &amp;&amp; order(quantity) &gt; 0</code></td></tr>
+    <tr><td><a href="L024_Qualifiers.html">L024 · Qualifiers</a></td><td><code>when order is free</code></td></tr>
+    <tr><td><a href="L025_QualifiersWithValues.html">L025 · Qualifiers with values</a></td><td><code>when order has at least 10</code></td></tr>
+  </table></div>
+  <h3>Left for later</h3>
+  <ul>
+    <li><b><code>foreach</code> and <code>Range</code>,</b> <code>where</code>, and <code>or</code> and <code>and</code> after <code>evaluate</code>.</li>
+    <li><b>Children with contexts of their own,</b> probably through an enclosing behavior, and children with several parents.</li>
+    <li><b>Custom operators and mappings,</b> the rest of book 2.2, and more ways to adapt a context.</li>
+    <li><b><code>replaces</code> and <code>when terminated</code>.</b></li>
+  </ul>
+</section>
+
+<section id="stack">
+  <h2>Branches</h2>
+  <p>Each branch starts from the one before it, and its pull request targets that branch. The first targets <code>dev</code>. Control flow comes before <code>Bool</code> and qualifiers, because it is the main purpose and needs neither.</p>
+  <div class="scroll"><table>
+    <tr><th>#</th><th>Branch</th><th>Contains</th></tr>
+    <tr><td class="id">1</td><td class="tight"><code>planning/version-0.3.0</code></td><td>This plan, the pages, and the rules. No code.</td></tr>
+    <tr><td class="id">2</td><td class="tight"><code>support/language-version-0.3.0</code></td><td>Version 0.3.0 is accepted, with the new keywords. Programs and capabilities for earlier versions keep working.</td></tr>
+    <tr><td class="id">3</td><td class="tight"><code>feature/L005-operation-ordering</code></td><td>Orders, and finding those that contradict each other</td></tr>
+    <tr><td class="id">4</td><td class="tight"><code>feature/L019-with-and-without</code></td><td>Both qualifications, added to the same graph</td></tr>
+    <tr><td class="id">5</td><td class="tight"><code>feature/L020-operation-hierarchies</code></td><td>Parents, and order within a family</td></tr>
+    <tr><td class="id">6</td><td class="tight"><code>feature/L021-default</code></td><td>The default child</td></tr>
+    <tr><td class="id">7</td><td class="tight"><code>feature/L022-bool-values</code></td><td><code>Bool</code>, <code>True</code> and <code>False</code></td></tr>
+    <tr><td class="id">8</td><td class="tight"><code>feature/L023-combining-conditions</code></td><td>Comparisons as values, <code>not</code>, <code>&amp;&amp;</code> and <code>||</code></td></tr>
+    <tr><td class="id">9</td><td class="tight"><code>feature/L024-qualifiers</code></td><td>Declaring and using them, without values</td></tr>
+    <tr><td class="id">10</td><td class="tight"><code>feature/L025-qualifiers-with-values</code></td><td>Types in a phrase, and values in their place</td></tr>
+    <tr><td class="id">11</td><td class="tight"><code>support/version-0.3.0-completion</code></td><td>The program above as a test, notes for the other projects, and this page removed</td></tr>
+  </table></div>
+  <p>Every feature branch brings its syntax, checks, IR, conformance cases and documentation, and its page changes from a plan to a record.</p>
+</section>
+
+<section id="decisions">
+  <h2>Main decisions</h2>
+  <p>The feature pages have the reasons and the smaller decisions. The exact rules are in the <a href="../Language/Grammar.md">Grammar</a> and the <a href="../Language/Semantics.md">Semantics</a>.</p>
+  <ul>
+    <li><b>An order only says which comes first.</b> It doesn't depend on what occurs, so the whole order is known before a program runs. Orders that contradict each other are errors.</li>
+    <li><b><code>after all</code> is an ending.</b> Several operations can share it, and nothing comes after them.</li>
+    <li><b><code>with</code> and <code>without</code> work like <code>&amp;&amp;</code>,</b> with the named operation on the left.</li>
+    <li><b>A family has one turn.</b> The parent comes first, then its children, and nothing else in between.</li>
+    <li><b><code>default</code> stands alone.</b> It has no conditions of its own, and occurs if no other child did.</li>
+    <li><b>Qualifiers are plain words</b> after a value, and give a <code>Bool</code>.</li>
+  </ul>
+</section>
+
+<section id="work">
+  <h2>What the other projects need</h2>
+  <ul>
+    <li><b>Rede.Compiler</b> works out the full order, including families, and refuses what it doesn't know yet.</li>
+    <li><b>Rede.Net</b> already performs operations in the order that the compiler gives. It needs hierarchies, <code>with</code>, <code>without</code> and <code>default</code>, and then <code>Bool</code> and qualifiers.</li>
+    <li><b>Reder</b> can draw the flow above from the IR: parents, orders, <code>with</code>, <code>without</code> and <code>default</code>.</li>
+    <li><b>The IR version can stay 1.</b> A compiler ignores properties it doesn't know, and refuses kinds it doesn't know. So everything that changes what a program does is a new kind.</li>
+    <li><b>Plain orders are the exception.</b> The IR has had a place for them since 0.1.0, and Rede.Net only warns that it ignores them. Both projects should support them before a 0.3.0 program is used.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>
