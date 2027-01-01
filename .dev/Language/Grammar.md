@@ -185,9 +185,9 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   ```ebnf
   document         = { declaration } ;
   declaration      = declaration-head , ( data-type-rest | operation-rest ) ;
-  declaration-head = name , "::" , [ description , ":" ] ;
+  declaration-head = name , [ "[" , name , "]" ] , "::" , [ description , ":" ] ;
   ```
-- **Meaning:** A Rede document is a sequence of declarations, in any order. Every declaration starts the same way: a name, `::`, and optionally a description ending with `:`. Then a keyword says what is declared: `context` or `record` ([G-DATA-1](#g-data-1)) or `operation` ([G-OP-1](#g-op-1)). Declarations from every document of a program (and from the capabilities it includes) share one set of names, and may refer to each other regardless of order or document.
+- **Meaning:** A Rede document is a sequence of declarations, in any order. Every declaration starts the same way: a name, `::`, and optionally a description ending with `:`. An operation can name its parent in brackets before the `::` ([G-OP-7](#g-op-7)). Then a keyword says what is declared: `context` or `record` ([G-DATA-1](#g-data-1)) or `operation` ([G-OP-1](#g-op-1)). Declarations from every document of a program (and from the capabilities it includes) share one set of names, and may refer to each other regardless of order or document.
 - **No description:** when the first word after `::` is `context`, `record` or `operation`, the declaration has no description and no `:` (e.g. `Output Hello World :: operation …`, `Log Settings :: context.`). So a description can't begin with one of those words.
 - **Semantics:** none
 - **Constraints:** Anything that doesn't start a declaration is an error (**RL1002**); so is a word other than `context`, `record` or `operation` after the head (**RL1003**). Parsing resumes at the next declaration.
@@ -433,15 +433,15 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Syntax:**
   ```ebnf
   operation-declaration = declaration-head , operation-rest ;
-  operation-rest        = "operation" , condition , [ "?" , logic ] , "." ;
+  operation-rest        = "operation" , [ condition ] , [ "?" , logic ] , "." ;
   condition             = parameters | qualifications | parameters , qualifications ;
   logic                 = statement , { "," , statement } ;
   statement             = evaluate-statement | change-statement | naming-statement ;
   ```
-- **Meaning:** Declares an **operation**: procedural logic and a prescription of *when* it occurs. Its parts are its name, an optional description (which names the types of the contexts it requires, [G-OP-2](#g-op-2)), its parameters, its qualifications ([G-OP-3](#g-op-3)), and, after `?`, its logic: statements separated by commas. The parameters and qualifications are the operation's **evaluation condition**: they say when it occurs. Parameters or `when initialized` are required, since an operation without a condition could never occur. An operation without logic has no `?` and ends with `.` directly; one declared in a capability is *external*, with its logic supplied per target by a binding. Whitespace and line breaks inside the declaration have no meaning; punctuation decides its structure.
+- **Meaning:** Declares an **operation**: procedural logic and a prescription of *when* it occurs. Its parts are its name, an optional description (which names the types of the contexts it requires, [G-OP-2](#g-op-2)), its parameters, its qualifications ([G-OP-3](#g-op-3)), and, after `?`, its logic: statements separated by commas. The parameters and qualifications are the operation's **evaluation condition**: they say when it occurs. Parameters or `when initialized` are required, since an operation without a condition could never occur. Only a child does without, because its parent decides when it is considered ([G-OP-7](#g-op-7)). An operation without logic has no `?` and ends with `.` directly; one declared in a capability is *external*, with its logic supplied per target by a binding. Whitespace and line breaks inside the declaration have no meaning; punctuation decides its structure.
 - **Semantics:** [S-INIT-1](Semantics.md#s-init-1), [S-EVAL-1](Semantics.md#s-eval-1), [S-CAP-1](Semantics.md#s-cap-1), [S-ERR-1](Semantics.md#s-err-1)
 - **Constraints:**
-  - An operation must have parameters or `when initialized` (**RL1011**).
+  - An operation must have parameters, `when initialized`, or a parent ([G-OP-7](#g-op-7)) (**RL1011**).
   - A statement is expected after `?` and after each `,` in the logic (**RL1008**).
   - Anything else before the final `.` is an error (**RL1006** where a qualification was expected, **RL1001** otherwise).
 - **Valid examples** (from the book, 3.1):
@@ -610,11 +610,12 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Meaning:** The name in brackets is the operation's **parent**. The child occurs as part of its parent, and can use the contexts that the parent requires by the parent's names for them. A child can have children too. Indentation has no meaning.
 - **Semantics:** [S-HIER-1](Semantics.md#s-hier-1)
 - **Constraints:**
-  - Only an operation can have a parent, and the parent must be an operation (**RL2008**, **RL2009**), which can belong to a capability. An operation has at most one parent (new code).
-  - A child has no parameters and can't be `when initialized`. Its parent decides both (new code). It needs no qualification.
-  - No operation can be its own parent, directly or through others (new code).
-  - `before`, `after`, `with` and `without` on a child can name only other children of the same parent (new code).
+  - Only an operation can have a parent, and the parent must be an operation (**RL2008**, **RL2009**), which can belong to a capability. An operation has at most one parent (**RL2038**), and a context or record has none (**RL2035**).
+  - A child has no parameters and can't be `when initialized`. Its parent decides both (**RL2036**). It needs no qualification. Its description is only prose, and the names of types in it mean nothing.
+  - No operation can be its own parent, directly or through others (**RL2037**).
+  - `before`, `after`, `with` and `without` on a child can name only other children of the same parent, and only they can name it (**RL2030**).
   - Names that the parent's logic gives to values can't be used (**RL2014**).
+  - It needs language 0.3.0 (**RL9002**).
 - **Valid examples:**
   - ```rede
   Handle Number :: handles a Count : operation <number>.
@@ -624,11 +625,11 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   ```
 - **Invalid examples:**
   - `Report Zero [Handle Number] :: reports a Count : operation <count>?`: a child has no contexts of its own.
-- **Produces:** assigned when implemented
+- **Produces:** `IrChildOf` (the parent), the first of the `IrOperation`'s `qualifications`
 - **Feature:** [L020](../Features/FeatureMap.html#L020)
 - **Since:** 0.3.0
-- **Status:** Specified
-- **Conformance:** none yet
+- **Status:** Implemented
+- **Conformance:** `operation-hierarchies`, `operation-hierarchies-errors`
 
 ### G-OP-8
 

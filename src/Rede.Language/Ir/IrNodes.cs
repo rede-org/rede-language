@@ -155,6 +155,12 @@ public abstract record IrQualification(SourceLocation? Location);
 public sealed record IrWhenInitialized(SourceLocation? Location) : IrQualification(Location);
 
 /// <summary>
+/// G-OP-7: the operation is a child of <see cref="Parent"/>, and has its turn as part of it (S-HIER-1). Each is the first of its
+/// operation's qualifications. A child has no parameters, and its inputs are those of the closest parent that has some.
+/// </summary>
+public sealed record IrChildOf(IrSymbolId Parent, SourceLocation? Location) : IrQualification(Location);
+
+/// <summary>
 /// G-OP-6: <c>with Operation</c>, or <c>without Operation</c> if <see cref="IsNegated"/>. The named operation must have occurred
 /// for the same reason, or not, and has its turn before this one (S-WITH-1).
 /// </summary>
@@ -194,7 +200,7 @@ public sealed record IrLiteral(RedeType Type, object Value, SourceLocation? Loca
 
 /// <summary>
 /// An input context (G-VAL-4, S-INPUT-1): the very context given to the operation's parameter called <see cref="Name"/>,
-/// not a copy of it.
+/// or to its parent's, not a copy of it.
 /// </summary>
 public sealed record IrInput(string Name, RedeType Type, SourceLocation? Location) : IrExpression(Type, Location);
 

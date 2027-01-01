@@ -87,6 +87,7 @@ public class LosslessSyntaxTests
     [InlineData("A :: a B : operation <b>? b is 1, b (x) ( y , z ) is { 1 , itself `c` }, b(x is 2, b + 1 is 3, (b) is, is b, b(x, y)(z) is {}, 5 is {1.")]
     [InlineData("A :: a B : operation <b>? c is B, d is B [ ], evaluate e is B [1, x [2] , y[P [ z[3]]]], evaluate f is, evaluate is 5, evaluate b(x) is 5, B [1, , B [x[, B[.")]
     [InlineData("A :: a B : operation <b> before all , after `c` C  D, before, after all all, with C, without `c` D E, with, without all, before all.\nE :: operation after\nF :: operation before all")]
+    [InlineData("A [ B `c` C ] :: operation? evaluate b\nD [E] :: operation.\nF [E, G] :: context x[1]\nH [] :: a\nI [J] :: K [1] :: L [M\n] :: [N] :: operation.")]
     [InlineData("A :: a String : context x[\"a \\(b) c\"], y[\"\\(].\nB :: context.")]
     [InlineData("A :: a B : operation <b>? evaluate \"x \\(b \"\\(\n as C.")]
     [InlineData("A :: operation when initialized? evaluate \"unterminated\n B :: context.")]

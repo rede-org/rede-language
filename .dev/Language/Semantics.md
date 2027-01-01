@@ -27,7 +27,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 | [S-EVAL-1](#s-eval-1) | `evaluate` performs every operation the context qualifies, and waits for them. |
 | [S-EVAL-2](#s-eval-2) | Contexts evaluated together qualify operations that require exactly those contexts. |
 | [S-WHEN-1](#s-when-1) | A condition is checked when the operation's turn comes. |
-| [S-HIER-1](#s-hier-1) | Children are considered as part of their parent's turn, after its logic. *(0.3.0)* |
+| [S-HIER-1](#s-hier-1) | Children are considered as part of their parent's turn, after its logic. |
 | [S-DEF-1](#s-def-1) | The default child occurs when no other child of its parent did. *(0.3.0)* |
 | [S-AS-1](#s-as-1) | `value as Context` creates a new instance with that primary value. |
 | [S-INPUT-1](#s-input-1) | An operation's input contexts are the contexts that were evaluated, not copies. |
@@ -237,7 +237,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 - **Rule:** `evaluate` performs every operation that the evaluated context qualifies, each once, and waits until all of them have finished. An operation qualifies when it requires exactly one context, of the evaluated context's type, and its qualifications hold when its turn comes ([S-WHEN-1](#s-when-1)). If none qualifies, nothing happens, and that isn't an error.
 - **Example:** `evaluate "Hello World!" as Console Message` performs `Write Console Message : operation <message>`, and only then does the evaluating operation continue.
-- **Details:** What a performed operation evaluates is waited for in the same way, however deep it goes. `when initialized` holds only at startup, so an operation qualified by it never occurs because of an `evaluate`.
+- **Details:** What a performed operation evaluates is waited for in the same way, however deep it goes, and so are its children ([S-HIER-1](#s-hier-1)). `when initialized` holds only at startup, so an operation qualified by it never occurs because of an `evaluate`.
 - **Why:** An operation says what it applies to and when. Adding one never means changing the code that causes it to occur.
 - **Analyzer:** Records what each operation requires and what each `evaluate` evaluates.
 - **Not decided:** An `evaluate` that doesn't wait (the book's `\evaluate`), and one that depends on whether another performed anything (`or`, `and`).
@@ -275,7 +275,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Why:** What several operations share is written once, and a case can be added without changing the others.
 - **Analyzer:** Records each child's parent.
 - **Not decided:** Children that require contexts of their own, and children with several parents.
-- **Feature:** [L020](../Features/FeatureMap.html#L020) · **Grammar:** [G-OP-7](Grammar.md#g-op-7) · **Since:** 0.3.0, specified and not built yet
+- **Feature:** [L020](../Features/FeatureMap.html#L020) · **Grammar:** [G-OP-7](Grammar.md#g-op-7) · **Since:** 0.3.0
 
 ### S-DEF-1
 
@@ -317,7 +317,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 **External operations**
 
-- **Rule:** An operation that a capability declares without logic is external. It qualifies like any other operation. When it occurs, the target's binding for that capability performs it, and receives the values of the contexts the operation requires. The program waits until the binding has finished.
+- **Rule:** An operation that a capability declares without logic is external, unless the capability itself gives it children ([S-HIER-1](#s-hier-1)). It qualifies like any other operation. When it occurs, the target's binding for that capability performs it, and receives the values of the contexts the operation requires. The program waits until the binding has finished.
 - **Example:** `Write Console Message` is external. One target's binding prints the text, and another's could show a dialog.
 - **Details:** An application's own operation without logic isn't external. It occurs, and does nothing. A missing or failing binding is [S-ERR-1](#s-err-1).
 - **Why:** The declaration says in Rede *when* the operation occurs and *what it receives*. Only *what it does* depends on the target.

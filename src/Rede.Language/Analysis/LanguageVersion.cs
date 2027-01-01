@@ -110,6 +110,9 @@ public enum LanguageFeature
 
     /// <summary>L019: <c>with</c> and <c>without</c>.</summary>
     DependingOnOperations,
+
+    /// <summary>L020: a parent in brackets after an operation's name.</summary>
+    OperationHierarchies,
 }
 
 public static class LanguageFeatures
@@ -140,6 +143,7 @@ public static class LanguageFeatures
         LanguageFeature.StartingWithContexts => "Starting an application with contexts",
         LanguageFeature.OrderingOperations => "Ordering operations with 'before' and 'after'",
         LanguageFeature.DependingOnOperations => "Depending on another operation with 'with' or 'without'",
+        LanguageFeature.OperationHierarchies => "An operation with a parent",
         _ => feature.ToString(),
     };
 

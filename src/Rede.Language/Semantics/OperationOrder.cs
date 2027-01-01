@@ -5,7 +5,7 @@ namespace Rede.Language.Semantics;
 
 /// <summary>
 /// G-OP-5, G-OP-6: checks the orders that operations state, once all of them are known. Only operations that can occur for the same
-/// reason have an order, and no order may contradict the others.
+/// reason, such as the children of one parent, have an order, and no order may contradict the others.
 /// </summary>
 internal sealed class OperationOrder(DiagnosticBag diagnostics)
 {
@@ -14,13 +14,19 @@ internal sealed class OperationOrder(DiagnosticBag diagnostics)
 
     private readonly List<OperationSymbol> _operations = [];
     private readonly Dictionary<OperationSymbol, string?> _reasons = [];
+    private readonly Dictionary<OperationSymbol, OperationSymbol> _parents = [];
     private readonly Dictionary<OperationSymbol, bool> _ends = []; // true for 'before all', false for 'after all'
     private readonly List<Edge> _edges = [];
     private readonly Dictionary<(OperationSymbol, OperationSymbol), bool> _dependences = []; // true for 'without'
 
-    /// <summary>Adds an operation, and what it occurs for; null if that isn't known.</summary>
-    public void Add(OperationSymbol operation, string? reason)
+    /// <summary>Adds an operation, its parent if it has one, and what it occurs for; null if that isn't known.</summary>
+    public void Add(OperationSymbol operation, OperationSymbol? parent, string? reason)
     {
+        if (parent is not null)
+        {
+            _parents[operation] = parent;
+        }
+
         _operations.Add(operation);
         _reasons[operation] = reason;
     }
@@ -89,7 +95,10 @@ internal sealed class OperationOrder(DiagnosticBag diagnostics)
 
         if (reason != otherReason)
         {
-            diagnostics.Report(DiagnosticDescriptors.UnrelatedOperations, edge.Statement, edge.StatedBy.Name, other.Name, "they never occur for the same reason");
+            diagnostics.Report(DiagnosticDescriptors.UnrelatedOperations, edge.Statement, edge.StatedBy.Name, other.Name,
+                _parents.TryGetValue(edge.StatedBy, out var parent) ? $"a child can name only the other children of '{parent.Name}'"
+                : _parents.TryGetValue(other, out parent) ? $"that is a child of '{parent.Name}', and only its other children can"
+                : "they never occur for the same reason");
             return false;
         }
 

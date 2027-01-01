@@ -30,7 +30,7 @@ internal sealed record BoundDeclarations(
 /// <item>Bind data types: take each description's types by matching names (G-DATA-2), pair them with the
 /// data names (G-DATA-3) and check stand-in defaults (G-DATA-4).</item>
 /// <item>Check records don't contain themselves (G-DATA-2).</item>
-/// <item>Bind operations: parameters from the description (G-OP-2), qualifications (G-OP-3) and logic:
+/// <item>Bind operations, each after its parent (G-OP-7): parameters from the description (G-OP-2), qualifications (G-OP-3) and logic:
 /// <c>evaluate</c> (G-EVAL-1) of values (G-VAL-1) treated as contexts with <c>as</c> (G-VAL-2), one or several
 /// together (G-VAL-3).</item>
 /// <item>Check that the orders operations state don't contradict each other (G-OP-5).</item>
@@ -44,6 +44,15 @@ internal sealed class ProgramBinder(
     private readonly Dictionary<DataTypeSymbol, IrDataType> _boundTypes = [];
     private readonly Dictionary<string, DataTypeSymbol> _typesById = new(StringComparer.Ordinal);
     private readonly OperationOrder _order = new(diagnostics);
+
+    /// <summary>G-OP-7: the parent of every operation that says it has one. Null if that isn't valid.</summary>
+    private readonly Dictionary<OperationSymbol, OperationSymbol?> _parents = [];
+
+    /// <summary>Operations that their own capability gives children, and so aren't external (S-CAP-1).</summary>
+    private readonly HashSet<OperationSymbol> _groups = [];
+
+    /// <summary>The contexts that an operation's logic and conditions can use, and its children's too. Null if they aren't known.</summary>
+    private readonly Dictionary<OperationSymbol, ImmutableArray<IrParameter>?> _inputs = [];
 
     public BoundDeclarations Bind()
     {
@@ -63,7 +72,14 @@ internal sealed class ProgramBinder(
 
         CheckRecordCycles(recordUses);
 
-        var boundOperations = operations.Select(o => BindOperation(o, matcher)).ToImmutableArray();
+        BindParents(operations);
+        var bound = new Dictionary<OperationSymbol, IrOperation>();
+        foreach (var operation in ParentsFirst(operations))
+        {
+            bound[operation] = BindOperation(operation, matcher);
+        }
+
+        var boundOperations = operations.Select(o => bound[o]).ToImmutableArray();
         _order.Check();
 
         return new BoundDeclarations(
@@ -98,6 +114,15 @@ internal sealed class ProgramBinder(
                 {
                     diagnostics.Report(DiagnosticDescriptors.DuplicateName, symbol.NameLocation, symbol.Name, "a built-in type");
                     continue;
+                }
+
+                if (symbol is DataTypeSymbol && declaration is { Parent: { } parent, KindKeyword.IsMissing: false })
+                {
+                    var location = new SourceLocation(symbol.Source, parent.Span);
+                    if (RequireFeature(LanguageFeature.OperationHierarchies, symbol.LanguageVersion, location))
+                    {
+                        diagnostics.Report(DiagnosticDescriptors.ParentOfData, location, symbol.Name, ((DataTypeSymbol)symbol).IsRecord ? "a record" : "a context");
+                    }
                 }
 
                 if (symbol.LanguageVersion >= LanguageVersion.V0_2_0 && RedeType.ReservedNames.Contains(symbol.Name))
@@ -326,16 +351,81 @@ internal sealed class ProgramBinder(
         return false;
     }
 
-    // ---- Pass 4: bind each operation ----
+    // ---- Pass 4: bind each operation, after its parent ----
+
+    /// <summary>G-OP-7: finds the parent of every child.</summary>
+    private void BindParents(List<OperationSymbol> operations)
+    {
+        foreach (var symbol in operations)
+        {
+            if (symbol.Syntax.Parent is not { } parent)
+            {
+                continue;
+            }
+
+            _parents[symbol] = null;
+            var location = new SourceLocation(symbol.Source, parent.Span);
+            if (!RequireFeature(LanguageFeature.OperationHierarchies, symbol.LanguageVersion, location))
+            {
+                continue;
+            }
+
+            if (parent.Names.Length > 1)
+            {
+                diagnostics.Report(DiagnosticDescriptors.SeveralParents, location, symbol.Name);
+                continue;
+            }
+
+            _parents[symbol] = BindOperationName(parent.Names[0], symbol, []);
+        }
+
+        var next = operations.ToDictionary(o => o, o => _parents.GetValueOrDefault(o) is { } parent ? new List<OperationSymbol> { parent } : []);
+        foreach (var (start, path) in Cycles.Find(next))
+        {
+            diagnostics.Report(DiagnosticDescriptors.RecursiveParent, new SourceLocation(start.Source, start.Syntax.Parent!.Span), start.Name,
+                string.Join(", which is a child of ", path.Select(o => $"'{o.Name}'")));
+            foreach (var symbol in path)
+            {
+                _parents[symbol] = null;
+            }
+        }
+
+        _groups.UnionWith(_parents.Where(p => p.Key.Origin == p.Value?.Origin).Select(p => p.Value!));
+    }
+
+    /// <summary>The operations in an order that has every parent before its children.</summary>
+    private IEnumerable<OperationSymbol> ParentsFirst(List<OperationSymbol> operations)
+    {
+        var done = new HashSet<OperationSymbol>();
+        var line = new Stack<OperationSymbol>();
+        foreach (var operation in operations)
+        {
+            for (var next = operation; next is not null && done.Add(next); next = _parents.GetValueOrDefault(next))
+            {
+                line.Push(next);
+            }
+
+            while (line.TryPop(out var next))
+            {
+                yield return next;
+            }
+        }
+    }
 
     private IrOperation BindOperation(OperationSymbol symbol, TypeNameMatcher matcher)
     {
         var syntax = symbol.Syntax;
         var source = symbol.Source;
         var dependsOn = new List<IrSymbolId>();
+        var isChild = _parents.TryGetValue(symbol, out var parent);
+        if (parent is not null)
+        {
+            dependsOn.Add(parent.Id);
+        }
 
-        // G-OP-2: the description's types are the parameters' types, in order; they must be contexts.
-        var types = FindTypes(symbol, matcher, contextsOnly: true, dependsOn, recordsUsed: null);
+        // G-OP-2: the description's types are the parameters' types, in order; they must be contexts. A child has no
+        // parameters, so its description is only prose (G-OP-7).
+        var types = isChild && syntax.Parameters is null ? [] : FindTypes(symbol, matcher, contextsOnly: true, dependsOn, recordsUsed: null);
         var names = syntax.Parameters?.Names ?? [];
         var hasCondition = syntax.Parameters is not null || !syntax.Qualifications.IsEmpty;
         if (names.Length != types.Count && hasCondition) // without a condition, the parser already reported it (RL1011)
@@ -365,16 +455,40 @@ internal sealed class ProgramBinder(
                 i < types.Count ? types[i].Location : null));
         }
 
-        var scope = new LogicScope(source, symbol.LanguageVersion, symbol.Name, parameters.ToImmutable(), dependsOn);
+        ImmutableArray<IrParameter>? inputs = !isChild ? parameters.ToImmutable()
+            : parent is not null && _inputs[parent] is { } inherited ? [.. parameters, .. inherited]
+            : null;
+        _inputs[symbol] = inputs;
+        var scope = new LogicScope(source, symbol.LanguageVersion, symbol.Name, inputs ?? parameters.ToImmutable(), dependsOn) { HasUnknownInputs = inputs is null };
 
         // G-OP-3, G-OP-4: qualifications.
         var qualifications = ImmutableArray.CreateBuilder<IrQualification>();
+        if (parent is not null)
+        {
+            qualifications.Add(new IrChildOf(parent.Id, new SourceLocation(source, syntax.Parent!.Span)));
+            if (syntax.Parameters is not null)
+            {
+                diagnostics.Report(DiagnosticDescriptors.ChildDecidesItself, new SourceLocation(source, syntax.Parameters.Span), symbol.Name, parent.Name,
+                    $"require contexts of its own; it can use those of '{parent.Name}'");
+            }
+        }
+
         var ordering = ImmutableArray.CreateBuilder<IrOrdering>();
         foreach (var qualification in syntax.Qualifications)
         {
             var location = new SourceLocation(source, qualification.Span);
             if (qualification is WhenInitializedSyntax { WhenKeyword.IsMissing: false, InitializedKeyword.IsMissing: false })
             {
+                if (isChild)
+                {
+                    if (parent is not null)
+                    {
+                        diagnostics.Report(DiagnosticDescriptors.ChildDecidesItself, location, symbol.Name, parent.Name, "be 'when initialized'");
+                    }
+
+                    continue;
+                }
+
                 // S-INIT-2: each type can be given once. Saying 'when initialized' again isn't another mistake.
                 if (syntax.Parameters is not null && !qualifications.Any(q => q is IrWhenInitialized)
                     && RequireFeature(LanguageFeature.StartingWithContexts, scope.LanguageVersion, location)
@@ -400,13 +514,14 @@ internal sealed class ProgramBinder(
         }
 
         // G-OP-1: the rest says for which contexts or when an operation occurs, so it needs contexts or a start.
-        if (syntax.Parameters is null && types.Count == 0 && qualifications.Count + ordering.Count > 0 && qualifications.All(q => q is IrCondition or IrDependence))
+        if (!isChild && syntax.Parameters is null && types.Count == 0 && qualifications.Count + ordering.Count > 0 && qualifications.All(q => q is IrCondition or IrDependence))
         {
             diagnostics.Report(DiagnosticDescriptors.ExpectedEvaluationCondition, new SourceLocation(source, syntax.Qualifications[0].Span),
                 qualifications.Any(q => q is IrCondition) ? "only a condition" : qualifications.Count > 0 ? "only a dependence on another operation" : "only an order");
         }
 
-        _order.Add(symbol, ReasonOf(symbol, [.. parameters], qualifications.Any(q => q is IrWhenInitialized)));
+        _order.Add(symbol, parent, isChild ? (parent is null ? null : $"child of {parent.Id}")
+            : ReasonOf(symbol, [.. parameters], qualifications.Any(q => q is IrWhenInitialized)));
 
         // The logic.
         var body = ImmutableArray.CreateBuilder<IrStatement>();
@@ -429,7 +544,7 @@ internal sealed class ProgramBinder(
         }
 
         // G-IS-2: a name that nothing uses is probably a misspelling of another.
-        foreach (var name in scope.Names.Values.Where(n => !n.IsUsed && !n.Type.IsError))
+        foreach (var name in scope.Names.Values.Where(n => !n.IsUsed && !n.Type.IsError && !scope.HasUnknownInputs))
         {
             diagnostics.Report(DiagnosticDescriptors.UnusedName, name.Location, name.Name);
         }
@@ -441,7 +556,7 @@ internal sealed class ProgramBinder(
             qualifications.ToImmutable(),
             ordering.ToImmutable(),
             body.ToImmutable(),
-            IsExternal: !symbol.Origin.IsApplication && !syntax.HasLogic,
+            IsExternal: !symbol.Origin.IsApplication && !syntax.HasLogic && !_groups.Contains(symbol),
             [.. dependsOn],
             new SourceLocation(source, syntax.Span));
     }
@@ -535,6 +650,9 @@ internal sealed class ProgramBinder(
 
         /// <summary>Whether this is one of the operation's own names: an input context or a named value.</summary>
         public bool HasName(string name) => Names.ContainsKey(name) || Parameters.Any(p => p.Name == name);
+
+        /// <summary>Whether the operation's parent isn't known, and so neither are all of its inputs. A name that doesn't exist may be one of them.</summary>
+        public bool HasUnknownInputs { get; init; }
 
         /// <summary>G-IS-1: what <c>itself</c> is in the value that is being bound; null where it means nothing.</summary>
         public IrExpression? Itself { get; init; }
@@ -1117,7 +1235,11 @@ internal sealed class ProgramBinder(
         }
 
         scope.UnknownNames.Add(input.Name.Text);
-        diagnostics.Report(DiagnosticDescriptors.UnknownInput, location, input.Name.Text, scope.Operation);
+        if (!scope.HasUnknownInputs)
+        {
+            diagnostics.Report(DiagnosticDescriptors.UnknownInput, location, input.Name.Text, scope.Operation);
+        }
+
         return new IrErrorExpression(location);
     }
 

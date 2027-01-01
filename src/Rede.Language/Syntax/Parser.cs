@@ -158,7 +158,7 @@ internal sealed class Parser
         return new CompilationUnitSyntax(declarations.ToImmutable(), Current);
     }
 
-    /// <summary>True when the upcoming tokens are a name followed by '::', i.e. a new declaration starts here.</summary>
+    /// <summary>True when the upcoming tokens are a name, perhaps with a parent, followed by '::', i.e. a new declaration starts here.</summary>
     private bool AtDeclarationStart()
     {
         if (_position < _noDeclarationBefore)
@@ -172,7 +172,7 @@ internal sealed class Parser
             offset++;
         }
 
-        if (offset > 0 && Peek(offset).Kind == TokenKind.DoubleColon)
+        if (offset > 0 && Peek(offset + ParentLength(offset)).Kind == TokenKind.DoubleColon)
         {
             return true;
         }
@@ -182,13 +182,46 @@ internal sealed class Parser
         return false;
     }
 
+    /// <summary>
+    /// G-OP-7: how many tokens from <paramref name="offset"/> on are a parent in brackets: names on the same line as what comes
+    /// before, with a '::' after them. 0 if that isn't what they are.
+    /// </summary>
+    private int ParentLength(int offset)
+    {
+        if (Peek(offset).Kind != TokenKind.OpenBracket)
+        {
+            return 0;
+        }
+
+        for (var end = offset; !LineBreakBetween(Peek(end - 1), Peek(end)); end++)
+        {
+            if (Peek(end).Kind == TokenKind.CloseBracket)
+            {
+                return Peek(end + 1).Kind == TokenKind.DoubleColon ? end + 1 - offset : 0;
+            }
+
+            // The ']' is missing.
+            if (Peek(end).Kind == TokenKind.DoubleColon)
+            {
+                return end - offset;
+            }
+
+            if (end > offset && Peek(end).Kind is not TokenKind.Word and not TokenKind.Comma && !TokenFacts.IsLaterKeyword(Peek(end).Kind))
+            {
+                return 0;
+            }
+        }
+
+        return 0;
+    }
+
     /// <summary>G-NAME-1: a name is written on one line, so a line break between two words ends a name.</summary>
     private static bool LineBreakBetween(Token previous, Token next) =>
         previous.TrailingTrivia.Concat(next.LeadingTrivia).Any(t =>
             t.Kind == SyntaxTriviaKind.EndOfLine || (t.Kind is SyntaxTriviaKind.Comment or SyntaxTriviaKind.SkippedText && t.Text.AsSpan().ContainsAny('\r', '\n')));
 
     /// <summary>
-    /// G-PROG-1: <c>name :: [description :] kind …</c>, where the kind keyword (<c>context</c>, <c>record</c>,
+    /// G-PROG-1: <c>name [ [parent] ] :: [description :] kind …</c>, where the kind keyword (<c>context</c>, <c>record</c>,
     /// <c>operation</c>) decides the rest. A declaration whose first word after '::' is a kind keyword has no
     /// description (the lexer handles that).
     /// </summary>
@@ -203,6 +236,7 @@ internal sealed class Parser
         while (Current.Kind == TokenKind.Word && !LineBreakBetween(nameWords[^1], Current));
 
         TakeKeywordsInName(nameWords);
+        var parent = ParentLength(0) > 0 ? ParseParent() : null;
         var doubleColon = Match(TokenKind.DoubleColon);
 
         // G-DATA-2: the lexer delivers the description as prose tokens up to the next ':'.
@@ -216,7 +250,7 @@ internal sealed class Parser
         // has begun: the description words just before '::' on the same line are that declaration's name.
         if (doubleColon is { IsMissing: false } && Current.Kind == TokenKind.DoubleColon)
         {
-            var nameStart = _position;
+            var nameStart = ParentStartInDescription(descriptionStart);
             while (nameStart > descriptionStart
                 && _tokens[nameStart - 1].Kind == TokenKind.DescriptionWord
                 && !LineBreakBetween(_tokens[nameStart - 1], _tokens[nameStart]))
@@ -226,7 +260,16 @@ internal sealed class Parser
 
             for (var i = nameStart; i < _position; i++)
             {
-                _tokens[i] = _tokens[i] with { Kind = TokenKind.Word };
+                _tokens[i] = _tokens[i] with
+                {
+                    Kind = _tokens[i].Text switch
+                    {
+                        "[" => TokenKind.OpenBracket,
+                        "]" => TokenKind.CloseBracket,
+                        "," => TokenKind.Comma,
+                        _ => TokenKind.Word,
+                    },
+                };
             }
 
             _position = nameStart;
@@ -242,13 +285,56 @@ internal sealed class Parser
         switch (Current.Kind)
         {
             case TokenKind.OperationKeyword:
-                return ParseOperationRest(nameWords.ToImmutable(), doubleColon, description, colon, NextToken());
+                return ParseOperationRest(nameWords.ToImmutable(), parent, doubleColon, description, colon, NextToken());
             case TokenKind.ContextKeyword or TokenKind.RecordKeyword:
-                return ParseDataTypeRest(nameWords.ToImmutable(), doubleColon, description, colon, NextToken());
+                return ParseDataTypeRest(nameWords.ToImmutable(), parent, doubleColon, description, colon, NextToken());
             default:
                 var missingKind = Missing(TokenKind.ContextKeyword, DiagnosticDescriptors.ExpectedDeclarationKind);
-                return ParseDataTypeRest(nameWords.ToImmutable(), doubleColon, description, colon, missingKind);
+                return ParseDataTypeRest(nameWords.ToImmutable(), parent, doubleColon, description, colon, missingKind);
         }
+    }
+
+    /// <summary>G-OP-7: <c>[ name ]</c>. Several names are read too, so that it is one mistake.</summary>
+    private ParentSyntax ParseParent()
+    {
+        var open = NextToken();
+        var names = ImmutableArray.CreateBuilder<NameSyntax>();
+        var separators = ImmutableArray.CreateBuilder<Token>();
+        names.Add(ParseName(DiagnosticDescriptors.ExpectedName));
+        while (Current.Kind == TokenKind.Comma)
+        {
+            separators.Add(NextToken());
+            names.Add(ParseName(DiagnosticDescriptors.ExpectedName));
+        }
+
+        return new ParentSyntax(open, names.ToImmutable(), separators.ToImmutable(), Match(TokenKind.CloseBracket));
+    }
+
+    /// <summary>
+    /// Where a parent in brackets starts that was read as the end of a description, right before the current '::'. If there is
+    /// none, that is the current position. What is between the brackets has to be a name for the parser to read it as one.
+    /// </summary>
+    private int ParentStartInDescription(int descriptionStart)
+    {
+        if (_position == descriptionStart || _tokens[_position - 1].Text != "]")
+        {
+            return _position;
+        }
+
+        for (var start = _position - 1; start > descriptionStart && !LineBreakBetween(_tokens[start - 1], _tokens[start]); start--)
+        {
+            switch (_tokens[start - 1])
+            {
+                case { Text: "[" }:
+                    // With nothing before it, it isn't after a name.
+                    return start - 1 > descriptionStart && _tokens[start - 2].Kind == TokenKind.DescriptionWord ? start - 1 : _position;
+
+                case { Kind: TokenKind.DescriptionSymbol, Text: not "," }:
+                    return _position;
+            }
+        }
+
+        return _position;
     }
 
     /// <summary>
@@ -264,7 +350,7 @@ internal sealed class Parser
             length++;
         }
 
-        if (length > 0 && Peek(length).Kind == TokenKind.DoubleColon)
+        if (length > 0 && Peek(length + ParentLength(length)).Kind == TokenKind.DoubleColon)
         {
             Report(DiagnosticDescriptors.ExpectedToken, Current.Span, TokenFacts.GetDisplayName(TokenKind.DoubleColon), TokenFacts.Describe(Current));
             nameWords.AddRange(_tokens.AsSpan(_position, length));
@@ -274,7 +360,7 @@ internal sealed class Parser
 
     /// <summary>G-DATA-1: the rest of <c>name :: [description :] (context | record) [data-names] .</c></summary>
     private DataTypeDeclarationSyntax ParseDataTypeRest(
-        ImmutableArray<Token> nameWords, Token doubleColon, ImmutableArray<Token> description, Token? colon, Token kindKeyword)
+        ImmutableArray<Token> nameWords, ParentSyntax? parent, Token doubleColon, ImmutableArray<Token> description, Token? colon, Token kindKeyword)
     {
         // G-DATA-3: optional data names, separated by commas.
         var dataNames = ImmutableArray.CreateBuilder<DataNameSyntax>();
@@ -291,7 +377,7 @@ internal sealed class Parser
 
         var period = MatchTerminator();
         return new DataTypeDeclarationSyntax(
-            nameWords, doubleColon, description, colon, kindKeyword, dataNames.ToImmutable(), separators.ToImmutable(), period);
+            nameWords, parent, doubleColon, description, colon, kindKeyword, dataNames.ToImmutable(), separators.ToImmutable(), period);
     }
 
     /// <summary>
@@ -373,7 +459,7 @@ internal sealed class Parser
 
     /// <summary>G-OP-1: the rest of <c>name :: [description :] operation [&lt;parameters&gt;] [qualifications] [? logic] .</c></summary>
     private OperationDeclarationSyntax ParseOperationRest(
-        ImmutableArray<Token> nameWords, Token doubleColon, ImmutableArray<Token> description, Token? colon, Token operationKeyword)
+        ImmutableArray<Token> nameWords, ParentSyntax? parent, Token doubleColon, ImmutableArray<Token> description, Token? colon, Token operationKeyword)
     {
         var parameters = Current.Kind == TokenKind.LessThan ? ParseParameters() : null;
 
@@ -390,8 +476,8 @@ internal sealed class Parser
             }
         }
 
-        // G-OP-1: parameters or a qualification must say when the operation occurs.
-        if (parameters is null && qualifications.Count == 0
+        // G-OP-1: parameters or a qualification must say when the operation occurs, unless a parent does (G-OP-7).
+        if (parent is null && parameters is null && qualifications.Count == 0
             && (Current.Kind is TokenKind.Question or TokenKind.Period or TokenKind.EndOfFile || AtDeclarationStart()))
         {
             var afterPrevious = new TextSpan(_tokens[_position - 1].Span.End, 0);
@@ -415,7 +501,7 @@ internal sealed class Parser
 
         var period = MatchTerminator(question is null ? DiagnosticDescriptors.ExpectedQualification : null);
         return new OperationDeclarationSyntax(
-            nameWords, doubleColon, description, colon, operationKeyword, parameters,
+            nameWords, parent, doubleColon, description, colon, operationKeyword, parameters,
             qualifications.ToImmutable(), qualificationSeparators.ToImmutable(), question,
             statements.ToImmutable(), statementSeparators.ToImmutable(), period);
     }

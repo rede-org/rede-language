@@ -1,0 +1,63 @@
+main.rede(7,48): error RL2036: 'Requires' is a child of 'Handle Count', which decides when it is considered, so it can't require contexts of its own; it can use those of 'Handle Count'.
+main.rede(8,36): error RL2036: 'Starts' is a child of 'Handle Count', which decides when it is considered, so it can't be 'when initialized'.
+main.rede(11,7): error RL2037: 'First' can't be part of itself: 'First' is a child of 'Second', which is a child of 'First'.
+main.rede(16,6): error RL2038: 'Torn' can have only one parent.
+main.rede(19,8): error RL2035: 'Amount' is a context, and only an operation can have a parent.
+main.rede(22,7): error RL2008: No operation named 'Handle Cuont' is declared; did you mean 'Handle Count'?
+main.rede(23,7): error RL2009: 'Count' is a context, but an operation is required here.
+main.rede(26,37): error RL2030: 'Sibling' can't refer to 'Other', since a child can name only the other children of 'Handle Count'.
+main.rede(27,38): error RL2030: 'Other' can't refer to 'Sibling', since that is a child of 'Handle Count', and only its other children can.
+main.rede(30,42): error RL2014: 'total' isn't an input context of 'Curious', a name given earlier in its logic, or a type.
+main.rede(33,11): error RL1010: Expected a name but found ']'.
+program (language 0.3.0, partial)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Count "a Num"
+    field itself : Num (primary), default 0
+  context $app:Amount "a Num"
+    field itself : Num (primary), default 0
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Handle Count "a Count"
+    depends on $app:Count
+    parameter count : $app:Count
+    body
+      name total
+        operator add : $app:Count
+          input count : $app:Count
+          literal Num 1
+      evaluate
+        named total : $app:Count
+  operation $app:Requires "a Count"
+    depends on $app:Handle Count, $app:Count
+    parameter other : $app:Count
+    child of $app:Handle Count
+  operation $app:Starts
+    depends on $app:Handle Count
+    child of $app:Handle Count
+  operation $app:First
+    body
+      evaluate
+        error
+  operation $app:Second
+  operation $app:Torn
+  operation $app:Lost
+  operation $app:Kept
+  operation $app:Sibling
+    depends on $app:Handle Count, $app:Other, $app:Starts
+    child of $app:Handle Count
+    after $app:Other
+    before $app:Starts
+  operation $app:Other "a Count"
+    depends on $app:Count, $app:Sibling
+    parameter count : $app:Count
+    before $app:Sibling
+  operation $app:Curious
+    depends on $app:Handle Count
+    child of $app:Handle Count
+  operation $app:Nameless
+11 error(s), 0 warning(s)
