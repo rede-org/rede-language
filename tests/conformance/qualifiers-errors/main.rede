@@ -1,0 +1,38 @@
+Some Num :: Num : context;
+    this is even : => this % 2 = 0;
+    this is odd : () => this % 2 = 1;
+    this is half : => this / 2;
+    this is even : => True;
+    this is a : => this is b;
+    this is b : => not this is a;
+    this is, : => True;
+    this is 5 : => True;
+    : => True.
+
+Order :: a Num and a Bool : context quantity, paid;
+    this is paid : => paid;
+    this is paid for : => this is paid;
+    this is new, when initialized : => True;
+    this is new : => True.
+
+Shape :: context;
+    this is empty : => this is full.
+
+Unknown :: takes a Some Num and an Order : operation <number, order>
+    when number is evn, when number is large, when order is even, when 5 is even, when number is even = True?
+    this is 5,
+    evaluate unknown is even as Order.
+
+Compare :: takes an Order : operation <order> when order(quantity) is quantity?
+    evaluate order.
+
+Ambiguous :: takes a Named and a Some Num : operation <box, box has a name>
+    when box has a name?
+    evaluate this.
+
+Named :: a Bool : context;
+    this has a name : => this;
+    this is known : => this has a nam.
+
+Start :: takes an Order : operation <order>
+    when order is new, when initialized.

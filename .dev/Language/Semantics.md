@@ -21,7 +21,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 | [S-TO-1](#s-to-1) | `to` turns a number into text. |
 | [S-BOOL-1](#s-bool-1) | A `Bool` is `True` or `False`. |
 | [S-BOOL-2](#s-bool-2) | Comparisons and logic give a `Bool`, and stop once the result is settled. |
-| [S-QUAL-1](#s-qual-1) | A qualifier answers a question about a context or record, and changes nothing. *(0.3.0)* |
+| [S-QUAL-1](#s-qual-1) | A qualifier answers a question about a context or record, and changes nothing. |
 | [S-INIT-1](#s-init-1) | Operations qualified `when initialized` occur once, at startup. |
 | [S-INIT-2](#s-init-2) | An application can be started with contexts, which decide what occurs at startup. |
 | [S-EVAL-1](#s-eval-1) | `evaluate` performs every operation the context qualifies, and waits for them. |
@@ -203,7 +203,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Details:** The data are read as they are at that moment ([S-DATA-1](#s-data-1)). If the qualifier belongs to the type of the primary value, `this` is the primary value. A division by zero counts where the qualifier is used: in a condition, the operation doesn't occur, and in logic, the program stops.
 - **Why:** A condition can then say what it means, and the meaning is in one place.
 - **Analyzer:** Finds the qualifier by its words, and records which one it is. Rejects qualifiers that use themselves, so working one out always ends.
-- **Feature:** [L024](../Features/FeatureMap.html#L024) · **Grammar:** [G-QUAL-1](Grammar.md#g-qual-1), [G-QUAL-2](Grammar.md#g-qual-2) · **Since:** 0.3.0, specified and not built yet
+- **Feature:** [L024](../Features/FeatureMap.html#L024) · **Grammar:** [G-QUAL-1](Grammar.md#g-qual-1), [G-QUAL-2](Grammar.md#g-qual-2) · **Since:** 0.3.0
 
 ---
 

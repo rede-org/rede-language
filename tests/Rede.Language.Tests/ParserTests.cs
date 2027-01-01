@@ -1,5 +1,7 @@
+using Rede.Language.Analysis;
 using Rede.Language.Lexing;
 using Rede.Language.Syntax;
+using Rede.Language.Text;
 
 namespace Rede.Language.Tests;
 
@@ -136,10 +138,12 @@ public class ParserTests
     [Fact]
     public void Recovers_from_a_condition_without_a_comparison_and_continues()
     {
-        var tree = SyntaxTree.Parse("""
+        // Since 0.3.0, 'is even' asks for a qualifier, which is for the binder to find.
+        var source = SourceText.From("""
             Check :: an X : operation <x> when x is even? evaluate "even" as Message.
             Next :: operation when initialized.
-            """);
+            """, "main.rede");
+        var tree = SyntaxTree.Parse(source, LanguageVersion.V0_2_0);
 
         Assert.Equal("RL1014", Assert.Single(tree.Diagnostics).Code);
         Assert.Equal(["Check", "Next"], tree.Root.Declarations.Select(d => d.Name));

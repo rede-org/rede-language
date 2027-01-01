@@ -97,8 +97,17 @@ public sealed record IrDataType(
     ImmutableArray<IrSymbolId> DependsOn,
     SourceLocation? Location)
 {
+    /// <summary>G-QUAL-1: the questions that can be asked about it.</summary>
+    public ImmutableArray<IrQualifier> Qualifiers { get; init; } = [];
+
     public RedeType Type => RedeType.Named(Id.ToString());
 }
+
+/// <summary>
+/// G-QUAL-1: a question about a context or record (S-QUAL-1). <see cref="Value"/> is of type <c>Bool</c>, and uses <see cref="IrThis"/> for
+/// what is asked about. No other qualifier of the type has the same <see cref="Phrase"/>.
+/// </summary>
+public sealed record IrQualifier(string Phrase, IrExpression Value, SourceLocation? Location);
 
 /// <summary>
 /// A data value of a context or record (G-DATA-3). <see cref="IsPrimary"/> marks the type's primary value
@@ -284,6 +293,15 @@ public sealed record IrNot(IrExpression Value, SourceLocation? Location) : IrExp
 /// The right one is worked out only if the left one doesn't settle the result (S-BOOL-2).
 /// </summary>
 public sealed record IrLogic(bool IsOr, IrExpression Left, IrExpression Right, SourceLocation? Location) : IrExpression(RedeType.Bool, Location);
+
+/// <summary>G-QUAL-1: what a qualifier is asked about, in the value of the qualifier.</summary>
+public sealed record IrThis(RedeType Type, SourceLocation? Location) : IrExpression(Type, Location);
+
+/// <summary>
+/// G-QUAL-2: the answer of the qualifier with the phrase <see cref="Phrase"/> of <see cref="DataType"/>, asked about <see cref="Value"/>, which
+/// is of that type.
+/// </summary>
+public sealed record IrQualifierUse(IrSymbolId DataType, string Phrase, IrExpression Value, SourceLocation? Location) : IrExpression(RedeType.Bool, Location);
 
 /// <summary>
 /// <c>value to String</c> (S-TO-1): the text that a <c>Num</c> or <c>Bool</c> is written as. When the target is a context or record, an

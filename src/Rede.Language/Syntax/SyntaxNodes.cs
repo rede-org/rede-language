@@ -174,7 +174,7 @@ public abstract class DeclarationSyntax(
     }
 }
 
-/// <summary>G-DATA-1: <c>Name :: [description :] context [data names] .</c> (or <c>record</c>).</summary>
+/// <summary>G-DATA-1: <c>Name :: [description :] context [data names] { ; qualifier } .</c> (or <c>record</c>).</summary>
 public sealed class DataTypeDeclarationSyntax(
     ImmutableArray<Token> nameWords,
     ParentSyntax? parent,
@@ -184,6 +184,7 @@ public sealed class DataTypeDeclarationSyntax(
     Token kindKeyword,
     ImmutableArray<DataNameSyntax> dataNames,
     ImmutableArray<Token> separators,
+    ImmutableArray<QualifierSyntax> qualifiers,
     Token period) : DeclarationSyntax(nameWords, parent, doubleColon, description, colon, kindKeyword)
 {
     /// <summary>G-DATA-3: the data names, possibly empty.</summary>
@@ -192,12 +193,35 @@ public sealed class DataTypeDeclarationSyntax(
     /// <summary>The commas between data names: <c>Separators[i]</c> follows <c>DataNames[i]</c>.</summary>
     public ImmutableArray<Token> Separators { get; } = separators;
 
+    /// <summary>G-QUAL-1: the qualifiers, possibly none.</summary>
+    public ImmutableArray<QualifierSyntax> Qualifiers { get; } = qualifiers;
+
     public Token Period { get; } = period;
 
     public bool IsRecord => KindKeyword.Kind == TokenKind.RecordKeyword;
 
     public override IEnumerable<Token> DescendantTokens() =>
-        HeadTokens().Concat(Separated(DataNames, Separators)).Append(Period);
+        HeadTokens().Concat(Separated(DataNames, Separators)).Concat(Qualifiers.SelectMany(q => q.DescendantTokens())).Append(Period);
+}
+
+/// <summary>G-QUAL-1: <c>; this phrase : =&gt; value</c>.</summary>
+public sealed class QualifierSyntax(
+    Token semicolon, Token thisKeyword, ImmutableArray<Token> words, QualifierPhrase? phrase, Token colon, Token arrow, ExpressionSyntax value) : SyntaxNode
+{
+    public Token Semicolon { get; } = semicolon;
+    public Token ThisKeyword { get; } = thisKeyword;
+
+    /// <summary>The words and commas of the phrase, as written.</summary>
+    public ImmutableArray<Token> Words { get; } = words;
+
+    /// <summary>The phrase they make, or null if it isn't valid, which the parser reports.</summary>
+    public QualifierPhrase? Phrase { get; } = phrase;
+
+    public Token Colon { get; } = colon;
+    public Token Arrow { get; } = arrow;
+    public ExpressionSyntax Value { get; } = value;
+
+    public override IEnumerable<Token> DescendantTokens() => [Semicolon, ThisKeyword, .. Words, Colon, Arrow, .. Value.DescendantTokens()];
 }
 
 /// <summary>G-DATA-3: a data name (words, or <c>itself</c>) with an optional stand-in default.</summary>
@@ -540,6 +564,40 @@ public sealed class ComparisonExpressionSyntax(ExpressionSyntax left, Token comp
     public Token Comparison { get; } = comparison;
     public ExpressionSyntax Right { get; } = right;
     public override IEnumerable<Token> DescendantTokens() => Left.DescendantTokens().Append(Comparison).Concat(Right.DescendantTokens());
+}
+
+/// <summary>G-QUAL-1: <c>this</c>, what a qualifier is asked about.</summary>
+public sealed class ThisExpressionSyntax(Token thisKeyword) : ExpressionSyntax
+{
+    public Token ThisKeyword { get; } = thisKeyword;
+    public override IEnumerable<Token> DescendantTokens() => [ThisKeyword];
+}
+
+/// <summary>G-QUAL-2: <c>value phrase</c>, a question about the value. Which type declares it, only the binder can say.</summary>
+public sealed class QualifierUseSyntax(ExpressionSyntax value, QualifierPhrase phrase, ImmutableArray<Token> words) : ExpressionSyntax(value)
+{
+    public ExpressionSyntax Value { get; } = value;
+    public QualifierPhrase Phrase { get; } = phrase;
+    public ImmutableArray<Token> Words { get; } = words;
+    public override IEnumerable<Token> DescendantTokens() => Value.DescendantTokens().Concat(Words);
+}
+
+/// <summary>A value and words after it that can only be meant as a qualifier, but aren't the phrase of any.</summary>
+public sealed class UnknownQualifierSyntax(ExpressionSyntax value, ImmutableArray<Token> words) : ExpressionSyntax(value)
+{
+    public ExpressionSyntax Value { get; } = value;
+    public ImmutableArray<Token> Words { get; } = words;
+    public override IEnumerable<Token> DescendantTokens() => Value.DescendantTokens().Concat(Words);
+}
+
+/// <summary>
+/// G-QUAL-2: words that can be read in several ways, because what is a name and what is a phrase depends on the names that exist.
+/// The binder chooses. Each reading has the same tokens.
+/// </summary>
+public sealed class AmbiguousExpressionSyntax(ImmutableArray<ExpressionSyntax> readings) : ExpressionSyntax(readings.AsSpan())
+{
+    public ImmutableArray<ExpressionSyntax> Readings { get; } = readings;
+    public override IEnumerable<Token> DescendantTokens() => Readings[0].DescendantTokens();
 }
 
 /// <summary>G-VAL-10: <c>not value</c>.</summary>

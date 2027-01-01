@@ -247,6 +247,17 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Since:** 0.3.0
 - **Status:** Implemented
 
+### `this`
+
+- **Kind:** keyword
+- **Spelling:** `this`
+- **Token:** `TokenKind.ThisKeyword`
+- **Meaning:** Begins a qualifier, and in its value is the context or record that is asked. Before 0.3.0, it is an ordinary word.
+- **Used in:** [G-QUAL-1](Grammar.md#g-qual-1)
+- **Example:** `this is even : => this % 2 = 0`
+- **Since:** 0.3.0
+- **Status:** Implemented
+
 ---
 
 ## Symbols
@@ -457,6 +468,28 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Since:** 0.3.0
 - **Status:** Implemented
 
+### `;` (semicolon)
+
+- **Kind:** symbol
+- **Spelling:** `;`
+- **Token:** `TokenKind.Semicolon`
+- **Meaning:** Comes before each qualifier of a context or record.
+- **Used in:** [G-QUAL-1](Grammar.md#g-qual-1)
+- **Example:** `Some Num :: Num : context; this is even : => this % 2 = 0.`
+- **Since:** 0.3.0
+- **Status:** Implemented
+
+### `=>`
+
+- **Kind:** symbol
+- **Spelling:** `=>`
+- **Token:** `TokenKind.Arrow`
+- **Meaning:** Separates the wording of a qualifier from its value.
+- **Used in:** [G-QUAL-1](Grammar.md#g-qual-1)
+- **Example:** `this is even : => this % 2 = 0`
+- **Since:** 0.3.0
+- **Status:** Implemented
+
 ---
 
 ## Literal forms
@@ -542,6 +575,3 @@ Each gets a full entry when its feature is built. The words are keywords only fr
 
 | Word or symbol | Meaning | Rule |
 |---|---|---|
-| `;` | Separates a type's data and its qualifiers | [G-QUAL-1](Grammar.md#g-qual-1) |
-| `this` | In a qualifier: the context or record it is asked of | [G-QUAL-1](Grammar.md#g-qual-1) |
-| `=>` | Separates a qualifier's wording from its value | [G-QUAL-1](Grammar.md#g-qual-1) |

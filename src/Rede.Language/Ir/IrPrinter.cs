@@ -61,6 +61,12 @@ public static class IrPrinter
 
                 builder.AppendLine();
             }
+
+            foreach (var qualifier in type.Qualifiers)
+            {
+                builder.Append("    qualifier ").AppendLine(FormatLiteral(qualifier.Phrase));
+                PrintExpression(builder, qualifier.Value, 3);
+            }
         }
 
         foreach (var operation in program.Operations)
@@ -209,6 +215,13 @@ public static class IrPrinter
                 builder.AppendLine(logic.IsOr ? "or" : "and");
                 PrintExpression(builder, logic.Left, depth + 1);
                 PrintExpression(builder, logic.Right, depth + 1);
+                break;
+            case IrThis:
+                builder.Append("this : ").AppendLine(expression.Type.ToString());
+                break;
+            case IrQualifierUse use:
+                builder.Append("qualifier ").Append(FormatLiteral(use.Phrase)).Append(" of ").AppendLine(use.DataType.ToString());
+                PrintExpression(builder, use.Value, depth + 1);
                 break;
             case IrConvert convert:
                 builder.Append("convert : ").AppendLine(convert.Type.ToString());

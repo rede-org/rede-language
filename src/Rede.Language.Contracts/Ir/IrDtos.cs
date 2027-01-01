@@ -82,11 +82,29 @@ public sealed record IrDataTypeDto
 
     public IReadOnlyList<IrFieldDto> Fields { get; set; } = [];
 
+    /// <summary>The questions that can be asked about it (grammar G-QUAL-1), or null if it has none.</summary>
+    public IReadOnlyList<IrQualifierDto>? Qualifiers { get; init; }
+
     /// <summary>
     /// Symbol ids of the declarations this one refers to, each once, in order of first mention (built-in types
     /// aren't listed). Use it to rebuild only what a change affects; see <see cref="IrProgramDto"/> remarks.
     /// </summary>
     public IReadOnlyList<string> DependsOn { get; set; } = [];
+
+    public LocationDto? Location { get; init; }
+}
+
+/// <summary>
+/// A question about a context or record, which is answered with a <c>Bool</c> (grammar G-QUAL-1, semantics S-QUAL-1). An
+/// <see cref="IrQualifierUseDto"/> asks it. Qualifiers never use themselves, directly or through others.
+/// </summary>
+public sealed record IrQualifierDto
+{
+    /// <summary>Its words, with single spaces, such as <c>is even</c>. No other qualifier of the type has the same ones.</summary>
+    public required string Phrase { get; init; }
+
+    /// <summary>The answer, where <see cref="IrThisDto"/> is what is asked about.</summary>
+    public required IrExpressionDto Value { get; init; }
 
     public LocationDto? Location { get; init; }
 }
@@ -333,6 +351,8 @@ public sealed record IrDataChangeDto
 [JsonDerivedType(typeof(IrComparisonDto), "comparison")]
 [JsonDerivedType(typeof(IrNotDto), "not")]
 [JsonDerivedType(typeof(IrLogicDto), "logic")]
+[JsonDerivedType(typeof(IrThisDto), "this")]
+[JsonDerivedType(typeof(IrQualifierUseDto), "qualifier")]
 [JsonDerivedType(typeof(IrConvertDto), "convert")]
 [JsonDerivedType(typeof(IrTextDto), "text")]
 [JsonDerivedType(typeof(IrAsDto), "as")]
@@ -459,6 +479,25 @@ public sealed record IrLogicDto : IrExpressionDto
     public required IrExpressionDto Left { get; init; }
 
     public required IrExpressionDto Right { get; init; }
+}
+
+/// <summary>In the value of an <see cref="IrQualifierDto"/>: the context or record that is asked about. Its type is the one that has the qualifier.</summary>
+public sealed record IrThisDto : IrExpressionDto;
+
+/// <summary>
+/// The answer of a qualifier, a <c>Bool</c> (grammar G-QUAL-2, semantics S-QUAL-1): the value of the <see cref="IrQualifierDto"/>, worked out
+/// with <see cref="Value"/> as <see cref="IrThisDto"/>. Nothing changes because of it.
+/// </summary>
+public sealed record IrQualifierUseDto : IrExpressionDto
+{
+    /// <summary>Id of the context or record that has the qualifier.</summary>
+    public required string DataType { get; init; }
+
+    /// <summary>The <see cref="IrQualifierDto.Phrase"/>.</summary>
+    public required string Phrase { get; init; }
+
+    /// <summary>What is asked about, of that type.</summary>
+    public required IrExpressionDto Value { get; init; }
 }
 
 /// <summary>

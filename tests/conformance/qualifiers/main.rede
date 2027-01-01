@@ -1,0 +1,37 @@
+Some Num :: Num : context;
+    this is even : => this % 2 = 0;
+    this is odd : => not this is even;
+    this is small, but not zero : => this > 0 && this < 10.
+
+Point :: Num, Num : record x, y;
+    this is at origin : => this(x) = 0 && this(y) = 0.
+
+Position :: a Point and a String : context itself, name;
+    this has a name : => not (this(name) = "").
+
+Segment :: from a Point to a Point : context start, end;
+    this goes nowhere : => this(start) is at origin && this(end) is at origin.
+
+Show Number :: operation when initialized?
+    evaluate 4 as Some Num.
+
+Write Even :: writes a Some Num : operation <number>
+    when number is even, when not number is odd?
+    evaluate "even" as Console Message.
+
+Write Small :: writes a Some Num : operation <number>
+    when number is small, but not zero, without Write Even?
+    evaluate "small" as Console Message.
+
+Write Next :: writes a Some Num : operation <number>
+    when number + 1 is odd || (number is even) = False?
+    answer is number is small, but not zero,
+    evaluate "next is odd: \(answer to String)" as Console Message.
+
+Write Position :: writes a Position : operation <position>
+    when position is at origin && position has a name?
+    evaluate position(name) as Console Message.
+
+Write Segment :: writes a Segment : operation <segment>
+    when segment goes nowhere || segment(start) is at origin?
+    evaluate "a segment" as Console Message.

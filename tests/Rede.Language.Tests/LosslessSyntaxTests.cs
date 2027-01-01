@@ -87,6 +87,7 @@ public class LosslessSyntaxTests
     [InlineData("A :: a B : operation <b>? b is 1, b (x) ( y , z ) is { 1 , itself `c` }, b(x is 2, b + 1 is 3, (b) is, is b, b(x, y)(z) is {}, 5 is {1.")]
     [InlineData("A :: a B : operation <b>? c is B, d is B [ ], evaluate e is B [1, x [2] , y[P [ z[3]]]], evaluate f is, evaluate is 5, evaluate b(x) is 5, B [1, , B [x[, B[.")]
     [InlineData("A :: a B : operation <b> before all , after `c` C  D, before, after all all, with C, without `c` D E, with, without all, before all.\nE :: operation after\nF :: operation before all")]
+    [InlineData("A :: a B : context; this is a, b : => this(c) = 1; this , x : (y) => ; this: . C :: A : operation <d> when d is a, b, when d is a, d is so much? d is d is a, b, evaluate <d is a, b> [d")]
     [InlineData("A :: a B : operation <b> when not b && b(c) >= 1 || (b = True), when 1 < 2 < 3 && not, when b is 2 : x? b is b > 1 = 2 & 1 | || &&, evaluate <b > 1>")]
     [InlineData("A :: a Bool : context x[True], y[ False], z[-True].\nB :: operation <a>? a is True, evaluate False as -True True")]
     [InlineData("A [B] :: operation default, when default when\nC [B] :: operation when default? evaluate b.")]
