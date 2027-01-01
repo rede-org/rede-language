@@ -30,6 +30,7 @@ Arrive :: checks a Position : operation &lt;position&gt; when position matches 3
   <ul>
     <li><b>Types in the phrase are parameters,</b> named after the <code>:</code>, in the same order. A name can belong to any type, including contexts.</li>
     <li><b>Each value stands where its type is:</b> <code>position matches 3 and 4</code>.</li>
+    <li><b>A comma belongs to the phrase</b> if a declared phrase has one there and what follows fits it. With <code>this matches Num, Num, and Num</code>, the last comma in <code>when position matches 1, 2, and 3, without Report</code> separates, because the phrase is complete. Inside <code>&lt; &gt;</code> and <code>[ ]</code>, such a use needs parentheses.</li>
     <li><b>Arithmetic needs no parentheses:</b> <code>position matches width * 2 and 4</code>. Comparisons, <code>&amp;&amp;</code>, <code>||</code> and other qualifiers with values do.</li>
     <li><b>A context can stand for its primary value,</b> as it can elsewhere.</li>
     <li><b>The values are worked out first,</b> from left to right.</li>
@@ -40,7 +41,7 @@ Arrive :: checks a Position : operation &lt;position&gt; when position matches 3
     <tr><td><code>position matches 3</code></td><td>The second value is missing (new code). The message shows the whole phrase.</td></tr>
     <tr><td><code>position matches "a" and 4</code></td><td>Text isn't a <code>Num</code> (<code>RL2011</code>)</td></tr>
     <tr><td><code>this matches Num and Num : a =&gt; …</code></td><td>There are two types and one name (<code>RL2002</code>)</td></tr>
-    <tr><td><code>this matches Num Num : a, b =&gt; …</code></td><td>Two types need a word between them (new code)</td></tr>
+    <tr><td><code>this matches Num Num : a, b =&gt; …</code></td><td>Two types need a word or a comma between them (new code)</td></tr>
   </table></div>
 </section>
 
@@ -67,7 +68,8 @@ Arrive :: checks a Position : operation &lt;position&gt; when position matches 3
   <h3>Decisions</h3>
   <ul>
     <li><b>Values inside the phrase are from <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-2-creating-context/2.2-decorators">book 2.2</a>.</b></li>
-    <li><b>A phrase begins with a word, and two types have a word between them.</b> Otherwise it isn't clear where one value ends.</li>
+    <li><b>A phrase begins with a word, and two types have a word or a comma between them.</b> Otherwise it isn't clear where one value ends.</li>
+    <li><b>Commas are told apart by what is declared,</b> like names and phrases. If both readings fit, it is an error, and parentheses settle it.</li>
   </ul>
 </section>
 </main>

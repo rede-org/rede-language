@@ -396,14 +396,14 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   ```ebnf
   data-type-rest  = ( "context" | "record" ) , [ data-names ] , { ";" , qualifier } , "." ;
   qualifier       = "this" , phrase , ":" , [ parameter-names ] , "=>" , value ;
-  phrase          = phrase-word , { phrase-word | type-name } ;
+  phrase          = phrase-word , { [ "," ] , ( phrase-word | type-name ) } ;
   parameter-names = name , { "," , name } ;
   ```
 - **Meaning:** A qualifier is a question about a context or record, asked in plain words and answered with a `Bool`. The phrase after `this` is its wording. `this` in the value is the context or record itself. Type names in the phrase are the types of the parameters, in order, as in a description ([G-DATA-2](#g-data-2)).
 - **Semantics:** [S-QUAL-1](Semantics.md#s-qual-1)
 - **Constraints:**
   - The value must be a `Bool` (new code). It can use `this`, the parameters, types and literals.
-  - The phrase holds only words, and begins with one that is not a type name. Keywords are allowed. Two type names need a word between them (new code).
+  - The phrase holds only words and commas, and begins with a word that is not a type name. Keywords are allowed. A comma stands between two words, and two type names need a word or a comma between them (new code).
   - The number of parameter names equals the number of types in the phrase (**RL2002**), and the names are unique (**RL2005**).
   - A type can't have two qualifiers with the same phrase, even if the types in it differ (new code).
   - A qualifier can't use itself, directly or through others (new code).
@@ -415,7 +415,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Invalid examples:**
   - `this is even : => this % 2`: the value is a number.
   - `this is even : () => this % 2 = 0`: remove the `()`.
-  - `this matches Num, Num : a, b => …`: a phrase has no commas.
+  - `this is even, : => …`: a comma can't end a phrase.
 - **Produces:** assigned when implemented
 - **Feature:** [L024](../Features/FeatureMap.html#L024)
 - **Since:** 0.3.0
@@ -1048,17 +1048,20 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 
 - **Syntax:**
   ```ebnf
-  qualifier-use = sum , phrase-word , { phrase-word | sum } ;
+  qualifier-use = sum , phrase-word , { [ "," ] , ( phrase-word | sum ) } ;
   ```
 - **Meaning:** Each value takes the place of its type in the phrase: `this matches Num and Num` is used as `position matches 1 and 2`.
 - **Semantics:** [S-QUAL-1](Semantics.md#s-qual-1)
 - **Constraints:**
   - There must be one value for each type in the phrase, in the same place (new code), and it must suit the type (**RL2011**). A context or record can stand for its primary value.
   - Arithmetic needs no parentheses. A comparison, `&&`, `||`, or another qualifier with values does.
+  - A comma belongs to the phrase if a declared phrase has one there and what follows fits it. Otherwise it separates conditions or statements, as usual. If both readings fit, it is an error that suggests parentheses (new code).
+  - Inside `< >` and `[ ]`, a qualifier whose phrase has commas needs parentheses.
 - **Valid examples:**
   - `position matches 1 and 2`
   - `position matches width * 2 and other(y)`
   - `order has at least 10`
+  - `when position matches 1, 2, and 3, without Report`: the phrase has two commas, and the third separates the qualifications.
 - **Invalid examples:**
   - `position matches 1`: the second value is missing.
   - `position matches "a" and 2`: text isn't a `Num` (RL2011).

@@ -46,7 +46,7 @@ Ship :: ships an Order : operation &lt;order&gt; when order is ready?
     <tr><td><code>when order is redy</code></td><td><code>Order</code> has no such qualifier (new code). The message suggests one.</td></tr>
     <tr><td><code>this is ready</code> twice</td><td>Already declared for this type (new code)</td></tr>
     <tr><td><code>this is odd : =&gt; not this is odd</code></td><td>A qualifier can't use itself, directly or through others (new code)</td></tr>
-    <tr><td><code>this is even, or zero : …</code></td><td>A phrase has only words (new code)</td></tr>
+    <tr><td><code>this is even, : …</code></td><td>A comma can't end a phrase (new code)</td></tr>
   </table></div>
 </section>
 
@@ -79,7 +79,7 @@ Ship :: ships an Order : operation &lt;order&gt; when order is ready?
   <ul>
     <li><b>This is the form in <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-2-creating-context/2.2-decorators">book 2.2</a>.</b> The book also has a shorter one elsewhere, which isn't used.</li>
     <li><b>Plain words, without parentheses.</b> A condition then reads like a sentence.</li>
-    <li><b>No punctuation in a phrase.</b> The book has one with commas in 2.3, <code>this matches Int, Int, and Int</code>. In use, such commas can't be told from those between conditions and statements.</li>
+    <li><b>A phrase can have commas,</b> as in book 2.3: <code>this matches Int, Int, and Int</code>. Other punctuation is an error.</li>
   </ul>
 </section>
 </main>
