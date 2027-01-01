@@ -1,0 +1,52 @@
+main.rede(3,17): error RL2045: The context 'Balance' has no qualifier 'is in crdit'; did you mean 'is in credit'?
+main.rede(4,12): error RL1014: The context 'Balance' isn't a condition by itself; compare it with '=', '<', '>', '<=' or '>='.
+main.rede(5,12): error RL2014: 'in credit' isn't a name that can be used here, or a type.
+main.rede(6,11): error RL1009: Expected a value (such as a string, a number or an input context) but found ';'.
+main.rede(7,21): error RL1001: Expected ';' or '.' but found ','.
+main.rede(10,5): error RL2048: 'Point' is a record, and only contexts can have an 'always'. Give one to each context that has such a record.
+main.rede(13,12): error RL1014: The context 'Balance' isn't a condition by itself; compare it with '=', '<', '>', '<=' or '>='.
+main.rede(13,28): error RL2047: 'this' is what a qualifier or a rule is about, so it can be used only in one of those.
+main.rede(13,54): error RL2014: 'change' isn't an input context of 'Charge', a name given earlier in its logic, or a type.
+main.rede(13,71): error RL1007: Expected 'initialized' or a condition (such as 'count > 0') after 'when' but found the keyword 'verify'.
+main.rede(17,20): error RL1011: Expected an evaluation condition after 'operation' (parameters such as '<message>', or 'when initialized') but found only what it must verify.
+main.rede(20,38): error RL2041: 'Other' is a default, which occurs whenever no other child did, so nothing else can qualify it. Leave out 'default', or give it a child with this qualification.
+program (language 0.3.0, partial)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Balance "Num"
+    field itself : Num (primary), default 0
+    qualifier "is in credit"
+      greater or equal
+        read itself : Num
+          this : $app:Balance
+        literal Num 0
+    always
+      greater or equal
+        read itself : Num
+          this : $app:Balance
+        literal Num 0
+  record $app:Point "Num"
+    field x : Num, default 0
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Charge "takes from a Balance"
+    depends on $app:Balance
+    parameter balance : $app:Balance
+  operation $app:Alone
+    depends on $app:Balance
+    verify
+      equal
+        literal Num 1
+        literal Num 1
+    body
+      evaluate
+        new $app:Balance
+  operation $app:Other
+    depends on $app:Charge
+    child of $app:Charge
+    default
+12 error(s), 0 warning(s)

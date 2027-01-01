@@ -403,14 +403,14 @@ internal sealed class ProgramBinder(
         }
 
         var uses = new Dictionary<QualifierSymbol, List<QualifierSymbol>>();
-        foreach (var type in dataTypes.Where(_qualifiers.ContainsKey))
+        foreach (var type in dataTypes.Where(t => !t.Syntax.Members.IsEmpty))
         {
             var bound = ImmutableArray.CreateBuilder<IrQualifier>();
             var dependsOn = _boundTypes[type].DependsOn.ToList();
-            foreach (var symbol in _qualifiers[type].Values)
+            foreach (var symbol in _qualifiers.TryGetValue(type, out var declared) ? declared.Values.ToList() : [])
             {
                 dependsOn.AddRange(symbol.Parameters.Where(p => _typesById.ContainsKey(p.Type.Name)).Select(p => _typesById[p.Type.Name].Id).Distinct().Except(dependsOn).ToList());
-                var scope = new LogicScope(type.Source, type.LanguageVersion, type.Name, symbol.Parameters, dependsOn) { Qualifier = symbol };
+                var scope = new LogicScope(type.Source, type.LanguageVersion, type.Name, symbol.Parameters, dependsOn) { This = type };
                 var value = BindExpression(symbol.Syntax.Value, scope);
                 uses[symbol] = [.. scope.UsedQualifiers.Distinct()];
                 if (!value.Type.IsError && !IsBool(value.Type))
@@ -421,7 +421,7 @@ internal sealed class ProgramBinder(
                 bound.Add(new IrQualifier(symbol.Phrase.Text, symbol.Parameters, ReadPrimary(value, RedeType.Bool), new SourceLocation(type.Source, symbol.Syntax.Span)));
             }
 
-            _boundTypes[type] = _boundTypes[type] with { Qualifiers = bound.ToImmutable(), DependsOn = [.. dependsOn.Where(id => id != type.Id)] };
+            _boundTypes[type] = _boundTypes[type] with { Qualifiers = bound.ToImmutable(), Rules = BindRules(type, dependsOn), DependsOn = [.. dependsOn.Where(id => id != type.Id)] };
         }
 
         foreach (var (start, path) in Cycles.Find(uses))
@@ -429,6 +429,31 @@ internal sealed class ProgramBinder(
             var chain = string.Join(" → ", path.Prepend(start).Select(q => path.TrueForAll(other => other.Type == start.Type) ? $"'{q.Phrase}'" : $"'{q.Phrase}' of '{q.Type.Name}'"));
             diagnostics.Report(DiagnosticDescriptors.RecursiveQualifier, start.Location, start.Phrase, start.Type.Name, chain);
         }
+    }
+
+    /// <summary>G-RULE-1: what a context says always holds for it.</summary>
+    private ImmutableArray<IrRule> BindRules(DataTypeSymbol type, List<IrSymbolId> dependsOn)
+    {
+        var rules = ImmutableArray.CreateBuilder<IrRule>();
+        foreach (var syntax in type.Syntax.Rules)
+        {
+            var location = new SourceLocation(type.Source, TextSpan.FromBounds(syntax.AlwaysKeyword.Span.Start, syntax.Span.End));
+            if (!RequireFeature(LanguageFeature.Rules, type.LanguageVersion, location))
+            {
+                continue;
+            }
+
+            if (type.IsRecord)
+            {
+                diagnostics.Report(DiagnosticDescriptors.RuleOfRecord, location, type.Name);
+            }
+            else if (BindHolding(syntax.Value, new LogicScope(type.Source, type.LanguageVersion, type.Name, [], dependsOn) { This = type }) is { } value)
+            {
+                rules.Add(new IrRule(value, location));
+            }
+        }
+
+        return rules.ToImmutable();
     }
 
     /// <summary>G-QUAL-1: the names after the ':' belong to the types in the phrase, in order.</summary>
@@ -745,6 +770,13 @@ internal sealed class ProgramBinder(
             {
                 qualifications.Add(bound);
             }
+            else if (qualification is VerifySyntax verify)
+            {
+                if (RequireFeature(LanguageFeature.Rules, scope.LanguageVersion, location) && BindHolding(verify.Value, scope) is { } value)
+                {
+                    qualifications.Add(new IrVerify(value, location));
+                }
+            }
             else if (qualification is DependenceSyntax dependence && BindDependence(dependence, location, symbol, dependsOn) is { } boundDependence)
             {
                 qualifications.Add(boundDependence);
@@ -756,10 +788,10 @@ internal sealed class ProgramBinder(
         }
 
         // G-OP-1: the rest says for which contexts or when an operation occurs, so it needs contexts or a start.
-        if (!isChild && syntax.Parameters is null && types.Count == 0 && qualifications.Count + ordering.Count > 0 && qualifications.All(q => q is IrCondition or IrHolds or IrDependence))
+        if (!isChild && syntax.Parameters is null && types.Count == 0 && qualifications.Count + ordering.Count > 0 && qualifications.All(q => q is IrCondition or IrHolds or IrVerify or IrDependence))
         {
             diagnostics.Report(DiagnosticDescriptors.ExpectedEvaluationCondition, new SourceLocation(source, syntax.Qualifications[0].Span),
-                qualifications.Any(q => q is IrCondition or IrHolds) ? "only a condition" : qualifications.Count > 0 ? "only a dependence on another operation" : "only an order");
+                qualifications.Any(q => q is IrCondition or IrHolds) ? "only a condition" : qualifications.Any(q => q is IrVerify) ? "only what it must verify" : qualifications.Count > 0 ? "only a dependence on another operation" : "only an order");
         }
 
         _order.Add(symbol, parent, isChild ? (parent is null ? null : $"child of {parent.Id}")
@@ -926,16 +958,16 @@ internal sealed class ProgramBinder(
         /// <summary>Names that were used without existing. One that is given later was used too early, and isn't also unused.</summary>
         public HashSet<string> UnknownNames { get; } = new(StringComparer.Ordinal);
 
-        /// <summary>G-QUAL-1: the qualifier whose value this is, and what <c>this</c> is in it. Null in an operation.</summary>
-        public QualifierSymbol? Qualifier { get; init; }
+        /// <summary>G-QUAL-1, G-RULE-1: what <c>this</c> is, in the value of a qualifier or a rule. Null in an operation.</summary>
+        public DataTypeSymbol? This { get; init; }
 
         /// <summary>G-QUAL-2: the qualifiers that were used so far.</summary>
         public List<QualifierSymbol> UsedQualifiers { get; } = [];
 
         /// <summary>What a name can be here, for messages about one that isn't.</summary>
-        public string KnownNames => Qualifier is null
+        public string KnownNames => This is null
             ? $"an input context of '{Operation}', a name given earlier in its logic"
-            : Parameters.Count == 0 ? "a name that this qualifier has" : "one of the values that this qualifier is given";
+            : Parameters.Count == 0 ? "a name that can be used here" : "one of the values that this qualifier is given";
 
         /// <summary>Whether this is one of the operation's own names: an input context or a named value.</summary>
         public bool HasName(string name) => Names.ContainsKey(name) || Parameters.Any(p => p.Name == name);
@@ -1189,6 +1221,12 @@ internal sealed class ProgramBinder(
         // Before 0.3.0, 'not' alone isn't the mistake in 'when not count'.
         var isLogic = tested is LogicExpressionSyntax || LanguageFeatures.IsAvailable(LanguageFeature.Logic, scope.LanguageVersion);
         var syntax = isLogic ? condition.Value : tested;
+        return BindHolding(syntax, scope) is { } value ? new IrHolds(value, location) : null;
+    }
+
+    /// <summary>A value that must be a <c>Bool</c>, because something depends on whether it holds. Null if it isn't valid, which is reported.</summary>
+    private IrExpression? BindHolding(ExpressionSyntax syntax, LogicScope scope)
+    {
         var value = BindExpression(syntax, scope);
         if (value.Type.IsError)
         {
@@ -1201,7 +1239,7 @@ internal sealed class ProgramBinder(
             return null;
         }
 
-        return new IrHolds(ReadPrimary(value, RedeType.Bool), location);
+        return ReadPrimary(value, RedeType.Bool);
     }
 
     /// <summary>
@@ -1395,9 +1433,9 @@ internal sealed class ProgramBinder(
                 return scope.Itself is null ? new IrErrorExpression(location) : scope.Itself with { Location = location };
 
             case ThisExpressionSyntax:
-                if (scope.Qualifier is { } qualifier)
+                if (scope.This is { } type)
                 {
-                    return new IrThis(qualifier.Type.Type, location);
+                    return new IrThis(type.Type, location);
                 }
 
                 diagnostics.Report(DiagnosticDescriptors.MisplacedThis, location);
@@ -1689,7 +1727,7 @@ internal sealed class ProgramBinder(
     /// The end of a message about an unknown name. It may be a <c>Bool</c> as other languages write it, or data of <c>this</c>.
     /// </summary>
     private string HintFor(string name, LogicScope scope) =>
-        scope.Qualifier is { } qualifier && FieldsOf(qualifier.Type.Type).Any(f => f.Name == name) ? $"; did you mean 'this({name})'?"
+        scope.This is { } type && FieldsOf(type.Type).Any(f => f.Name == name) ? $"; did you mean 'this({name})'?"
         : name is "true" or "false" && LanguageFeatures.IsAvailable(LanguageFeature.BoolValues, scope.LanguageVersion)
             ? $"; did you mean '{Capitalize(name)}'?"
             : ".";

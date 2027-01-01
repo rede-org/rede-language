@@ -86,10 +86,28 @@ public sealed record IrDataTypeDto
     public IReadOnlyList<IrQualifierDto>? Qualifiers { get; init; }
 
     /// <summary>
+    /// What must always hold for it (grammar G-RULE-1, semantics S-RULE-1), or null if nothing is stated. Only contexts have any. A compiler
+    /// that doesn't know this property would leave the rules out, so it has to refuse a <see cref="IrProgramDto.LanguageVersion"/> that
+    /// it doesn't know.
+    /// </summary>
+    public IReadOnlyList<IrRuleDto>? Always { get; init; }
+
+    /// <summary>
     /// Symbol ids of the declarations this one refers to, each once, in order of first mention (built-in types
     /// aren't listed). Use it to rebuild only what a change affects; see <see cref="IrProgramDto"/> remarks.
     /// </summary>
     public IReadOnlyList<string> DependsOn { get; set; } = [];
+
+    public LocationDto? Location { get; init; }
+}
+
+/// <summary>
+/// A rule that must hold for a context. It is checked only while the program runs: that it is here doesn't mean that it was proven.
+/// </summary>
+public sealed record IrRuleDto
+{
+    /// <summary>A <c>Bool</c> that must be <c>True</c>, where <see cref="IrThisDto"/> is the context.</summary>
+    public required IrExpressionDto Value { get; init; }
 
     public LocationDto? Location { get; init; }
 }
@@ -198,6 +216,7 @@ public sealed record IrParameterDto
 [JsonDerivedType(typeof(IrHoldsDto), "holds")]
 [JsonDerivedType(typeof(IrChildOfDto), "childOf")]
 [JsonDerivedType(typeof(IrDefaultDto), "default")]
+[JsonDerivedType(typeof(IrVerifyDto), "verify")]
 [JsonDerivedType(typeof(IrWithDto), "with")]
 [JsonDerivedType(typeof(IrWithoutDto), "without")]
 public abstract record IrQualificationDto
@@ -256,6 +275,16 @@ public sealed record IrChildOfDto : IrQualificationDto
 /// no <c>ordering</c>. A parent has at most one such child.
 /// </summary>
 public sealed record IrDefaultDto : IrQualificationDto;
+
+/// <summary>
+/// A <c>Bool</c> that must be <c>True</c> when the operation is done, with everything that it evaluated and its children (grammar G-RULE-2,
+/// semantics S-RULE-2). Otherwise the program stops. It has no part in whether the operation occurs, and is checked only while the
+/// program runs: that it is here doesn't mean that it was proven.
+/// </summary>
+public sealed record IrVerifyDto : IrQualificationDto
+{
+    public required IrExpressionDto Value { get; init; }
+}
 
 /// <summary>
 /// Another operation must have occurred for the same reason (grammar G-OP-6, semantics S-WITH-1). That one has its turn first,
@@ -488,7 +517,10 @@ public sealed record IrLogicDto : IrExpressionDto
     public required IrExpressionDto Right { get; init; }
 }
 
-/// <summary>In the value of an <see cref="IrQualifierDto"/>: the context or record that is asked about. Its type is the one that has the qualifier.</summary>
+/// <summary>
+/// In the value of an <see cref="IrQualifierDto"/> or <see cref="IrRuleDto"/>: the context or record that it is about. Its type is the one
+/// that has the qualifier or rule.
+/// </summary>
 public sealed record IrThisDto : IrExpressionDto;
 
 /// <summary>

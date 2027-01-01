@@ -78,11 +78,14 @@
     <tr><td>The type <code>Bool</code></td><td>Literals and defaults <code>True</code> and <code>False</code>, and a <code>convert</code> from one to text.</td><td><a href="../Language/Semantics.md#s-bool-1">S-BOOL-1</a></td></tr>
     <tr><td><code>holds</code>, <code>comparison</code>, <code>not</code>, <code>logic</code></td><td>Working out a <code>Bool</code>, in a condition and in logic. The right side of a <code>logic</code> is worked out only if the left one doesn't settle it.</td><td><a href="../Language/Semantics.md#s-bool-2">S-BOOL-2</a></td></tr>
     <tr><td><code>qualifiers</code> of contexts and records, <code>qualifier</code>, <code>this</code></td><td>Working out the value of a qualifier each time it is used, with <code>this</code> as what is asked about, and its <code>arguments</code> as the qualifier's <code>parameters</code>. It never uses itself, so a compiler can also put its value in the place of each use.</td><td><a href="../Language/Semantics.md#s-qual-1">S-QUAL-1</a></td></tr>
+    <tr><td><code>always</code> of contexts</td><td>Checking contexts that logic created, and those it changed before each <code>evaluate</code> and at its end, and refusing starting contexts that break a rule. The program stops if a rule doesn't hold.</td><td><a href="../Language/Semantics.md#s-rule-1">S-RULE-1</a></td></tr>
+    <tr><td><code>verify</code></td><td>Checking this when the operation, what it evaluated and its children are done. It doesn't decide whether the operation occurs.</td><td><a href="../Language/Semantics.md#s-rule-2">S-RULE-2</a></td></tr>
   </table></div>
-  <div class="callout"><b><code>before</code> and <code>after</code> aren't refused by every older tool,</b> because the IR has had a place for them since 0.1.0. Rede.Compiler accepts them without checking for loops, and Rede.Net warns that it ignores them. Every other addition of 0.3.0 is refused by a tool that doesn't know it.</div>
+  <div class="callout"><b><code>before</code> and <code>after</code> aren't refused by every older tool,</b> because the IR has had a place for them since 0.1.0. Rede.Compiler accepts them without checking for loops, and Rede.Net warns that it ignores them. The same goes for <code>always</code>, a property that an older compiler would leave out without a word. Every other addition of 0.3.0 is refused by a tool that doesn't know it.</div>
   <h3>For anyone reading it</h3>
   <ul>
     <li><b>Check <code>irVersion</code> first,</b> and refuse a version you don't know. It is <code>1</code> now.</li>
+    <li><b>Check <code>languageVersion</code> too,</b> and refuse to compile or run a version you don't know. A later one can add properties that change what a program does, such as <code>always</code>.</li>
     <li><b>Compile only when <code>isComplete</code> is true.</b></li>
     <li><b>Refuse a <code>kind</code> you don't know,</b> with a clear error. A new kind can appear without a new version.</li>
     <li><b>Allow deep JSON.</b> Values can be up to 100 deep in source, and each can take a few levels of JSON. Many readers stop at 64 levels unless told otherwise. <code>rede-lang</code> itself allows 1000.</li>

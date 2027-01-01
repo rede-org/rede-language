@@ -29,6 +29,8 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 | [S-WHEN-1](#s-when-1) | A condition is checked when the operation's turn comes. |
 | [S-HIER-1](#s-hier-1) | Children are considered as part of their parent's turn, after its logic. |
 | [S-DEF-1](#s-def-1) | The default child occurs when no other child of its parent did. |
+| [S-RULE-1](#s-rule-1) | What a context says always holds is checked whenever an operation hands it over. |
+| [S-RULE-2](#s-rule-2) | What an operation verifies is checked when it is done. |
 | [S-AS-1](#s-as-1) | `value as Context` creates a new instance with that primary value. |
 | [S-INPUT-1](#s-input-1) | An operation's input contexts are the contexts that were evaluated, not copies. |
 | [S-CAP-1](#s-cap-1) | A capability's operation without logic is performed by a binding. |
@@ -200,7 +202,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 - **Rule:** Using a qualifier works out the values it is given, from left to right, and then its own value, with `this` as the context or record it is asked of. The result is a `Bool`. Nothing is changed, and no operation occurs because of it.
 - **Example:** With `this is even : => this % 2 = 0`, `when number is even` is the same condition as `when number % 2 = 0`.
-- **Details:** The data are read as they are at that moment ([S-DATA-1](#s-data-1)). If the qualifier belongs to the type of the primary value, `this` is the primary value. A division by zero counts where the qualifier is used: in a condition, the operation doesn't occur, and in logic, the program stops.
+- **Details:** The data are read as they are at that moment ([S-DATA-1](#s-data-1)). If the qualifier belongs to the type of the primary value, `this` is the primary value. A division by zero counts where the qualifier is used: in a condition, the operation doesn't occur, in logic, the program stops, and a rule doesn't hold ([S-RULE-1](#s-rule-1)).
 - **Why:** A condition can then say what it means, and the meaning is in one place.
 - **Analyzer:** Finds the qualifier by its words, and records which one it is. Rejects qualifiers that use themselves, so working one out always ends.
 - **Feature:** [L024](../Features/FeatureMap.html#L024) · **Grammar:** [G-QUAL-1](Grammar.md#g-qual-1), [G-QUAL-2](Grammar.md#g-qual-2) · **Since:** 0.3.0
@@ -223,7 +225,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 **Starting with contexts**
 
-- **Rule:** An application can be started with contexts, at most one of each type. Every operation that is `when initialized` occurs once if each context it requires was given and its other qualifications hold, even if more contexts were given. Before anything occurs, the runtime must check that each context is declared by the program and that its values suit its data. If not, the application must not start, and the error must say why.
+- **Rule:** An application can be started with contexts, at most one of each type. Every operation that is `when initialized` occurs once if each context it requires was given and its other qualifications hold, even if more contexts were given. Before anything occurs, the runtime must check that each context is declared by the program, that its values suit its data, and since 0.3.0 that what its type says always holds does ([S-RULE-1](#s-rule-1)). If not, the application must not start, and the error must say why.
 - **Example:** Started with `Settings` and `Production`, a program performs the operations that require nothing, only `Settings`, only `Production`, or both.
 - **Details:** This is looser than `evaluate`, which needs an exact match ([S-EVAL-2](#s-eval-2)). Operations that require the same context are given the same one. Data without a given value start at their defaults. Giving a context doesn't evaluate it.
 - **Why:** Several operations can then respond to different parts of what an application was started with. Conditions can keep them apart where they shouldn't overlap.
@@ -308,6 +310,30 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Why:** Other operations have to see the context that was evaluated, and not one that only looks like it. The difference shows as soon as one is changed.
 - **Analyzer:** Records each use with the parameter's name and type (IR kind `input`). Rejects a name that is neither the operation's own nor a type (`RL2014`).
 - **Feature:** [L003](../Features/FeatureMap.html#L003) · **Grammar:** [G-VAL-4](Grammar.md#g-val-4), [G-OP-2](Grammar.md#g-op-2) · **Since:** 0.1.0
+
+### S-RULE-1
+
+**What always holds**
+
+- **Rule:** Every `always` of a context's type must hold when the logic of an operation has created it. After the logic has changed a context, they must hold again before the logic's next `evaluate`, and when the logic ends, before any child is considered. If one doesn't hold, the program stops.
+- **Example:** With `always this(from) < this(until)`, an operation can set `from` and then `until`. Only the result of both has to hold.
+- **Details:** Creating includes `as`, arithmetic on a context, and a new context with its defaults. If several contexts were changed, they are checked in the order in which they were first changed, and each one's rules in the order of their declaration. Dividing by zero in a rule means that it doesn't hold. A context that exists only while a condition, a qualifier or a rule is worked out isn't checked.
+- **Stopping:** As in [S-ERR-1](#s-err-1), with an error that names the rule, the context with its data, and the operation. What already happened isn't undone.
+- **Why:** `when` ignores a case that doesn't apply, but a broken rule is a mistake in the program, and going on would hide it. Checking where control passes to other operations means that none of them sees a context that breaks its rules.
+- **Starting contexts:** An application must not start with one that breaks a rule ([S-INIT-2](#s-init-2)).
+- **Analyzer:** Checks that each rule is a valid `Bool`, and doesn't try to prove it. So tools must describe a rule as checked while running, and never as proven.
+- **Feature:** [L026](../Features/FeatureMap.html#L026) · **Grammar:** [G-RULE-1](Grammar.md#g-rule-1) · **Since:** 0.3.0
+
+### S-RULE-2
+
+**What an operation verifies**
+
+- **Rule:** When an operation has occurred, and everything that it evaluated and its children have finished, each `verify` must hold. They are worked out from the contexts that the operation was given, as they are then. If one doesn't hold, the program stops.
+- **Example:** With `verify balance is in credit`, an operation that evaluates a `Fee` is responsible for what the operations that respond to it do to the same `balance`.
+- **Details:** They are checked in the order in which they are written. Dividing by zero in one means that it doesn't hold. If the operation doesn't occur, nothing is checked. The `verify` of a child is checked when that child is done, so before its parent's. An external operation is done when its binding has finished.
+- **Stopping:** As in [S-ERR-1](#s-err-1), with an error that names the rule, its values and the operation.
+- **Analyzer:** As in [S-RULE-1](#s-rule-1).
+- **Feature:** [L026](../Features/FeatureMap.html#L026) · **Grammar:** [G-RULE-2](Grammar.md#g-rule-2) · **Since:** 0.3.0
 
 ---
 

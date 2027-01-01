@@ -1,0 +1,20 @@
+Balance :: Num : context;
+    this is in credit : => this >= 0;
+    always this is in crdit;
+    always this;
+    always in credit;
+    always;
+    always this >= 0, this < 10.
+
+Point :: Num : record x;
+    always this(x) > 0.
+
+Charge :: takes from a Balance : operation <balance>
+    verify balance, verify this is in credit, verify change >= 0, when verify balance >= 0?
+    change is balance + 1,
+    balance is change.
+
+Alone :: operation verify 1 = 1?
+    evaluate Balance.
+
+Other [Charge] :: operation default, verify balance is in credit.

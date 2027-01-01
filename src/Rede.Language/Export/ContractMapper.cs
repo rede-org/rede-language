@@ -93,6 +93,7 @@ public static class ContractMapper
                         IrWhenInitialized => (IrQualificationDto)new IrWhenInitializedDto { Location = ToDtoOrNull(q.Location) },
                         IrCondition condition => ToDto(condition),
                         IrHolds holds => new IrHoldsDto { Value = ToDto(holds.Value), Location = ToDtoOrNull(q.Location) },
+                        IrVerify verify => new IrVerifyDto { Value = ToDto(verify.Value), Location = ToDtoOrNull(q.Location) },
                         IrDefault => new IrDefaultDto { Location = ToDtoOrNull(q.Location) },
                         IrChildOf child => new IrChildOfDto { Operation = child.Parent.ToString(), Location = ToDtoOrNull(q.Location) },
                         IrDependence { IsNegated: false } with => new IrWithDto { Operation = with.Operation.ToString(), Location = ToDtoOrNull(q.Location) },
@@ -151,6 +152,7 @@ public static class ContractMapper
                 TypeLocation = ToDtoOrNull(f.TypeLocation),
             }),
         ],
+        Always = type.Rules.IsEmpty ? null : [.. type.Rules.Select(r => new IrRuleDto { Value = ToDto(r.Value), Location = ToDtoOrNull(r.Location) })],
         Qualifiers = type.Qualifiers.IsEmpty ? null :
         [
             .. type.Qualifiers.Select(q => new IrQualifierDto

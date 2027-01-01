@@ -5,7 +5,7 @@ main.rede(6,5): error RL2044: 'this is a' of 'Some Num' can't use itself: 'is a'
 main.rede(8,12): error RL1018: After 'this', a qualifier has words, with commas between them if needed, and then ':', but this is a comma without a word on each side.
 main.rede(9,13): error RL1018: After 'this', a qualifier has words, with commas between them if needed, and then ':', but this is '5'.
 main.rede(9,25): error RL1001: Expected 'this' but found ':'.
-main.rede(13,23): error RL2014: 'paid' isn't a name that this qualifier has, or a type; did you mean 'this(paid)'?
+main.rede(13,23): error RL2014: 'paid' isn't a name that can be used here, or a type; did you mean 'this(paid)'?
 main.rede(19,29): error RL2045: The context 'Shape' has no qualifier 'is full'; it has 'is empty'.
 main.rede(22,17): error RL2045: The context 'Some Num' has no qualifier 'is evn'; did you mean 'is even'?
 main.rede(22,37): error RL2045: The context 'Some Num' has no qualifier 'is large'; it has 'is even', 'is odd', 'is half' and others.
@@ -16,7 +16,7 @@ main.rede(23,5): error RL1016: Expected a name before 'is', with its details if 
 main.rede(24,25): error RL2014: 'even' isn't an input context of 'Unknown', a name given earlier in its logic, or a type.
 main.rede(26,68): error RL2045: A Num has no qualifier 'is quantity'; use '=' to compare values.
 main.rede(30,10): error RL2046: This can be read in 2 ways. Put parentheses around the value that is asked about, as in '(box) has a name'.
-main.rede(31,14): error RL2047: 'this' is what a qualifier is asked about, so it can be used only in the value of one.
+main.rede(31,14): error RL2047: 'this' is what a qualifier or a rule is about, so it can be used only in one of those.
 main.rede(35,29): error RL2045: The context 'Named' has no qualifier 'has a nam'; did you mean 'has a name'?
 main.rede(38,10): error RL1021: A comma here can be part of 'is new, when initialized' or come after a value. Parentheses show which one is meant.
 program (language 0.3.0, partial)

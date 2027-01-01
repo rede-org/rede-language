@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L026: Rules that must hold</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L026 · Rules that must hold</h1>
+  <p>Stage: <b>partly implemented</b>. Rules are written and checked while a program runs since language 0.3.0. <b>Proving</b> them before it runs is in design, for a later version.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L024">L024</a> and <a href="FeatureMap.html#L025">L025</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>A program can state what must be true, using qualifiers: a context says what always holds for it, and an operation says what holds when it is done. Each rule is checked while the program runs, and breaking one stops the program. Later, the checker will also try to prove each rule for every possible value.</p>
+  <div class="callout"><b>No rule is proven yet.</b> A program without errors can still break its rules when it runs. Tools should describe a rule as <b>checked while running</b>, and never as proven.</div>
+</section>
+
+<section id="agreed">
+  <h2>What is agreed</h2>
+  <p>By Lucas, 2027-01-01:</p>
+  <ul>
+    <li>Rules are written in the code, with qualifiers.</li>
+    <li>An operation can state verification qualifiers, and a context can state rules that always hold.</li>
+    <li>The checker goes through the program to verify that they hold in every logical scenario.</li>
+    <li>They are also enforced while the program runs. A rule that fails stops the program, which catches what couldn't be verified before.</li>
+    <li>In 0.3.0, <code>verify</code> on operations and <code>always</code> on contexts, checked while running. Not in 0.3.0: proving, and <code>always</code> on records.</li>
+  </ul>
+</section>
+
+<section id="questions">
+  <h2>Open questions</h2>
+  <p class="small">These are about proving, and what comes after 0.3.0. Each has a suggestion, which the rest of the page assumes until it is answered.</p>
+  <ol>
+    <li><b>Can records have <code>always</code> too?</b> Suggestion: yes, later. The rule would hold in every context that contains one. But records are copied and can be inside each other, so each copy and each context that has one would have to be checked. Until then, the context states it: <code>always this(start) is valid</code>.</li>
+    <li><b>Is a possible failure an error?</b> Suggestion: yes, if the checker finds values that the rules and conditions allow. This applies even if nothing in the program creates those values today, because an <code>evaluate</code> added later could. The fix is to state what was assumed.</li>
+    <li><b>Is a rule that can't be proven reported?</b> Suggestion: yes, as information. It isn't an error, and it must never look like a proof.</li>
+    <li><b>Are proven rules also checked while running?</b> Suggestion: yes at first, so that a mistake in the checker is noticed. Leaving them out can come later, for speed.</li>
+  </ol>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+<pre><code>Balance :: Num : context;
+    this is in credit : =&gt; this &gt;= 0;
+    this covers Num : amount =&gt; this &gt;= amount;
+    always this is in credit.
+
+Fee :: Num : context.
+
+Charge :: takes from a Balance what a Fee says : operation &lt;balance, fee&gt;
+    when balance covers fee, verify balance is in credit?
+        balance is balance - fee.</code></pre>
+  <p>Here <code>verify</code> repeats what <code>always</code> already requires, to show both forms. With <code>when balance &gt; 0</code> in place of the condition, a <code>balance</code> of 1 and a <code>fee</code> of 2 would stop the program. Proving would report that before it runs.</p>
+  <p>A rule can be any condition that <code>when</code> accepts. A qualifier is the better form, because its words say what is meant.</p>
+  <h3>Three kinds of condition</h3>
+  <div class="scroll"><table>
+    <tr><th>Written</th><th>Asks</th><th>If it is false</th></tr>
+    <tr><td><code>when</code>, on an operation</td><td>Does this operation apply?</td><td>It doesn't occur. That is normal.</td></tr>
+    <tr><td><code>verify</code>, on an operation</td><td>Did it do what it should?</td><td>A mistake in the program. It stops.</td></tr>
+    <tr><td><code>always</code>, on a context</td><td>Does this context still make sense?</td><td>A mistake in the program. It stops.</td></tr>
+  </table></div>
+  <ul>
+    <li><b><code>verify</code> covers one operation.</b> It says nothing about others that change the same context.</li>
+    <li><b><code>always</code> covers every operation,</b> including those added later. In Rede a program grows by adding operations, so this is the stronger of the two.</li>
+    <li><b>Input from outside is not a mistake in the program.</b> Use <code>when</code> or a <code>default</code> child to respond to it. A starting context that breaks an <code>always</code> is refused before anything occurs, like any value that doesn't suit its data (<a href="../Language/Semantics.md#s-init-2">S-INIT-2</a>).</li>
+  </ul>
+  <h3 id="when">When a rule is checked</h3>
+  <ul>
+    <li><b><code>always</code>:</b> when the logic of an operation creates the context, with its defaults included. After that, wherever an operation that changed it hands over: before each <code>evaluate</code>, and when its own logic ends, before its children. Between two statements it may be untrue, so <code>x</code> and <code>y</code> can be changed one after the other.</li>
+    <li><b><code>verify</code>:</b> when the operation is done, including everything that it evaluated and its children (<a href="../Language/Semantics.md#s-hier-1">S-HIER-1</a>).</li>
+    <li><b>Contexts that exist only while something is worked out</b> aren't checked. Otherwise <code>always this + 1 &gt; 0</code> would check the result of <code>this + 1</code>, and so itself, without end.</li>
+    <li><b>Dividing by zero in a rule counts as failing.</b> In <code>when</code> it means that the operation doesn't occur (<a href="../Language/Semantics.md#s-when-1">S-WHEN-1</a>). If a rule did the same, the failure would go unnoticed.</li>
+    <li><b>Stopping</b> is as in <a href="../Language/Semantics.md#s-err-1">S-ERR-1</a>. The error names the rule, the operation and the values. What already happened isn't undone.</li>
+  </ul>
+  <h3>What is reported</h3>
+  <div class="scroll"><table>
+    <tr><th>Written</th><th>Why it is an error</th></tr>
+    <tr><td><code>verify balance</code></td><td>The value isn't a <code>Bool</code> (<code>RL1014</code>)</td></tr>
+    <tr><td><code>Point :: Num : record x; always this(x) &gt; 0.</code></td><td>Only contexts can have one (<code>RL2048</code>)</td></tr>
+    <tr><td><code>verify this is in credit</code></td><td>An operation has no <code>this</code> (<code>RL2047</code>)</td></tr>
+    <tr><td><code>Report :: operation verify done</code></td><td>A rule doesn't say when the operation occurs (<code>RL1011</code>)</td></tr>
+    <tr><td><code>operation default, verify done</code></td><td><code>default</code> stands alone (<code>RL2041</code>). The parent can verify it.</td></tr>
+  </table></div>
+  <h3 id="proving">What proving will answer</h3>
+  <p>In design, for a later version.</p>
+  <div class="scroll"><table>
+    <tr><th>Result</th><th>Meaning</th><th>Shown as</th></tr>
+    <tr><td><b>Proven</b></td><td>It holds for every value that the rules and conditions allow</td><td>Nothing to do</td></tr>
+    <tr><td><b>Can fail</b></td><td>There are allowed values for which it doesn't hold</td><td>An error, with the values</td></tr>
+    <tr><td><b>Not proven</b></td><td>The checker couldn't decide</td><td>Information: checked only while running</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it settles</th></tr>
+    <tr><td><a href="../Language/Grammar.md#g-rule-1">G-RULE-1</a></td><td>How <code>always</code> is declared</td></tr>
+    <tr><td><a href="../Language/Grammar.md#g-rule-2">G-RULE-2</a></td><td>How <code>verify</code> is declared</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-rule-1">S-RULE-1</a></td><td>When <code>always</code> is checked</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-rule-2">S-RULE-2</a></td><td>When <code>verify</code> is checked</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-qual-1">S-QUAL-1</a></td><td>Changed: a division by zero in a qualifier that a rule uses</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-init-2">S-INIT-2</a></td><td>Changed: starting contexts that break a rule</td></tr>
+  </table></div>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p>Rules are values, and are read and checked like conditions. In the IR, a context lists its rules in <code>always</code>, each with a <code>value</code> that uses <code>this</code>. What an operation verifies is a qualification of kind <code>verify</code>:</p>
+<pre><code>{ "kind": "verify", "value": { "kind": "qualifier", "dataType": "$app:Balance", "phrase": "is in credit", … } }</code></pre>
+  <p>A runtime can keep a list of the contexts that the logic in progress has changed, and check those before an <code>evaluate</code> and at the end. Every change goes through a <code>change</code> statement of that logic, so nothing can be missed, even if a context has several names.</p>
+  <h3>How proving is planned</h3>
+  <p>The checker looks at one operation at a time, and never has to follow every path through the program.</p>
+  <ol>
+    <li><b>At the start</b> it assumes each context's <code>always</code> rules and the operation's conditions.</li>
+    <li><b>It follows the logic,</b> one statement after another.</li>
+    <li><b>At an <code>evaluate</code></b> it finds every operation that could respond, and forgets what they could change. It then assumes only what their rules promise. This works for operations that cause themselves too.</li>
+    <li><b>At the end</b> it asks a solver for values that break a rule. If there are none, the rule is proven.</li>
+  </ol>
+  <p>Operations without a stated order may occur in any order, so a proof must not depend on the one that the compiler chose (<a href="../Language/Semantics.md#s-ord-1">S-ORD-1</a>). It must also allow for one context being given twice (<a href="../Language/Semantics.md#s-input-1">S-INPUT-1</a>), and for the rounding of <code>/</code> (<a href="../Language/Semantics.md#s-num-2">S-NUM-2</a>).</p>
+  <h3>What can usually be proven</h3>
+  <div class="scroll"><table>
+    <tr><th>Usually</th><th>Sometimes</th><th>Only while running, for now</th></tr>
+    <tr>
+      <td>Adding, subtracting, comparing, <code>Bool</code>, and multiplying or dividing by a written number</td>
+      <td>Multiplying or dividing two unknown values, <code>%</code>, and rules about text</td>
+      <td>What the solver can't decide, and results that depend on an operation without rules of its own</td>
+    </tr>
+  </table></div>
+  <p>0.3.0 is a good base: one operation occurs at a time, qualifiers always end and change nothing, and a binding can't change state yet (<a href="../Language/Semantics.md#s-cap-1">S-CAP-1</a>).</p>
+  <h3>The IR and other projects</h3>
+  <ul>
+    <li><b>A compiler must not leave a rule out unnoticed.</b> <code>verify</code> is a new kind, which a compiler that doesn't know it refuses. <code>always</code> is a new property of a context, which such a compiler would ignore. So a compiler has to refuse a <code>languageVersion</code> it doesn't know (<a href="FeatureMap.html#T002">T002</a>).</li>
+    <li><b>Later, the result of proving each rule is in the checker's output,</b> so that Reder and scripts can show it.</li>
+    <li><b>Rede.Compiler</b> carries the rules into the bytecode, and <b>Rede.Net</b> checks them while running.</li>
+    <li><b>The same program must give the same result on every computer.</b> So the solver's version is fixed, and its limit counts work and not time.</li>
+    <li><b>A solver such as Z3 is a native library.</b> It would be this project's first, in a package for each platform. Whether it is part of <code>rede-lang</code> or an optional part is still to be decided.</li>
+  </ul>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>Reading them</td><td><code>ParseQualification</code> and <code>ParseDataTypeDeclaration</code> in <code>Syntax/Parser.cs</code></td></tr>
+    <tr><td>Checking them</td><td><code>BindRules</code> and <code>BindHolding</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>What they become</td><td><code>IrRule</code> and <code>IrVerify</code> in <code>Ir/IrNodes.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance cases:</b> <code>rules</code> and <code>rules-errors</code>.</li>
+    <li><b>Unit tests:</b> <code>RuleTests</code>.</li>
+    <li><b>Checking while a program runs</b> is tested in Rede.Net, once it is built there.</li>
+  </ul>
+  <h3>What it means for tests</h3>
+  <ul>
+    <li><b>Most tests of single operations</b> can become rules. A rule that isn't proven can be tried with many generated values.</li>
+    <li><b>Some examples stay useful,</b> where a rule would only repeat the logic, such as a table of tax rates.</li>
+    <li><b>Much of how operations work together</b> is covered by the graph and the rules. Each binding still needs tests of its own.</li>
+  </ul>
+  <p>This is part of the feature map's open question on <a href="FeatureMap.html#open">how Rede programs are tested</a>.</p>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>Only what is stated is proven,</b> not what was meant.</li>
+    <li><b>A rule isn't checked if its operation never occurs,</b> and a proof doesn't say that an operation ever finishes.</li>
+    <li><b>A rule that isn't proven</b> is checked only for what actually runs.</li>
+    <li>A program can't add a rule to a capability's type, as with qualifiers (<a href="FeatureMap.html#L024">L024</a>).</li>
+    <li>A rule can be removed like any other code. Reder plans to lock rules, so that this needs a review.</li>
+  </ul>
+  <p>What should be possible beyond this is in the feature map's <a href="FeatureMap.html#goals">goals</a>.</p>
+  <h3>Tried so far</h3>
+  <p>A version of <code>Charge</code>, and a transfer between two balances, were translated by hand for the Z3 solver. It found the failing values for <code>when balance &gt; 0</code>, and proved the rule with the corrected condition. It also proved that the transfer keeps the total. No part of proving has been built.</p>
+</section>
+</main>
+</body>
+</html>

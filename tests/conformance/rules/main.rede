@@ -1,0 +1,25 @@
+Balance :: Num : context;
+    this is in credit : => this >= 0;
+    this covers Num : amount => this >= amount;
+    always this is in credit.
+
+Fee :: a Num : context;
+    always this > 0;
+    always this % 1 = 0.
+
+Span :: Num, Num : context from, until[1];
+    always this(from) < this(until).
+
+Start :: operation when initialized?
+    evaluate <10 as Balance, 3 as Fee>.
+
+Charge :: takes from a Balance what a Fee says : operation <balance, fee>
+    when balance covers fee, verify balance is in credit, verify balance >= 0 && not fee = 0?
+    balance is balance - fee.
+
+Charged [Charge] :: operation verify balance is in credit?
+    evaluate "Charged." as Console Message.
+
+Show Balance :: shows a Balance : operation <balance>
+    verify balance is in credit?
+    evaluate balance to String as Console Message.

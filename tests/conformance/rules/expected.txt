@@ -1,0 +1,113 @@
+program (language 0.3.0, complete)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Balance "Num"
+    field itself : Num (primary), default 0
+    qualifier "is in credit"
+      greater or equal
+        read itself : Num
+          this : $app:Balance
+        literal Num 0
+    qualifier "covers Num"
+      parameter amount : Num
+      greater or equal
+        read itself : Num
+          this : $app:Balance
+        input amount : Num
+    always
+      qualifier "is in credit" of $app:Balance
+        this : $app:Balance
+  context $app:Fee "a Num"
+    field itself : Num (primary), default 0
+    always
+      greater
+        read itself : Num
+          this : $app:Fee
+        literal Num 0
+    always
+      equal
+        read itself : Num
+          operator remainder : $app:Fee
+            this : $app:Fee
+            literal Num 1
+        literal Num 0
+  context $app:Span "Num, Num"
+    field from : Num, default 0
+    field until : Num, default 1 (stand-in)
+    always
+      less
+        read from : Num
+          this : $app:Span
+        read until : Num
+          this : $app:Span
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Start
+    depends on $app:Balance, $app:Fee
+    when initialized
+    body
+      evaluate
+        together
+          as $app:Balance
+            literal Num 10
+          as $app:Fee
+            literal Num 3
+  operation $app:Charge "takes from a Balance what a Fee says"
+    depends on $app:Balance, $app:Fee
+    parameter balance : $app:Balance
+    parameter fee : $app:Fee
+    when
+      qualifier "covers Num" of $app:Balance
+        input balance : $app:Balance
+        read itself : Num
+          input fee : $app:Fee
+    verify
+      qualifier "is in credit" of $app:Balance
+        input balance : $app:Balance
+    verify
+      and
+        greater or equal
+          read itself : Num
+            input balance : $app:Balance
+          literal Num 0
+        not
+          equal
+            read itself : Num
+              input fee : $app:Fee
+            literal Num 0
+    body
+      change
+        read itself : Num
+          input balance : $app:Balance
+        read itself : Num
+          operator subtract : $app:Balance
+            input balance : $app:Balance
+            read itself : Num
+              input fee : $app:Fee
+  operation $app:Charged
+    depends on $app:Charge, $app:Balance, rede.console:Console Message
+    child of $app:Charge
+    verify
+      qualifier "is in credit" of $app:Balance
+        input balance : $app:Balance
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Charged."
+  operation $app:Show Balance "shows a Balance"
+    depends on $app:Balance, rede.console:Console Message
+    parameter balance : $app:Balance
+    verify
+      qualifier "is in credit" of $app:Balance
+        input balance : $app:Balance
+    body
+      evaluate
+        as rede.console:Console Message
+          convert : String
+            read itself : Num
+              input balance : $app:Balance
+0 error(s), 0 warning(s)

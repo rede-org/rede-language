@@ -87,6 +87,7 @@ public class LosslessSyntaxTests
     [InlineData("A :: a B : operation <b>? b is 1, b (x) ( y , z ) is { 1 , itself `c` }, b(x is 2, b + 1 is 3, (b) is, is b, b(x, y)(z) is {}, 5 is {1.")]
     [InlineData("A :: a B : operation <b>? c is B, d is B [ ], evaluate e is B [1, x [2] , y[P [ z[3]]]], evaluate f is, evaluate is 5, evaluate b(x) is 5, B [1, , B [x[, B[.")]
     [InlineData("A :: a B : operation <b> before all , after `c` C  D, before, after all all, with C, without `c` D E, with, without all, before all.\nE :: operation after\nF :: operation before all")]
+    [InlineData("A :: a B : context; always this > 1 ;always; always a, b; this a : => 1. C :: A : operation <d> verify d, verify , when verify? verify is always")]
     [InlineData("A :: a B : context; this a Num , b A : c , d => c a 1 + 2, b  this ; this a A : e => True 3; this b : f. C :: A : operation <d> when d a 1, b d, when d a 1, when d a (2) , 3? e is d a d, f is 1")]
     [InlineData("A :: a B : context; this is a, b : => this(c) = 1; this , x : (y) => ; this: . C :: A : operation <d> when d is a, b, when d is a, d is so much? d is d is a, b, evaluate <d is a, b> [d")]
     [InlineData("A :: a B : operation <b> when not b && b(c) >= 1 || (b = True), when 1 < 2 < 3 && not, when b is 2 : x? b is b > 1 = 2 & 1 | || &&, evaluate <b > 1>")]
