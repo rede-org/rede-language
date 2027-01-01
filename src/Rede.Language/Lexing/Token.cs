@@ -90,6 +90,12 @@ public enum TokenKind
     /// <summary><c>this</c>, a keyword since 0.3.0.</summary>
     ThisKeyword,
 
+    /// <summary><c>verify</c>, a keyword since 0.3.0.</summary>
+    VerifyKeyword,
+
+    /// <summary><c>always</c>, a keyword since 0.3.0.</summary>
+    AlwaysKeyword,
+
     /// <summary><c>True</c>, a keyword since 0.3.0.</summary>
     TrueKeyword,
 
@@ -304,6 +310,8 @@ public static class TokenFacts
         "without" when languageVersion >= LanguageVersion.V0_3_0 => TokenKind.WithoutKeyword,
         "default" when languageVersion >= LanguageVersion.V0_3_0 => TokenKind.DefaultKeyword,
         "this" when languageVersion >= LanguageVersion.V0_3_0 => TokenKind.ThisKeyword,
+        "verify" when languageVersion >= LanguageVersion.V0_3_0 => TokenKind.VerifyKeyword,
+        "always" when languageVersion >= LanguageVersion.V0_3_0 => TokenKind.AlwaysKeyword,
         "True" when languageVersion >= LanguageVersion.V0_3_0 => TokenKind.TrueKeyword,
         "False" when languageVersion >= LanguageVersion.V0_3_0 => TokenKind.FalseKeyword,
         _ => null,
@@ -345,6 +353,8 @@ public static class TokenFacts
         TokenKind.WithoutKeyword => "'without'",
         TokenKind.DefaultKeyword => "'default'",
         TokenKind.ThisKeyword => "'this'",
+        TokenKind.VerifyKeyword => "'verify'",
+        TokenKind.AlwaysKeyword => "'always'",
         TokenKind.TrueKeyword => "'True'",
         TokenKind.FalseKeyword => "'False'",
         TokenKind.Question => "'?'",

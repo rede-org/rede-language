@@ -100,6 +100,9 @@ public sealed record IrDataType(
     /// <summary>G-QUAL-1: the questions that can be asked about it.</summary>
     public ImmutableArray<IrQualifier> Qualifiers { get; init; } = [];
 
+    /// <summary>G-RULE-1: what must always hold for it. Only a context has any.</summary>
+    public ImmutableArray<IrRule> Rules { get; init; } = [];
+
     public RedeType Type => RedeType.Named(Id.ToString());
 }
 
@@ -198,6 +201,12 @@ public sealed record IrCondition(
 /// <summary>G-OP-4, G-VAL-10: <c>when value</c>, where the value is of type <c>Bool</c> and isn't an <see cref="IrCondition"/>.</summary>
 public sealed record IrHolds(IrExpression Value, SourceLocation? Location) : IrQualification(Location);
 
+/// <summary>G-RULE-1: a <c>Bool</c> that must always be <c>True</c> for a context, which is an <see cref="IrThis"/> in it (S-RULE-1).</summary>
+public sealed record IrRule(IrExpression Value, SourceLocation? Location);
+
+/// <summary>G-RULE-2: a <c>Bool</c> that must be <c>True</c> when the operation is done (S-RULE-2). It has no part in whether the operation occurs.</summary>
+public sealed record IrVerify(IrExpression Value, SourceLocation? Location) : IrQualification(Location);
+
 // ---- Procedural code (operation bodies) ----
 
 public abstract record IrStatement(SourceLocation? Location);
@@ -294,7 +303,7 @@ public sealed record IrNot(IrExpression Value, SourceLocation? Location) : IrExp
 /// </summary>
 public sealed record IrLogic(bool IsOr, IrExpression Left, IrExpression Right, SourceLocation? Location) : IrExpression(RedeType.Bool, Location);
 
-/// <summary>G-QUAL-1: what a qualifier is asked about, in the value of the qualifier.</summary>
+/// <summary>What a qualifier or an <see cref="IrRule"/> is about, in its value (G-QUAL-1, G-RULE-1).</summary>
 public sealed record IrThis(RedeType Type, SourceLocation? Location) : IrExpression(Type, Location);
 
 /// <summary>

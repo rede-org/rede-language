@@ -100,7 +100,8 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor RecursiveQualifier = Error("RL2044", "'this {0}' of '{1}' can't use itself: {2}."); // G-QUAL-1
     public static readonly DiagnosticDescriptor UnknownQualifier = Error("RL2045", "{0} has no qualifier '{1}'{2}"); // G-QUAL-2
     public static readonly DiagnosticDescriptor AmbiguousQualifier = Error("RL2046", "This can be read in {0} ways. Put parentheses around the value that is asked about, as in '({1}) {2}'."); // G-QUAL-2
-    public static readonly DiagnosticDescriptor MisplacedThis = Error("RL2047", "'this' is what a qualifier is asked about, so it can be used only in the value of one."); // G-QUAL-1
+    public static readonly DiagnosticDescriptor MisplacedThis = Error("RL2047", "'this' is what a qualifier or a rule is about, so it can be used only in one of those."); // G-QUAL-1, G-RULE-1
+    public static readonly DiagnosticDescriptor RuleOfRecord = Error("RL2048", "'{0}' is a record, and only contexts can have an 'always'. Give one to each context that has such a record."); // G-RULE-1
 
     // ---- RL3xxx: capabilities ----
     public static readonly DiagnosticDescriptor DuplicateCapability = Error("RL3001", "Capability '{0}' is included more than once.");

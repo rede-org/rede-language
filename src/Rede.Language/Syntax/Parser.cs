@@ -412,7 +412,7 @@ internal sealed class Parser
         }
     }
 
-    /// <summary>G-DATA-1: the rest of <c>name :: [description :] (context | record) [data-names] { ; qualifier } .</c></summary>
+    /// <summary>G-DATA-1: the rest of <c>name :: [description :] (context | record) [data-names] { ; (qualifier | rule) } .</c></summary>
     private DataTypeDeclarationSyntax ParseDataTypeRest(
         ImmutableArray<Token> nameWords, ParentSyntax? parent, Token doubleColon, ImmutableArray<Token> description, Token? colon, Token kindKeyword)
     {
@@ -429,21 +429,23 @@ internal sealed class Parser
             }
         }
 
-        var qualifiers = ImmutableArray.CreateBuilder<QualifierSyntax>();
+        var members = ImmutableArray.CreateBuilder<DataTypeMemberSyntax>();
         while (Current.Kind == TokenKind.Semicolon)
         {
-            qualifiers.Add(ParseQualifier());
+            var semicolon = NextToken();
+            members.Add(AtLaterKeyword("always", TokenKind.AlwaysKeyword)
+                ? new AlwaysSyntax(semicolon, NextToken(), ParseMemberValue())
+                : ParseQualifier(semicolon));
         }
 
         var period = MatchTerminator();
         return new DataTypeDeclarationSyntax(
-            nameWords, parent, doubleColon, description, colon, kindKeyword, dataNames.ToImmutable(), separators.ToImmutable(), qualifiers.ToImmutable(), period);
+            nameWords, parent, doubleColon, description, colon, kindKeyword, dataNames.ToImmutable(), separators.ToImmutable(), members.ToImmutable(), period);
     }
 
     /// <summary>G-QUAL-1: <c>; this phrase : [names] =&gt; value</c></summary>
-    private QualifierSyntax ParseQualifier()
+    private QualifierSyntax ParseQualifier(Token semicolon)
     {
-        var semicolon = NextToken();
         var thisKeyword = AtLaterKeyword("this", TokenKind.ThisKeyword)
             ? NextToken()
             : Missing(TokenKind.ThisKeyword, DiagnosticDescriptors.ExpectedToken, TokenFacts.GetDisplayName(TokenKind.ThisKeyword));
@@ -465,7 +467,7 @@ internal sealed class Parser
         {
             Report(DiagnosticDescriptors.InvalidPhrase, Current.Span, TokenFacts.Describe(Current));
             isValid = false;
-            SkipTokensUntil(() => Current.Kind is TokenKind.Colon or TokenKind.Arrow || AtQualifierEnd());
+            SkipTokensUntil(() => Current.Kind is TokenKind.Colon or TokenKind.Arrow || AtMemberEnd());
         }
 
         var phrase = isValid ? new QualifierPhrase(words.ToImmutable(), _phrases.TypeNames) : null;
@@ -496,18 +498,23 @@ internal sealed class Parser
         }
 
         var arrow = Match(TokenKind.Arrow);
-        var value = ParseWithin(CommaUse.Nothing, ParseExpression);
-        if (!AtQualifierEnd())
-        {
-            // The qualifiers after this one must be found even while their phrases, which this value may use, aren't known.
-            Report(DiagnosticDescriptors.ExpectedToken, Current.Span, "';' or '.'", TokenFacts.Describe(Current));
-            SkipTokensUntil(AtQualifierEnd);
-        }
-
-        return new QualifierSyntax(semicolon, thisKeyword, words.ToImmutable(), phrase, colon, names.ToImmutable(), separators.ToImmutable(), arrow, value);
+        return new QualifierSyntax(semicolon, thisKeyword, words.ToImmutable(), phrase, colon, names.ToImmutable(), separators.ToImmutable(), arrow, ParseMemberValue());
     }
 
-    private bool AtQualifierEnd() => Current.Kind is TokenKind.Semicolon or TokenKind.Period or TokenKind.EndOfFile || AtDeclarationStart();
+    private ExpressionSyntax ParseMemberValue()
+    {
+        var value = ParseWithin(CommaUse.Nothing, ParseExpression);
+        if (!AtMemberEnd())
+        {
+            // The qualifiers after this must be found even while their phrases, which this value may use, aren't known.
+            Report(DiagnosticDescriptors.ExpectedToken, Current.Span, "';' or '.'", TokenFacts.Describe(Current));
+            SkipTokensUntil(AtMemberEnd);
+        }
+
+        return value;
+    }
+
+    private bool AtMemberEnd() => Current.Kind is TokenKind.Semicolon or TokenKind.Period or TokenKind.EndOfFile || AtDeclarationStart();
 
     /// <summary>Whether this qualifier has a '=&gt;' further on.</summary>
     private bool ArrowFollows()
@@ -674,7 +681,7 @@ internal sealed class Parser
         return new ParameterListSyntax(lessThan, names.ToImmutable(), separators.ToImmutable(), greaterThan);
     }
 
-    private bool AtQualification() => Current.Kind == TokenKind.WhenKeyword || AtOrder() || AtDependence() || AtDefault();
+    private bool AtQualification() => Current.Kind == TokenKind.WhenKeyword || AtOrder() || AtDependence() || AtDefault() || AtVerify();
 
     private bool AtOrder() => AtLaterKeyword("before", TokenKind.BeforeKeyword) || AtLaterKeyword("after", TokenKind.AfterKeyword);
 
@@ -682,9 +689,12 @@ internal sealed class Parser
 
     private bool AtDefault() => AtLaterKeyword("default", TokenKind.DefaultKeyword);
 
+    private bool AtVerify() => AtLaterKeyword("verify", TokenKind.VerifyKeyword);
+
     /// <summary>
     /// G-OP-3, G-OP-4: <c>when initialized</c>, or <c>when value</c>. G-OP-5: <c>before</c> or
     /// <c>after</c>, and <c>all</c> or a name. G-OP-6: <c>with</c> or <c>without</c>, and a name. G-OP-8: <c>default</c>.
+    /// G-RULE-2: <c>verify value</c>.
     /// </summary>
     private QualificationSyntax ParseQualification()
     {
@@ -704,6 +714,11 @@ internal sealed class Parser
         if (AtDefault())
         {
             return new DefaultSyntax(null, NextToken());
+        }
+
+        if (AtVerify())
+        {
+            return new VerifySyntax(NextToken(), ParseWithin(CommaUse.Qualifications, ParseExpression));
         }
 
         var when = Current.Kind == TokenKind.WhenKeyword

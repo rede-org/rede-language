@@ -125,6 +125,9 @@ public enum LanguageFeature
 
     /// <summary>L024: qualifiers on contexts and records.</summary>
     Qualifiers,
+
+    /// <summary>L026: <c>verify</c> and <c>always</c>.</summary>
+    Rules,
 }
 
 public static class LanguageFeatures
@@ -156,6 +159,7 @@ public static class LanguageFeatures
         LanguageFeature.OrderingOperations => "Ordering operations with 'before' and 'after'",
         LanguageFeature.DependingOnOperations => "Depending on another operation with 'with' or 'without'",
         LanguageFeature.Qualifiers => "A qualifier",
+        LanguageFeature.Rules => "A rule that must hold",
         LanguageFeature.Logic => "A comparison or logic as a value",
         LanguageFeature.BoolValues => "'True' or 'False'",
         LanguageFeature.DefaultOperations => "'default'",

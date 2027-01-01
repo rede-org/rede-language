@@ -1,0 +1,4 @@
+{
+  "status": "active",
+  "description": "Rules that must hold (G-RULE-1, G-RULE-2): always on contexts, and verify on operations."
+}

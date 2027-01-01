@@ -236,6 +236,28 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Since:** 0.3.0
 - **Status:** Implemented
 
+### `verify`
+
+- **Kind:** keyword
+- **Spelling:** `verify`
+- **Token:** `TokenKind.VerifyKeyword`
+- **Meaning:** A qualification: what must be true when the operation is done. Otherwise the program stops.
+- **Used in:** [G-RULE-2](Grammar.md#g-rule-2), [S-RULE-2](Semantics.md#s-rule-2)
+- **Example:** `verify balance is in credit`
+- **Since:** 0.3.0
+- **Status:** Implemented
+
+### `always`
+
+- **Kind:** keyword
+- **Spelling:** `always`
+- **Token:** `TokenKind.AlwaysKeyword`
+- **Meaning:** After a `;` in a context: what must be true for every context of this type. Otherwise the program stops.
+- **Used in:** [G-RULE-1](Grammar.md#g-rule-1), [S-RULE-1](Semantics.md#s-rule-1)
+- **Example:** `always this >= 0`
+- **Since:** 0.3.0
+- **Status:** Implemented
+
 ### `True`, `False`
 
 - **Kind:** keywords
@@ -252,7 +274,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Kind:** keyword
 - **Spelling:** `this`
 - **Token:** `TokenKind.ThisKeyword`
-- **Meaning:** Begins a qualifier, and in its value is the context or record that is asked. Before 0.3.0, it is an ordinary word.
+- **Meaning:** Begins a qualifier, and in its value is the context or record that is asked. In an `always`, it is the context. Before 0.3.0, it is an ordinary word.
 - **Used in:** [G-QUAL-1](Grammar.md#g-qual-1)
 - **Example:** `this is even : => this % 2 = 0`
 - **Since:** 0.3.0
@@ -473,7 +495,7 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Kind:** symbol
 - **Spelling:** `;`
 - **Token:** `TokenKind.Semicolon`
-- **Meaning:** Comes before each qualifier of a context or record.
+- **Meaning:** Comes before each qualifier of a context or record, and each rule of a context.
 - **Used in:** [G-QUAL-1](Grammar.md#g-qual-1)
 - **Example:** `Some Num :: Num : context; this is even : => this % 2 = 0.`
 - **Since:** 0.3.0

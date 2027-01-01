@@ -91,7 +91,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   word-start   = ? a letter ? | "_" ;
   word-part    = ? a letter or digit ? | "_" ;
   ```
-- **Meaning:** Words are the building blocks of names and data names. A word that spells a [keyword](Glossary.md#keywords) is that keyword instead. Keywords are case-sensitive, and all but `True` and `False` are lowercase, so `Context` is an ordinary word. `is`, `to` and `not` are keywords since 0.2.0, and `before`, `after`, `all`, `with`, `without`, `default`, `this`, `True` and `False` since 0.3.0. A program or capability written for an earlier version can still use them in names.
+- **Meaning:** Words are the building blocks of names and data names. A word that spells a [keyword](Glossary.md#keywords) is that keyword instead. Keywords are case-sensitive, and all but `True` and `False` are lowercase, so `Context` is an ordinary word. `is`, `to` and `not` are keywords since 0.2.0, and `before`, `after`, `all`, `with`, `without`, `default`, `this`, `verify`, `always`, `True` and `False` since 0.3.0. A program or capability written for an earlier version can still use them in names.
 - **Semantics:** none
 - **Constraints:** none beyond the syntax. A declared name that contains a keyword is an error at that keyword (**RL1001**). Any other character outside a description or comment is an error (**RL0001**).
 - **Valid examples:** `Position`, `x`, `_count2`, `Größe`
@@ -268,9 +268,9 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Syntax:**
   ```ebnf
   data-type-declaration = declaration-head , data-type-rest ;
-  data-type-rest        = ( "context" | "record" ) , [ data-names ] , { ";" , qualifier } , "." ;
+  data-type-rest        = ( "context" | "record" ) , [ data-names ] , { ";" , ( qualifier | always ) } , "." ;
   ```
-- **Meaning:** Declares a **context** or **record** type named `name`. The description (optional, see [G-PROG-1](#g-prog-1)) says, in prose, what the type holds; the type names it mentions are the types of its data ([G-DATA-2](#g-data-2)). The data names that follow name those values in order ([G-DATA-3](#g-data-3)). Contexts and records are written identically; `context` or `record` decides which it is. Since 0.3.0, qualifiers can follow, each after a `;` ([G-QUAL-1](#g-qual-1)). Declaring a type doesn't create an instance.
+- **Meaning:** Declares a **context** or **record** type named `name`. The description (optional, see [G-PROG-1](#g-prog-1)) says, in prose, what the type holds; the type names it mentions are the types of its data ([G-DATA-2](#g-data-2)). The data names that follow name those values in order ([G-DATA-3](#g-data-3)). Contexts and records are written identically; `context` or `record` decides which it is. Since 0.3.0, qualifiers ([G-QUAL-1](#g-qual-1)) and rules ([G-RULE-1](#g-rule-1)) can follow, each after a `;`. Declaring a type doesn't create an instance.
 - **Semantics:** [S-MODEL-1](Semantics.md#s-model-1) (contexts versus records), [S-STATE-1](Semantics.md#s-state-1) (default values)
 - **Constraints:** see G-DATA-2 to G-DATA-4. Syntax errors: a missing `::`, `:` or `.` (**RL1001**), a word other than `context`, `record` or `operation` after the `:` (**RL1003**). After an error, parsing resumes at the next declaration; a missing `.` never swallows the following declaration.
 - **Valid examples** (from *A General Introduction to Contextual Programming*, 2.1, which writes `Int` for `Num`):
@@ -408,7 +408,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - A type can't have two qualifiers with the same phrase, even if the types in it differ (**RL2043**).
   - A qualifier can't use itself, directly or through others (**RL2044**).
   - Without parameters, nothing is written between `:` and `=>`. `()` is an error (**RL1019**).
-  - `this` is used only in the value of a qualifier (**RL2047**), and the type's data only through it, as in `this(x)` (**RL2014** otherwise).
+  - `this` is used only in the value of a qualifier, or in an `always` (**RL2047**), and the type's data only through it, as in `this(x)` (**RL2014** otherwise).
   - It needs language 0.3.0 (**RL9002**).
   - An operation can't have qualifiers.
 - **Valid examples:**
@@ -423,6 +423,33 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Since:** 0.3.0
 - **Status:** Implemented
 - **Conformance:** `qualifiers`, `qualifiers-errors`
+
+### G-RULE-1
+
+**What always holds for a context**
+
+- **Syntax:**
+  ```ebnf
+  data-type-rest = ( "context" | "record" ) , [ data-names ] , { ";" , ( qualifier | always ) } , "." ;
+  always         = "always" , value ;
+  ```
+- **Meaning:** States what must be true for every context of this type, whichever operation creates or changes it. `this` is the context. A type can have several, and all must hold.
+- **Semantics:** [S-RULE-1](Semantics.md#s-rule-1)
+- **Constraints:**
+  - The value must be a `Bool`, or stand for one, as after `when` (**RL1014**). It can use `this`, types and literals.
+  - Only a context can have one (**RL2048**). A rule about a record belongs to the contexts that have it: `always this(start) is valid`.
+  - It needs language 0.3.0 (**RL9002**).
+- **Valid examples:**
+  - `Balance :: Num : context; always this >= 0.`
+  - `Balance :: Num : context; this is in credit : => this >= 0; always this is in credit.`
+- **Invalid examples:**
+  - `always is in credit`: it has to say what is in credit, which is `this`.
+  - `Point :: Num : record x; always this(x) > 0.`: a record can't have one (RL2048).
+- **Produces:** `IrRule`, one of the `rules` of an `IrDataType` (`always` in the JSON)
+- **Feature:** [L026](../Features/FeatureMap.html#L026)
+- **Since:** 0.3.0
+- **Status:** Implemented
+- **Conformance:** `rules`, `rules-errors`
 
 ---
 
@@ -659,6 +686,32 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Since:** 0.3.0
 - **Status:** Implemented
 - **Conformance:** `default-operations`, `default-operations-errors`
+
+### G-RULE-2
+
+**What an operation verifies**
+
+- **Syntax:**
+  ```ebnf
+  qualification = "verify" , value ;
+  ```
+- **Meaning:** States what must be true when the operation is done. It stands among the qualifications, but doesn't decide whether the operation occurs. An operation can have several, and all must hold.
+- **Semantics:** [S-RULE-2](Semantics.md#s-rule-2)
+- **Constraints:**
+  - The value must be a `Bool`, or stand for one, as after `when` (**RL1014**). It can use the contexts that the operation was given, but not what its logic names.
+  - It doesn't say when an operation occurs, so that has to be stated too (**RL1011**).
+  - A `default` child can't have one, because `default` stands alone (**RL2041**). Its parent can.
+  - It needs language 0.3.0 (**RL9002**).
+- **Valid examples:**
+  - `Charge :: a Balance, a Fee : operation <balance, fee> when balance covers fee, verify balance is in credit? balance is balance - fee.`
+- **Invalid examples:**
+  - `when verify balance >= 0`: `verify` takes the place of `when`.
+  - `verify balance`: a number isn't a `Bool` (RL1014).
+- **Produces:** `IrVerify`, one of the `IrOperation`'s `qualifications`
+- **Feature:** [L026](../Features/FeatureMap.html#L026)
+- **Since:** 0.3.0
+- **Status:** Implemented
+- **Conformance:** `rules`, `rules-errors`
 
 ---
 

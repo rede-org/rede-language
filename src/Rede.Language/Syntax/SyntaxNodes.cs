@@ -174,7 +174,7 @@ public abstract class DeclarationSyntax(
     }
 }
 
-/// <summary>G-DATA-1: <c>Name :: [description :] context [data names] { ; qualifier } .</c> (or <c>record</c>).</summary>
+/// <summary>G-DATA-1: <c>Name :: [description :] context [data names] { ; (qualifier | rule) } .</c> (or <c>record</c>).</summary>
 public sealed class DataTypeDeclarationSyntax(
     ImmutableArray<Token> nameWords,
     ParentSyntax? parent,
@@ -184,7 +184,7 @@ public sealed class DataTypeDeclarationSyntax(
     Token kindKeyword,
     ImmutableArray<DataNameSyntax> dataNames,
     ImmutableArray<Token> separators,
-    ImmutableArray<QualifierSyntax> qualifiers,
+    ImmutableArray<DataTypeMemberSyntax> members,
     Token period) : DeclarationSyntax(nameWords, parent, doubleColon, description, colon, kindKeyword)
 {
     /// <summary>G-DATA-3: the data names, possibly empty.</summary>
@@ -193,21 +193,39 @@ public sealed class DataTypeDeclarationSyntax(
     /// <summary>The commas between data names: <c>Separators[i]</c> follows <c>DataNames[i]</c>.</summary>
     public ImmutableArray<Token> Separators { get; } = separators;
 
+    /// <summary>What follows the data, each after a <c>;</c>.</summary>
+    public ImmutableArray<DataTypeMemberSyntax> Members { get; } = members;
+
     /// <summary>G-QUAL-1: the qualifiers, possibly none.</summary>
-    public ImmutableArray<QualifierSyntax> Qualifiers { get; } = qualifiers;
+    public IEnumerable<QualifierSyntax> Qualifiers => Members.OfType<QualifierSyntax>();
+
+    /// <summary>G-RULE-1: what always holds, possibly nothing.</summary>
+    public IEnumerable<AlwaysSyntax> Rules => Members.OfType<AlwaysSyntax>();
 
     public Token Period { get; } = period;
 
     public bool IsRecord => KindKeyword.Kind == TokenKind.RecordKeyword;
 
     public override IEnumerable<Token> DescendantTokens() =>
-        HeadTokens().Concat(Separated(DataNames, Separators)).Concat(Qualifiers.SelectMany(q => q.DescendantTokens())).Append(Period);
+        HeadTokens().Concat(Separated(DataNames, Separators)).Concat(Members.SelectMany(m => m.DescendantTokens())).Append(Period);
+}
+
+/// <summary>Something that a context or record states about itself, with the <c>;</c> before it.</summary>
+public abstract class DataTypeMemberSyntax : SyntaxNode;
+
+/// <summary>G-RULE-1: <c>; always value</c>.</summary>
+public sealed class AlwaysSyntax(Token semicolon, Token alwaysKeyword, ExpressionSyntax value) : DataTypeMemberSyntax
+{
+    public Token Semicolon { get; } = semicolon;
+    public Token AlwaysKeyword { get; } = alwaysKeyword;
+    public ExpressionSyntax Value { get; } = value;
+    public override IEnumerable<Token> DescendantTokens() => [Semicolon, AlwaysKeyword, .. Value.DescendantTokens()];
 }
 
 /// <summary>G-QUAL-1: <c>; this phrase : [names] =&gt; value</c>.</summary>
 public sealed class QualifierSyntax(
     Token semicolon, Token thisKeyword, ImmutableArray<Token> words, QualifierPhrase? phrase, Token colon,
-    ImmutableArray<NameSyntax> names, ImmutableArray<Token> separators, Token arrow, ExpressionSyntax value) : SyntaxNode
+    ImmutableArray<NameSyntax> names, ImmutableArray<Token> separators, Token arrow, ExpressionSyntax value) : DataTypeMemberSyntax
 {
     public Token Semicolon { get; } = semicolon;
     public Token ThisKeyword { get; } = thisKeyword;
@@ -356,6 +374,14 @@ public sealed class DependenceSyntax(Token keyword, NameSyntax name) : Qualifica
     public Token Keyword { get; } = keyword;
     public NameSyntax Name { get; } = name;
     public override IEnumerable<Token> DescendantTokens() => Name.DescendantTokens().Prepend(Keyword);
+}
+
+/// <summary>G-RULE-2: <c>verify value</c>, which must hold when the operation is done.</summary>
+public sealed class VerifySyntax(Token verifyKeyword, ExpressionSyntax value) : QualificationSyntax
+{
+    public Token VerifyKeyword { get; } = verifyKeyword;
+    public ExpressionSyntax Value { get; } = value;
+    public override IEnumerable<Token> DescendantTokens() => Value.DescendantTokens().Prepend(VerifyKeyword);
 }
 
 /// <summary>G-OP-8: <c>default</c>. A <c>when</c> before it is a mistake, which the parser reports.</summary>
@@ -572,7 +598,7 @@ public sealed class ComparisonExpressionSyntax(ExpressionSyntax left, Token comp
     public override IEnumerable<Token> DescendantTokens() => Left.DescendantTokens().Append(Comparison).Concat(Right.DescendantTokens());
 }
 
-/// <summary>G-QUAL-1: <c>this</c>, what a qualifier is asked about.</summary>
+/// <summary>G-QUAL-1, G-RULE-1: <c>this</c>, what a qualifier or a rule is about.</summary>
 public sealed class ThisExpressionSyntax(Token thisKeyword) : ExpressionSyntax
 {
     public Token ThisKeyword { get; } = thisKeyword;

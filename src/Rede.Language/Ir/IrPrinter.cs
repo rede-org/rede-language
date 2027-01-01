@@ -72,6 +72,12 @@ public static class IrPrinter
 
                 PrintExpression(builder, qualifier.Value, 3);
             }
+
+            foreach (var rule in type.Rules)
+            {
+                builder.AppendLine("    always");
+                PrintExpression(builder, rule.Value, 3);
+            }
         }
 
         foreach (var operation in program.Operations)
@@ -105,6 +111,13 @@ public static class IrPrinter
                     builder.Append(condition.IsNegated ? "    when not " : "    when ").AppendLine(Words(condition.Comparison));
                     PrintExpression(builder, condition.Left, 3);
                     PrintExpression(builder, condition.Right, 3);
+                    continue;
+                }
+
+                if (qualification is IrVerify verify)
+                {
+                    builder.AppendLine("    verify");
+                    PrintExpression(builder, verify.Value, 3);
                     continue;
                 }
 
