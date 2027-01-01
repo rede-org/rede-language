@@ -100,10 +100,17 @@ public sealed record IrDataTypeDto
 /// </summary>
 public sealed record IrQualifierDto
 {
-    /// <summary>Its words, with single spaces, such as <c>is even</c>. No other qualifier of the type has the same ones.</summary>
+    /// <summary>
+    /// Its words, with single spaces, such as <c>is even</c> or <c>matches Num and Num</c>. No other qualifier of the type has the same ones.
+    /// </summary>
     public required string Phrase { get; init; }
 
-    /// <summary>The answer, where <see cref="IrThisDto"/> is what is asked about.</summary>
+    /// <summary>The values that take the places of the types in the phrase, in order (grammar G-QUAL-3).</summary>
+    public IReadOnlyList<IrParameterDto> Parameters { get; set; } = [];
+
+    /// <summary>
+    /// The answer, where <see cref="IrThisDto"/> is what is asked about, and an <see cref="IrInputDto"/> is one of <see cref="Parameters"/>.
+    /// </summary>
     public required IrExpressionDto Value { get; init; }
 
     public LocationDto? Location { get; init; }
@@ -486,7 +493,7 @@ public sealed record IrThisDto : IrExpressionDto;
 
 /// <summary>
 /// The answer of a qualifier, a <c>Bool</c> (grammar G-QUAL-2, semantics S-QUAL-1): the value of the <see cref="IrQualifierDto"/>, worked out
-/// with <see cref="Value"/> as <see cref="IrThisDto"/>. Nothing changes because of it.
+/// with <see cref="Value"/> as <see cref="IrThisDto"/> and the <see cref="Arguments"/> as its parameters. Nothing changes because of it.
 /// </summary>
 public sealed record IrQualifierUseDto : IrExpressionDto
 {
@@ -498,6 +505,9 @@ public sealed record IrQualifierUseDto : IrExpressionDto
 
     /// <summary>What is asked about, of that type.</summary>
     public required IrExpressionDto Value { get; init; }
+
+    /// <summary>One value for each of the <see cref="IrQualifierDto.Parameters"/>, in order, worked out after <see cref="Value"/>.</summary>
+    public IReadOnlyList<IrExpressionDto> Arguments { get; set; } = [];
 }
 
 /// <summary>

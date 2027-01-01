@@ -85,16 +85,7 @@ public static class ContractMapper
                 Name = o.Id.Name,
                 Origin = o.Id.Origin.ToString(),
                 Description = o.Description,
-                Parameters =
-                [
-                    .. o.Parameters.Select(p => new IrParameterDto
-                    {
-                        Name = p.Name,
-                        Type = p.Type.Name,
-                        Location = ToDtoOrNull(p.Location),
-                        TypeLocation = ToDtoOrNull(p.TypeLocation),
-                    }),
-                ],
+                Parameters = [.. o.Parameters.Select(ToDto)],
                 Qualifications =
                 [
                     .. o.Qualifications.Select(q => q switch
@@ -133,6 +124,14 @@ public static class ContractMapper
         ],
     };
 
+    private static IrParameterDto ToDto(IrParameter parameter) => new()
+    {
+        Name = parameter.Name,
+        Type = parameter.Type.Name,
+        Location = ToDtoOrNull(parameter.Location),
+        TypeLocation = ToDtoOrNull(parameter.TypeLocation),
+    };
+
     private static IrDataTypeDto ToDto(IrDataType type) => new()
     {
         Id = type.Id.ToString(),
@@ -157,6 +156,7 @@ public static class ContractMapper
             .. type.Qualifiers.Select(q => new IrQualifierDto
             {
                 Phrase = q.Phrase,
+                Parameters = [.. q.Parameters.Select(ToDto)],
                 Value = ToDto(q.Value),
                 Location = ToDtoOrNull(q.Location),
             }),
@@ -296,6 +296,7 @@ public static class ContractMapper
             DataType = use.DataType.ToString(),
             Phrase = use.Phrase,
             Value = ToDto(use.Value),
+            Arguments = [.. use.Arguments.Select(ToDto)],
             Location = ToDtoOrNull(use.Location),
         },
         IrConvert convert => new IrConvertDto

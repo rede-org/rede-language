@@ -40,7 +40,7 @@ public static class DiagnosticDescriptors
 
     public static readonly DiagnosticDescriptor ExpectedTarget = Error("RL1016", "Expected a name before 'is', with its details if needed, such as 'order(total)'; nothing else can be changed."); // G-IS-1
     public static readonly DiagnosticDescriptor DefaultAfterWhen = Error("RL1017", "'default' is written without 'when'."); // G-OP-8
-    public static readonly DiagnosticDescriptor InvalidPhrase = Error("RL1018", "After 'this', a qualifier has words, with commas between them if needed, and then ':', but this is {0}."); // G-QUAL-1
+    public static readonly DiagnosticDescriptor InvalidPhrase = Error("RL1018", "After 'this', a qualifier has words, with commas between them if needed, and then ':', but this is {0}."); // G-QUAL-1, G-QUAL-3
     public static readonly DiagnosticDescriptor QualifierWithoutParameters = Error("RL1019", "This qualifier needs no other values, so nothing is written between ':' and '=>'."); // G-QUAL-1
     public static readonly DiagnosticDescriptor ComparedQualifier = Error("RL1020", "To compare this with '{0}', put it in parentheses."); // G-QUAL-2
     public static readonly DiagnosticDescriptor AmbiguousComma = Error("RL1021", "A comma here can be part of '{0}' or come after a value. Parentheses show which one is meant."); // G-QUAL-3

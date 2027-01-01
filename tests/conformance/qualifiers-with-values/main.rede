@@ -1,0 +1,29 @@
+Position :: a 2D location of Num and Num : context x, y;
+    this matches Num and Num : a, b => this(x) = a && this(y) = b;
+    this matches Position : other => this matches other(x) and other(y);
+    this is at least Num from the origin : distance => this(x) >= distance || this(y) >= distance.
+
+Color :: Num, Num, Num : record red, green, blue;
+    this matches Num, Num, and Num : r, g, b => this(red) = r && this(green) = g && this(blue) = b.
+
+Light :: a Color and a Bool : context itself, on;
+    this shows Color when on : color => this(on) && this matches color(red), color(green), and color(blue);
+    this has the switch state Bool : state => this(on) = state.
+
+Start :: operation when initialized?
+    evaluate Position [x[1], y[2]],
+    evaluate Color [red[255]] as Light.
+
+Move :: reads a Position : operation <position>
+    when position matches 1 and 2, when not position is at least 1 + 1 * 2 from the origin?
+    near is position matches position(x) - 1 and -position(y),
+    same is position matches Position [x[1]],
+    evaluate "\(near to String) \(same to String)" as Console Message.
+
+Show :: reads a Light : operation <light>
+    when light matches 255, 0, and 0, without Show Other?
+    evaluate "red" as Console Message.
+
+Show Other :: reads a Light : operation <light>
+    when light shows Color [red[1]] when on && light has the switch state (light(on) || True)?
+    evaluate "other" as Console Message.

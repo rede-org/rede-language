@@ -204,9 +204,10 @@ public sealed class DataTypeDeclarationSyntax(
         HeadTokens().Concat(Separated(DataNames, Separators)).Concat(Qualifiers.SelectMany(q => q.DescendantTokens())).Append(Period);
 }
 
-/// <summary>G-QUAL-1: <c>; this phrase : =&gt; value</c>.</summary>
+/// <summary>G-QUAL-1: <c>; this phrase : [names] =&gt; value</c>.</summary>
 public sealed class QualifierSyntax(
-    Token semicolon, Token thisKeyword, ImmutableArray<Token> words, QualifierPhrase? phrase, Token colon, Token arrow, ExpressionSyntax value) : SyntaxNode
+    Token semicolon, Token thisKeyword, ImmutableArray<Token> words, QualifierPhrase? phrase, Token colon,
+    ImmutableArray<NameSyntax> names, ImmutableArray<Token> separators, Token arrow, ExpressionSyntax value) : SyntaxNode
 {
     public Token Semicolon { get; } = semicolon;
     public Token ThisKeyword { get; } = thisKeyword;
@@ -218,10 +219,15 @@ public sealed class QualifierSyntax(
     public QualifierPhrase? Phrase { get; } = phrase;
 
     public Token Colon { get; } = colon;
+
+    /// <summary>The names of the values that take the places of the types in the phrase.</summary>
+    public ImmutableArray<NameSyntax> Names { get; } = names;
+
+    public ImmutableArray<Token> Separators { get; } = separators;
     public Token Arrow { get; } = arrow;
     public ExpressionSyntax Value { get; } = value;
 
-    public override IEnumerable<Token> DescendantTokens() => [Semicolon, ThisKeyword, .. Words, Colon, Arrow, .. Value.DescendantTokens()];
+    public override IEnumerable<Token> DescendantTokens() => [Semicolon, ThisKeyword, .. Words, Colon, .. Separated(Names, Separators), Arrow, .. Value.DescendantTokens()];
 }
 
 /// <summary>G-DATA-3: a data name (words, or <c>itself</c>) with an optional stand-in default.</summary>
@@ -574,11 +580,18 @@ public sealed class ThisExpressionSyntax(Token thisKeyword) : ExpressionSyntax
 }
 
 /// <summary>G-QUAL-2: <c>value phrase</c>, a question about the value. Which type declares it, only the binder can say.</summary>
-public sealed class QualifierUseSyntax(ExpressionSyntax value, QualifierPhrase phrase, ImmutableArray<Token> words) : ExpressionSyntax(value)
+public sealed class QualifierUseSyntax(
+    ExpressionSyntax value, QualifierPhrase phrase, ImmutableArray<ExpressionSyntax> arguments, ImmutableArray<Token> words) : ExpressionSyntax([value, .. arguments])
 {
     public ExpressionSyntax Value { get; } = value;
     public QualifierPhrase Phrase { get; } = phrase;
+
+    /// <summary>G-QUAL-3: the values in the places of the phrase's types, in order.</summary>
+    public ImmutableArray<ExpressionSyntax> Arguments { get; } = arguments;
+
+    /// <summary>Everything after <see cref="Value"/>, the tokens of the arguments included.</summary>
     public ImmutableArray<Token> Words { get; } = words;
+
     public override IEnumerable<Token> DescendantTokens() => Value.DescendantTokens().Concat(Words);
 }
 

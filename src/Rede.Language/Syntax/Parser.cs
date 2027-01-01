@@ -20,6 +20,9 @@ internal sealed class Parser
     /// </summary>
     internal const int MaxValueDepth = 100;
 
+    /// <summary>How many ways to read the same words are looked at. Two are already a mistake, unless only one of them is valid.</summary>
+    private const int MaxReadings = 50;
+
     private readonly SourceText _source;
     private readonly LanguageVersion _languageVersion;
     private readonly DiagnosticBag _diagnostics;
@@ -437,7 +440,7 @@ internal sealed class Parser
             nameWords, parent, doubleColon, description, colon, kindKeyword, dataNames.ToImmutable(), separators.ToImmutable(), qualifiers.ToImmutable(), period);
     }
 
-    /// <summary>G-QUAL-1: <c>; this phrase : =&gt; value</c></summary>
+    /// <summary>G-QUAL-1: <c>; this phrase : [names] =&gt; value</c></summary>
     private QualifierSyntax ParseQualifier()
     {
         var semicolon = NextToken();
@@ -465,8 +468,28 @@ internal sealed class Parser
             SkipTokensUntil(() => Current.Kind is TokenKind.Colon or TokenKind.Arrow || AtQualifierEnd());
         }
 
+        var phrase = isValid ? new QualifierPhrase(words.ToImmutable(), _phrases.TypeNames) : null;
+        if (phrase?.MisplacedType is { } type)
+        {
+            // The words are read only when it is known which of them are types.
+            Report(DiagnosticDescriptors.InvalidPhrase, TextSpan.FromBounds(words[0].Span.Start, words[^1].Span.End),
+                $"the type '{type.Text}' without a word or a comma before it");
+            phrase = null;
+        }
+
         var colon = Match(TokenKind.Colon);
-        if (Current.Kind != TokenKind.Arrow && ArrowFollows())
+        var names = ImmutableArray.CreateBuilder<NameSyntax>();
+        var separators = ImmutableArray.CreateBuilder<Token>();
+        if (phrase?.Parts.Any(p => p.IsType) != false && Current.Kind == TokenKind.Word)
+        {
+            names.Add(ParseName(DiagnosticDescriptors.ExpectedName));
+            while (Current.Kind == TokenKind.Comma)
+            {
+                separators.Add(NextToken());
+                names.Add(ParseName(DiagnosticDescriptors.ExpectedName));
+            }
+        }
+        else if (Current.Kind != TokenKind.Arrow && ArrowFollows())
         {
             Report(DiagnosticDescriptors.QualifierWithoutParameters, Current.Span);
             SkipTokensUntil(() => Current.Kind == TokenKind.Arrow);
@@ -474,7 +497,14 @@ internal sealed class Parser
 
         var arrow = Match(TokenKind.Arrow);
         var value = ParseWithin(CommaUse.Nothing, ParseExpression);
-        return new QualifierSyntax(semicolon, thisKeyword, words.ToImmutable(), isValid ? new QualifierPhrase(words.ToImmutable()) : null, colon, arrow, value);
+        if (!AtQualifierEnd())
+        {
+            // The qualifiers after this one must be found even while their phrases, which this value may use, aren't known.
+            Report(DiagnosticDescriptors.ExpectedToken, Current.Span, "';' or '.'", TokenFacts.Describe(Current));
+            SkipTokensUntil(AtQualifierEnd);
+        }
+
+        return new QualifierSyntax(semicolon, thisKeyword, words.ToImmutable(), phrase, colon, names.ToImmutable(), separators.ToImmutable(), arrow, value);
     }
 
     private bool AtQualifierEnd() => Current.Kind is TokenKind.Semicolon or TokenKind.Period or TokenKind.EndOfFile || AtDeclarationStart();
@@ -960,20 +990,23 @@ internal sealed class Parser
         {
             foreach (var phrase in _phrases.StartingWith(_tokens[wordPosition].Text))
             {
-                if (EndOfPhrase(phrase, wordPosition) is { } phraseEnd && TryParseSum(start, wordPosition) is { } value && value.Depth < MaxValueDepth)
+                var uses = MatchPhrase(phrase, 0, wordPosition, [], []).Take(MaxReadings - readings.Count).ToList();
+                if (uses.Count > 0 && TryParseSum(start, wordPosition) is { } value && value.Depth < MaxValueDepth)
                 {
-                    readings.Add((phraseEnd, new QualifierUseSyntax(value, phrase, _tokens.AsSpan(wordPosition, phraseEnd - wordPosition).ToImmutableArray())));
+                    readings.AddRange(uses.Select(use => (use.End, (ExpressionSyntax)new QualifierUseSyntax(
+                        value, phrase, use.Arguments, _tokens.AsSpan(wordPosition, use.End - wordPosition).ToImmutableArray()))));
                 }
             }
         }
 
+        // The same words can be a name.
+        var name = TryParseSum(start, stop);
         if (readings.Count == 0)
         {
-            return null;
+            return name is null ? ParseIncompleteUse(start, stop) : null;
         }
 
-        // The same words can be a name.
-        if (TryParseSum(start, stop) is { } name)
+        if (name is not null)
         {
             if (TokenFacts.IsComparison(Peek(stop - start).Kind))
             {
@@ -986,7 +1019,7 @@ internal sealed class Parser
         // A comma can belong to the phrase or come after it (G-QUAL-3).
         var end = readings.Max(r => r.End);
         var longest = readings.Find(r => r.End == end).Value as QualifierUseSyntax;
-        if (readings.Exists(r => r.End < end && CanGoOnAfter(r.End)) || (_commaUse == CommaUse.Values && longest?.Phrase.Words.Contains(",") == true))
+        if (readings.Exists(r => r.End < end && CanGoOnAfter(r.End)) || (_commaUse == CommaUse.Values && longest?.Phrase.Parts.Any(p => p.Text == ",") == true))
         {
             Report(DiagnosticDescriptors.AmbiguousComma, TextSpan.FromBounds(Current.Span.Start, _tokens[end - 1].Span.End), longest?.Phrase.Text);
         }
@@ -1001,20 +1034,75 @@ internal sealed class Parser
         return chosen.Length == 1 ? chosen[0] : new AmbiguousExpressionSyntax(chosen);
     }
 
-    /// <summary>Where a phrase ends whose first word is at <paramref name="position"/>. Null if it isn't there, or if the value goes on after it.</summary>
-    private int? EndOfPhrase(QualifierPhrase phrase, int position)
+    /// <summary>A value and the beginning of a phrase that has values, if the rest of it doesn't follow. Such words can't be anything else.</summary>
+    private UnknownQualifierSyntax? ParseIncompleteUse(int start, int stop)
     {
-        foreach (var word in phrase.Words)
+        foreach (var wordPosition in OuterPositions(start, stop).Where(p => p > start))
         {
-            if (position >= _end || _tokens[position].Text != word)
+            if (_phrases.StartingWith(_tokens[wordPosition].Text).Any(p => p.Parts.Any(part => part.IsType)) && TryParseSum(start, wordPosition) is { } value && value.Depth < MaxValueDepth)
             {
-                return null;
+                _hasFailed = true;
+                _position = stop;
+                return new UnknownQualifierSyntax(value, _tokens.AsSpan(wordPosition, stop - wordPosition).ToImmutableArray());
             }
-
-            position++;
         }
 
-        return IsStop(position) ? position : null;
+        return null;
+    }
+
+    /// <summary>
+    /// G-QUAL-3: the ways to read the rest of a phrase, from its part <paramref name="index"/> on, at <paramref name="position"/>: where each
+    /// ends, and the values in it. What was tried without finding any is in <paramref name="failed"/>, so that it isn't tried again.
+    /// </summary>
+    private IEnumerable<(int End, ImmutableArray<ExpressionSyntax> Arguments)> MatchPhrase(
+        QualifierPhrase phrase, int index, int position, ImmutableArray<ExpressionSyntax> arguments, HashSet<(int Index, int Position)> failed)
+    {
+        // Words and commas have one place where they can be.
+        for (; index < phrase.Parts.Length && !phrase.Parts[index].IsType; index++, position++)
+        {
+            if (position >= _end || _tokens[position].Text != phrase.Parts[index].Text)
+            {
+                yield break;
+            }
+        }
+
+        if (index == phrase.Parts.Length)
+        {
+            if (IsStop(position))
+            {
+                yield return (position, arguments);
+            }
+
+            yield break;
+        }
+
+        if (position >= _end || failed.Contains((index, position)))
+        {
+            yield break;
+        }
+
+        // A value goes up to the next word of the phrase, which may also be a word of the value, or else as far as a value can.
+        var isLast = index == phrase.Parts.Length - 1;
+        var stop = NextStop(position);
+        var found = false;
+        foreach (var end in isLast ? [stop] : OuterPositions(position, stop).Append(stop).Where(p => p > position && p < _end && _tokens[p].Text == phrase.Parts[index + 1].Text))
+        {
+            if (TryParseSum(position, end) is not { } value || value.Depth >= MaxValueDepth)
+            {
+                continue;
+            }
+
+            foreach (var reading in MatchPhrase(phrase, index + 1, end, arguments.Add(value), failed))
+            {
+                found = true;
+                yield return reading;
+            }
+        }
+
+        if (!found)
+        {
+            failed.Add((index, position));
+        }
     }
 
     /// <summary>The value from <paramref name="start"/> up to <paramref name="end"/>, if these tokens are exactly that.</summary>

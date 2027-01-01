@@ -46,7 +46,7 @@ internal sealed class ProgramBinder(
     private readonly Dictionary<string, DataTypeSymbol> _typesById = new(StringComparer.Ordinal);
     private readonly OperationOrder _order = new(diagnostics);
 
-    /// <summary>G-QUAL-1: each type's qualifiers, by their phrase.</summary>
+    /// <summary>G-QUAL-1: each type's qualifiers, by the key of their phrase.</summary>
     private readonly Dictionary<DataTypeSymbol, Dictionary<string, QualifierSymbol>> _qualifiers = [];
 
     /// <summary>G-QUAL-2: the reading that was chosen for words that have several. Null if more than one is valid.</summary>
@@ -294,10 +294,13 @@ internal sealed class ProgramBinder(
             new SourceLocation(source, syntax.Span));
     }
 
-    private void ReportCountMismatch(DeclaredSymbol symbol, List<FoundType> types, string named)
+    private void ReportCountMismatch(DeclaredSymbol symbol, List<FoundType> types, string named) =>
+        ReportCountMismatch(symbol.Name, symbol.NameLocation, types, named);
+
+    private void ReportCountMismatch(string name, SourceLocation location, List<FoundType> types, string named)
     {
         var typeList = types.Count == 0 ? "" : $" ({string.Join(", ", types.Select(t => DisplayName(t.Type)))})";
-        diagnostics.Report(DiagnosticDescriptors.CountMismatch, symbol.NameLocation, symbol.Name, types.Count, typeList, named);
+        diagnostics.Report(DiagnosticDescriptors.CountMismatch, location, name, types.Count, typeList, named);
     }
 
     /// <summary>G-DATA-4: builds a field with its effective default, checking any stand-in against the type.</summary>
@@ -372,7 +375,7 @@ internal sealed class ProgramBinder(
     // ---- Pass 4: bind the values of qualifiers ----
 
     /// <summary>G-QUAL-1: a declared qualifier of a context or record.</summary>
-    private sealed record QualifierSymbol(DataTypeSymbol Type, QualifierSyntax Syntax, string Phrase)
+    private sealed record QualifierSymbol(DataTypeSymbol Type, QualifierSyntax Syntax, QualifierPhrase Phrase, ImmutableArray<IrParameter> Parameters)
     {
         public SourceLocation Location => new(Type.Source, TextSpan.FromBounds(Syntax.ThisKeyword.Span.Start, Syntax.Words[^1].Span.End));
     }
@@ -385,16 +388,16 @@ internal sealed class ProgramBinder(
             foreach (var syntax in type.Syntax.Qualifiers)
             {
                 var location = new SourceLocation(type.Source, syntax.Span);
-                if (!RequireFeature(LanguageFeature.Qualifiers, type.LanguageVersion, location) || syntax.Phrase is not { Text: var phrase })
+                if (!RequireFeature(LanguageFeature.Qualifiers, type.LanguageVersion, location) || syntax.Phrase is not { } phrase)
                 {
                     continue;
                 }
 
                 var declared = _qualifiers.TryGetValue(type, out var existing) ? existing : _qualifiers[type] = new(StringComparer.Ordinal);
-                var symbol = new QualifierSymbol(type, syntax, phrase);
-                if (!declared.TryAdd(phrase, symbol))
+                var symbol = new QualifierSymbol(type, syntax, phrase, BindQualifierParameters(type, syntax, phrase));
+                if (!declared.TryAdd(phrase.Key, symbol))
                 {
-                    diagnostics.Report(DiagnosticDescriptors.DuplicateQualifier, symbol.Location, type.Name, phrase, declared[phrase].Location);
+                    diagnostics.Report(DiagnosticDescriptors.DuplicateQualifier, symbol.Location, type.Name, declared[phrase.Key].Phrase, declared[phrase.Key].Location);
                 }
             }
         }
@@ -406,7 +409,8 @@ internal sealed class ProgramBinder(
             var dependsOn = _boundTypes[type].DependsOn.ToList();
             foreach (var symbol in _qualifiers[type].Values)
             {
-                var scope = new LogicScope(type.Source, type.LanguageVersion, type.Name, [], dependsOn) { Qualifier = symbol };
+                dependsOn.AddRange(symbol.Parameters.Where(p => _typesById.ContainsKey(p.Type.Name)).Select(p => _typesById[p.Type.Name].Id).Distinct().Except(dependsOn).ToList());
+                var scope = new LogicScope(type.Source, type.LanguageVersion, type.Name, symbol.Parameters, dependsOn) { Qualifier = symbol };
                 var value = BindExpression(symbol.Syntax.Value, scope);
                 uses[symbol] = [.. scope.UsedQualifiers.Distinct()];
                 if (!value.Type.IsError && !IsBool(value.Type))
@@ -414,7 +418,7 @@ internal sealed class ProgramBinder(
                     diagnostics.Report(DiagnosticDescriptors.QualifierNotABool, new SourceLocation(type.Source, symbol.Syntax.Value.Span), symbol.Phrase, Describe(value.Type));
                 }
 
-                bound.Add(new IrQualifier(symbol.Phrase, ReadPrimary(value, RedeType.Bool), new SourceLocation(type.Source, symbol.Syntax.Span)));
+                bound.Add(new IrQualifier(symbol.Phrase.Text, symbol.Parameters, ReadPrimary(value, RedeType.Bool), new SourceLocation(type.Source, symbol.Syntax.Span)));
             }
 
             _boundTypes[type] = _boundTypes[type] with { Qualifiers = bound.ToImmutable(), DependsOn = [.. dependsOn.Where(id => id != type.Id)] };
@@ -427,18 +431,62 @@ internal sealed class ProgramBinder(
         }
     }
 
+    /// <summary>G-QUAL-1: the names after the ':' belong to the types in the phrase, in order.</summary>
+    private ImmutableArray<IrParameter> BindQualifierParameters(DataTypeSymbol symbol, QualifierSyntax syntax, QualifierPhrase phrase)
+    {
+        var types = new List<FoundType>();
+        var position = 0;
+        foreach (var part in phrase.Parts)
+        {
+            if (part.IsType)
+            {
+                var location = new SourceLocation(symbol.Source, TextSpan.FromBounds(syntax.Words[position].Span.Start, syntax.Words[position + part.Length - 1].Span.End));
+                var type = FindType(part.Text, symbol.LanguageVersion);
+                if (type is null && RedeType.ReservedNames.Contains(part.Text))
+                {
+                    diagnostics.Report(DiagnosticDescriptors.ReservedTypeUsed, location, part.Text);
+                }
+
+                types.Add(new FoundType(type ?? RedeType.Error, location));
+            }
+
+            position += part.Length;
+        }
+
+        if (types.Count != syntax.Names.Length && !syntax.Names.Any(n => n.IsMissing))
+        {
+            ReportCountMismatch($"this {phrase}", new SourceLocation(symbol.Source, TextSpan.FromBounds(syntax.ThisKeyword.Span.Start, syntax.Words[^1].Span.End)), types,
+                syntax.Names.IsEmpty ? "no values" : $"{syntax.Names.Length} value(s)");
+        }
+
+        var parameters = ImmutableArray.CreateBuilder<IrParameter>();
+        foreach (var (name, i) in syntax.Names.Select((n, i) => (n, i)).Where(n => !n.n.IsMissing))
+        {
+            var location = new SourceLocation(symbol.Source, name.Span);
+            if (parameters.Any(p => p.Name == name.Text))
+            {
+                diagnostics.Report(DiagnosticDescriptors.DuplicateValueName, location, name.Text, $"this {phrase}");
+            }
+
+            parameters.Add(new IrParameter(name.Text, i < types.Count ? types[i].Type : RedeType.Error, location, i < types.Count ? types[i].Location : null));
+        }
+
+        return parameters.ToImmutable();
+    }
+
     /// <summary>G-QUAL-2: the qualifier comes from the value's own type, or else from the type of its primary value.</summary>
     private IrExpression BindQualifierUse(QualifierUseSyntax use, SourceLocation location, LogicScope scope)
     {
         var value = BindExpression(use.Value, scope);
+        var arguments = use.Arguments.Select(a => BindExpression(a, scope)).ToList();
         if (value.Type.IsError)
         {
             return new IrErrorExpression(location);
         }
 
-        if (QualifiersOf(value.Type).GetValueOrDefault(use.Phrase.Text) is not { } qualifier)
+        if (QualifiersOf(value.Type).GetValueOrDefault(use.Phrase.Key) is not { } qualifier)
         {
-            if (PrimaryOf(value.Type) is not { } primary || QualifiersOf(primary.Type).GetValueOrDefault(use.Phrase.Text) is not { } inner)
+            if (PrimaryOf(value.Type) is not { } primary || QualifiersOf(primary.Type).GetValueOrDefault(use.Phrase.Key) is not { } inner)
             {
                 ReportUnknownQualifier(value.Type, use.Words, scope);
                 return new IrErrorExpression(location);
@@ -453,15 +501,19 @@ internal sealed class ProgramBinder(
         }
 
         scope.UsedQualifiers.Add(qualifier);
-        return new IrQualifierUse(qualifier.Type.Id, qualifier.Phrase, value, location);
+        var types = qualifier.Parameters.Select(p => p.Type).ToList();
+        var suited = arguments.Select((a, i) => i < types.Count ? Suit(a, types[i], $"{qualifier.Parameters[i].Name}' of 'this {qualifier.Phrase}") : a).ToImmutableArray();
+        return new IrQualifierUse(qualifier.Type.Id, qualifier.Phrase.Text, suited, value, location);
     }
 
     private Dictionary<string, QualifierSymbol> QualifiersOf(RedeType type) =>
         _typesById.TryGetValue(type.Name, out var symbol) && _qualifiers.TryGetValue(symbol, out var qualifiers) ? qualifiers : [];
 
+    private static string OnOneLine(string code) => string.Join(' ', code.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
     /// <summary>What can be asked of a value of this type.</summary>
     private List<string> PhrasesOf(RedeType type) =>
-        [.. QualifiersOf(type).Keys.Concat(PrimaryOf(type) is { } primary ? QualifiersOf(primary.Type).Keys : []).Distinct()];
+        [.. QualifiersOf(type).Values.Concat(PrimaryOf(type) is { } primary ? QualifiersOf(primary.Type).Values : []).DistinctBy(q => q.Phrase.Key).Select(q => q.Phrase.Text)];
 
     private void ReportUnknownQualifier(RedeType type, ImmutableArray<Token> words, LogicScope scope)
     {
@@ -471,8 +523,9 @@ internal sealed class ProgramBinder(
         }
 
         const int Shown = 3;
-        var written = QualifierPhrase.TextOf(words);
-        var known = PhrasesOf(type);
+        var span = TextSpan.FromBounds(words[0].Span.Start, words[^1].Span.End);
+        var written = OnOneLine(scope.Source.ToString(span));
+        var known = PhrasesOf(type).OrderBy(p => p.Split(' ')[0] == words[0].Text ? 0 : 1).ToList();
         var hint = Spelling.Hint(written, known);
         if (hint == ".")
         {
@@ -480,8 +533,7 @@ internal sealed class ProgramBinder(
                 : $"; it has {string.Join(", ", known.Take(Shown).Select(k => $"'{k}'"))}{(known.Count > Shown ? " and others" : "")}.";
         }
 
-        var location = new SourceLocation(scope.Source, TextSpan.FromBounds(words[0].Span.Start, words[^1].Span.End));
-        diagnostics.Report(DiagnosticDescriptors.UnknownQualifier, location, Capitalize(Describe(type)), written, hint);
+        diagnostics.Report(DiagnosticDescriptors.UnknownQualifier, new SourceLocation(scope.Source, span), Capitalize(Describe(type)), written, hint);
     }
 
     /// <summary>
@@ -507,7 +559,7 @@ internal sealed class ProgramBinder(
         {
             var use = ambiguous.Readings.OfType<QualifierUseSyntax>().First(r => IsValid(r, scope));
             diagnostics.Report(DiagnosticDescriptors.AmbiguousQualifier, new SourceLocation(scope.Source, ambiguous.Span),
-                ambiguous.Readings.Count(r => IsValid(r, scope)), scope.Source.ToString(use.Value.Span), QualifierPhrase.TextOf(use.Words));
+                ambiguous.Readings.Count(r => IsValid(r, scope)), OnOneLine(scope.Source.ToString(use.Value.Span)), OnOneLine(scope.Source.ToString(TextSpan.FromBounds(use.Words[0].Span.Start, use.Words[^1].Span.End))));
         }
 
         return chosen;
@@ -883,7 +935,7 @@ internal sealed class ProgramBinder(
         /// <summary>What a name can be here, for messages about one that isn't.</summary>
         public string KnownNames => Qualifier is null
             ? $"an input context of '{Operation}', a name given earlier in its logic"
-            : "a name that a qualifier has";
+            : Parameters.Count == 0 ? "a name that this qualifier has" : "one of the values that this qualifier is given";
 
         /// <summary>Whether this is one of the operation's own names: an input context or a named value.</summary>
         public bool HasName(string name) => Names.ContainsKey(name) || Parameters.Any(p => p.Name == name);
@@ -1624,7 +1676,7 @@ internal sealed class ProgramBinder(
         {
             var name = string.Join(' ', words.Take(length).Select(w => w.Text));
             if ((scope.Parameters.FirstOrDefault(p => p.Name == name)?.Type ?? scope.Names.GetValueOrDefault(name)?.Type) is { IsError: false } type
-                && Spelling.Hint(QualifierPhrase.TextOf(words.Skip(length)), PhrasesOf(type)) != ".")
+                && Spelling.Hint(string.Join(' ', words.Skip(length).Select(w => w.Text)), PhrasesOf(type)) != ".")
             {
                 return (type, words[length..]);
             }

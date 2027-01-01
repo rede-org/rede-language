@@ -5,7 +5,7 @@ main.rede(6,5): error RL2044: 'this is a' of 'Some Num' can't use itself: 'is a'
 main.rede(8,12): error RL1018: After 'this', a qualifier has words, with commas between them if needed, and then ':', but this is a comma without a word on each side.
 main.rede(9,13): error RL1018: After 'this', a qualifier has words, with commas between them if needed, and then ':', but this is '5'.
 main.rede(9,25): error RL1001: Expected 'this' but found ':'.
-main.rede(13,23): error RL2014: 'paid' isn't a name that a qualifier has, or a type; did you mean 'this(paid)'?
+main.rede(13,23): error RL2014: 'paid' isn't a name that this qualifier has, or a type; did you mean 'this(paid)'?
 main.rede(19,29): error RL2045: The context 'Shape' has no qualifier 'is full'; it has 'is empty'.
 main.rede(22,17): error RL2045: The context 'Some Num' has no qualifier 'is evn'; did you mean 'is even'?
 main.rede(22,37): error RL2045: The context 'Some Num' has no qualifier 'is large'; it has 'is even', 'is odd', 'is half' and others.
