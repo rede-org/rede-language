@@ -1,0 +1,57 @@
+main.rede(6,44): error RL1014: The context 'Count' isn't a condition by itself; compare it with '=', '<', '>', '<=' or '>='.
+main.rede(7,52): error RL2018: 'not' reverses a Bool, but the value after it is the context 'Count', whose primary value is a Num.
+main.rede(7,76): error RL1014: 'is' isn't a condition by itself; compare it with '=', '<', '>', '<=' or '>='.
+main.rede(10,56): error RL2018: '&&' combines Bools, but its right side is a Num; compare it too, as in '&& count > 5'.
+main.rede(10,77): error RL2018: '||' combines Bools, but its right side is a Num; compare it too, as in '|| count = 2'.
+main.rede(10,85): error RL2018: '&&' combines Bools, but its left side is the context 'Count', whose primary value is a Num.
+main.rede(10,98): error RL2018: 'not' reverses a Bool, but the value after it is the context 'Count', whose primary value is a Num.
+main.rede(13,55): error RL1015: Only two values can be compared at a time; compare the rest separately, as in '0 < count && count < 5'.
+main.rede(16,64): error RL2022: '=' can't compare the context 'Switch' with the context 'Count'; both must be a Bool.
+main.rede(16,85): error RL2022: '>' can't compare the context 'Switch' with a Bool; a Bool can only be compared with '='.
+main.rede(19,41): error RL2010: 'Pair' has no primary value, so it can't be true or false; name one of its data instead, such as 'pair(on)'.
+main.rede(19,60): error RL1014: The context 'Pair' isn't a condition by itself; compare it with '=', '<', '>', '<=' or '>='.
+main.rede(23,29): error RL1001: Expected '.' but found '5'.
+program (language 0.3.0, partial)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Count "a Num"
+    field itself : Num (primary), default 0
+  context $app:Switch "a Bool"
+    field itself : Bool (primary), default False
+  context $app:Pair "Bool, Num"
+    field on : Bool, default False
+    field size : Num, default 0
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Number "a Count"
+    depends on $app:Count
+    parameter count : $app:Count
+  operation $app:Not Number "a Count"
+    depends on $app:Count
+    parameter count : $app:Count
+  operation $app:Sides "a Count"
+    depends on $app:Count
+    parameter count : $app:Count
+  operation $app:Chained "a Count"
+    depends on $app:Count
+    parameter count : $app:Count
+  operation $app:Kinds "a Count and a Switch"
+    depends on $app:Count, $app:Switch
+    parameter count : $app:Count
+    parameter switch : $app:Switch
+  operation $app:Pairs "a Pair"
+    depends on $app:Pair
+    parameter pair : $app:Pair
+  operation $app:Together "a Count"
+    depends on $app:Count
+    parameter count : $app:Count
+    body
+      evaluate
+        together
+          input count : $app:Count
+          input count : $app:Count
+13 error(s), 0 warning(s)

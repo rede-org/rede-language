@@ -1,0 +1,109 @@
+program (language 0.3.0, complete)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Order "a Num of items and a Bool for whether it was paid"
+    field quantity : Num, default 0
+    field paid : Bool, default False
+  context $app:Switch "a Bool"
+    field itself : Bool (primary), default False
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Ship "ships an Order"
+    depends on $app:Order, rede.console:Console Message, $app:Switch
+    parameter order : $app:Order
+    when
+      and
+        read paid : Bool
+          input order : $app:Order
+        greater
+          read quantity : Num
+            input order : $app:Order
+          literal Num 0
+    body
+      name large
+        or
+          greater
+            read quantity : Num
+              input order : $app:Order
+            literal Num 100
+          equal
+            read quantity : Num
+              input order : $app:Order
+            literal Num 42
+      evaluate
+        as rede.console:Console Message
+          text
+            literal String "Shipping. Large: "
+            convert : String
+              named large : Bool
+      evaluate
+        as $app:Switch
+          less
+            read quantity : Num
+              input order : $app:Order
+            literal Num 5
+      name both are so
+        or
+          and
+            not
+              named large : Bool
+            equal
+              named large : Bool
+              read paid : Bool
+                input order : $app:Order
+          not
+            or
+              named large : Bool
+              literal Bool False
+      evaluate
+        new $app:Order
+          quantity
+            literal Num 1
+          paid
+            not
+              named both are so : Bool
+  operation $app:Flip "a Switch"
+    depends on $app:Switch
+    parameter switch : $app:Switch
+    when
+      read itself : Bool
+        input switch : $app:Switch
+    body
+      change
+        read itself : Bool
+          input switch : $app:Switch
+        not
+          read itself : Bool
+            input switch : $app:Switch
+  operation $app:Wait "a Switch"
+    depends on $app:Switch
+    parameter switch : $app:Switch
+    when
+      not
+        read itself : Bool
+          input switch : $app:Switch
+    when
+      equal
+        read itself : Bool
+          input switch : $app:Switch
+        literal Bool False
+  operation $app:Compare "an Order"
+    depends on $app:Order
+    parameter order : $app:Order
+    when not less or equal
+      operator divide : Num
+        read quantity : Num
+          input order : $app:Order
+        literal Num 2
+      literal Num 3
+    when
+      not
+        equal
+          read paid : Bool
+            input order : $app:Order
+          literal Bool True
+0 error(s), 0 warning(s)

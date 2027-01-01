@@ -496,9 +496,10 @@ public class ValueBindingTests
     }
 
     [Theory]
-    [InlineData("when score", "RL1014", "Expected a comparison ('=', '<', '>', '<=' or '>=') after the value but found '.'; a value isn't a condition by itself.")]
-    [InlineData("when score is 0", "RL1014", "Expected a comparison ('=', '<', '>', '<=' or '>=') after the value but found the keyword 'is'; a value isn't a condition by itself.")]
-    [InlineData("when 0 < score < 5", "RL1015", "A condition compares only two values; write another condition for the rest, as in 'when 0 < count, when count < 5'.")]
+    [InlineData("when score", "RL1014", "The context 'Score' isn't a condition by itself; compare it with '=', '<', '>', '<=' or '>='.")]
+    [InlineData("when not score + 1", "RL1014", "The context 'Score' isn't a condition by itself; compare it with '=', '<', '>', '<=' or '>='.")]
+    [InlineData("when score is 0", "RL1014", "'is' isn't a condition by itself; compare it with '=', '<', '>', '<=' or '>='.")]
+    [InlineData("when 0 < score < 5", "RL1015", "Only two values can be compared at a time; compare the rest separately, as in 'when 0 < count, when count < 5'.")]
     [InlineData("when", "RL1007", "Expected 'initialized' or a condition (such as 'count > 0') after 'when' but found '.'.")]
     [InlineData("when > 0", "RL1007", "Expected 'initialized' or a condition (such as 'count > 0') after 'when' but found '>'.")]
     [InlineData("when not", "RL1009", "Expected a value (such as a string, a number or an input context) but found '.'.")]

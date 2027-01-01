@@ -336,21 +336,12 @@ public sealed class DefaultSyntax(Token? whenKeyword, Token defaultKeyword) : Qu
     public override IEnumerable<Token> DescendantTokens() => WhenKeyword is null ? [DefaultKeyword] : [WhenKeyword, DefaultKeyword];
 }
 
-/// <summary>G-OP-4: <c>when [not] value comparison value</c>. The comparison may be missing, and then so is the right value.</summary>
-public sealed class WhenConditionSyntax(
-    Token whenKeyword, Token? notKeyword, ExpressionSyntax left, Token comparison, ExpressionSyntax right) : QualificationSyntax
+/// <summary>G-OP-4, G-VAL-10: <c>when value</c>, where the value must be a <c>Bool</c>.</summary>
+public sealed class WhenConditionSyntax(Token whenKeyword, ExpressionSyntax value) : QualificationSyntax
 {
     public Token WhenKeyword { get; } = whenKeyword;
-    public Token? NotKeyword { get; } = notKeyword;
-    public ExpressionSyntax Left { get; } = left;
-    public Token Comparison { get; } = comparison;
-    public ExpressionSyntax Right { get; } = right;
-
-    public override IEnumerable<Token> DescendantTokens()
-    {
-        IEnumerable<Token> start = NotKeyword is null ? [WhenKeyword] : [WhenKeyword, NotKeyword];
-        return start.Concat(Left.DescendantTokens()).Append(Comparison).Concat(Right.DescendantTokens());
-    }
+    public ExpressionSyntax Value { get; } = value;
+    public override IEnumerable<Token> DescendantTokens() => Value.DescendantTokens().Prepend(WhenKeyword);
 }
 
 public abstract class StatementSyntax : SyntaxNode;
@@ -532,6 +523,35 @@ public sealed class InputExpressionSyntax(NameSyntax name) : ExpressionSyntax
 
 /// <summary>G-VAL-7: <c>left operator right</c>, where the operator is <c>+</c>, <c>-</c>, <c>*</c>, <c>/</c> or <c>%</c>.</summary>
 public sealed class BinaryExpressionSyntax(ExpressionSyntax left, Token operatorToken, ExpressionSyntax right) : ExpressionSyntax(left, right)
+{
+    public ExpressionSyntax Left { get; } = left;
+    public Token Operator { get; } = operatorToken;
+    public ExpressionSyntax Right { get; } = right;
+    public override IEnumerable<Token> DescendantTokens() => Left.DescendantTokens().Append(Operator).Concat(Right.DescendantTokens());
+}
+
+/// <summary>
+/// G-VAL-10: <c>left comparison right</c>. The comparison can be missing after a mistake, and then so is the right side. If more is
+/// compared than two values, which the parser reports, the left side is a comparison too.
+/// </summary>
+public sealed class ComparisonExpressionSyntax(ExpressionSyntax left, Token comparison, ExpressionSyntax right) : ExpressionSyntax(left, right)
+{
+    public ExpressionSyntax Left { get; } = left;
+    public Token Comparison { get; } = comparison;
+    public ExpressionSyntax Right { get; } = right;
+    public override IEnumerable<Token> DescendantTokens() => Left.DescendantTokens().Append(Comparison).Concat(Right.DescendantTokens());
+}
+
+/// <summary>G-VAL-10: <c>not value</c>.</summary>
+public sealed class NotExpressionSyntax(Token notKeyword, ExpressionSyntax value) : ExpressionSyntax(value)
+{
+    public Token NotKeyword { get; } = notKeyword;
+    public ExpressionSyntax Value { get; } = value;
+    public override IEnumerable<Token> DescendantTokens() => Value.DescendantTokens().Prepend(NotKeyword);
+}
+
+/// <summary>G-VAL-10: <c>left &amp;&amp; right</c> or <c>left || right</c>.</summary>
+public sealed class LogicExpressionSyntax(ExpressionSyntax left, Token operatorToken, ExpressionSyntax right) : ExpressionSyntax(left, right)
 {
     public ExpressionSyntax Left { get; } = left;
     public Token Operator { get; } = operatorToken;

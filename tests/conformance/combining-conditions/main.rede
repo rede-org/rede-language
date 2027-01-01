@@ -1,0 +1,16 @@
+Order :: a Num of items and a Bool for whether it was paid : context quantity, paid.
+Switch :: a Bool : context.
+
+Ship :: ships an Order : operation <order> when order(paid) && order(quantity) > 0?
+    large is order(quantity) > 100 || order(quantity) = 42,
+    evaluate "Shipping. Large: \(large)" as Console Message,
+    evaluate (order(quantity) < 5) as Switch,
+    both are so is not large && large = order(paid) || not (large || False),
+    evaluate Order [quantity[1], paid[not both are so]].
+
+Flip :: a Switch : operation <switch> when switch?
+    switch is not switch.
+
+Wait :: a Switch : operation <switch> when not switch, when switch = False.
+
+Compare :: an Order : operation <order> when not order(quantity) / 2 <= 3, when not order(paid) = True.

@@ -114,6 +114,12 @@ public enum TokenKind
     /// <summary><c>&gt;=</c> compares two values (G-OP-4).</summary>
     GreaterThanOrEqual,
 
+    /// <summary><c>&amp;&amp;</c>: both are <c>True</c> (G-VAL-10).</summary>
+    AmpersandAmpersand,
+
+    /// <summary><c>||</c>: at least one is <c>True</c> (G-VAL-10).</summary>
+    BarBar,
+
     /// <summary><c>::</c> separates a declaration's name from its description.</summary>
     DoubleColon,
 
@@ -336,6 +342,8 @@ public static class TokenFacts
         TokenKind.LessThan => "'<'",
         TokenKind.GreaterThan => "'>'",
         TokenKind.EqualsSign => "'='",
+        TokenKind.AmpersandAmpersand => "'&&'",
+        TokenKind.BarBar => "'||'",
         TokenKind.LessThanOrEqual => "'<='",
         TokenKind.GreaterThanOrEqual => "'>='",
         TokenKind.DoubleColon => "'::'",

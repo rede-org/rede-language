@@ -101,6 +101,7 @@ public static class ContractMapper
                     {
                         IrWhenInitialized => (IrQualificationDto)new IrWhenInitializedDto { Location = ToDtoOrNull(q.Location) },
                         IrCondition condition => ToDto(condition),
+                        IrHolds holds => new IrHoldsDto { Value = ToDto(holds.Value), Location = ToDtoOrNull(q.Location) },
                         IrDefault => new IrDefaultDto { Location = ToDtoOrNull(q.Location) },
                         IrChildOf child => new IrChildOfDto { Operation = child.Parent.ToString(), Location = ToDtoOrNull(q.Location) },
                         IrDependence { IsNegated: false } with => new IrWithDto { Operation = with.Operation.ToString(), Location = ToDtoOrNull(q.Location) },
@@ -155,18 +156,20 @@ public static class ContractMapper
         Location = ToDtoOrNull(type.Location),
     };
 
+    private static string ToName(IrComparisonKind comparison) => comparison switch
+    {
+        IrComparisonKind.Equal => "equal",
+        IrComparisonKind.Less => "less",
+        IrComparisonKind.Greater => "greater",
+        IrComparisonKind.LessOrEqual => "lessOrEqual",
+        IrComparisonKind.GreaterOrEqual => "greaterOrEqual",
+        _ => throw new InvalidOperationException($"No contract mapping for {comparison}."),
+    };
+
     private static IrConditionDto ToDto(IrCondition condition) => new()
     {
         Negated = condition.IsNegated,
-        Comparison = condition.Comparison switch
-        {
-            IrComparisonKind.Equal => "equal",
-            IrComparisonKind.Less => "less",
-            IrComparisonKind.Greater => "greater",
-            IrComparisonKind.LessOrEqual => "lessOrEqual",
-            IrComparisonKind.GreaterOrEqual => "greaterOrEqual",
-            _ => throw new InvalidOperationException($"No contract mapping for {condition.Comparison}."),
-        },
+        Comparison = ToName(condition.Comparison),
         Left = ToDto(condition.Left),
         Right = ToDto(condition.Right),
         Location = ToDtoOrNull(condition.Location),
@@ -254,6 +257,28 @@ public static class ContractMapper
             Type = negative.Type.Name,
             Value = ToDto(negative.Value),
             Location = ToDtoOrNull(negative.Location),
+        },
+        IrComparison comparison => new IrComparisonDto
+        {
+            Type = comparison.Type.Name,
+            Comparison = ToName(comparison.Comparison),
+            Left = ToDto(comparison.Left),
+            Right = ToDto(comparison.Right),
+            Location = ToDtoOrNull(comparison.Location),
+        },
+        IrNot not => new IrNotDto
+        {
+            Type = not.Type.Name,
+            Value = ToDto(not.Value),
+            Location = ToDtoOrNull(not.Location),
+        },
+        IrLogic logic => new IrLogicDto
+        {
+            Type = logic.Type.Name,
+            Operator = logic.IsOr ? "or" : "and",
+            Left = ToDto(logic.Left),
+            Right = ToDto(logic.Right),
+            Location = ToDtoOrNull(logic.Location),
         },
         IrConvert convert => new IrConvertDto
         {

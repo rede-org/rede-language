@@ -170,6 +170,7 @@ public sealed record IrParameterDto
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(IrWhenInitializedDto), "whenInitialized")]
 [JsonDerivedType(typeof(IrConditionDto), "condition")]
+[JsonDerivedType(typeof(IrHoldsDto), "holds")]
 [JsonDerivedType(typeof(IrChildOfDto), "childOf")]
 [JsonDerivedType(typeof(IrDefaultDto), "default")]
 [JsonDerivedType(typeof(IrWithDto), "with")]
@@ -187,7 +188,7 @@ public sealed record IrWhenInitializedDto : IrQualificationDto;
 
 /// <summary>
 /// A comparison that must hold for the operation to occur (grammar G-OP-4). It is worked out when the operation's turn comes,
-/// and a division by zero means that the operation doesn't occur (semantics S-WHEN-1).
+/// and a division by zero means that the operation doesn't occur (semantics S-WHEN-1). Any other condition is an <see cref="IrHoldsDto"/>.
 /// </summary>
 public sealed record IrConditionDto : IrQualificationDto
 {
@@ -201,6 +202,15 @@ public sealed record IrConditionDto : IrQualificationDto
     public required IrExpressionDto Left { get; init; }
 
     public required IrExpressionDto Right { get; init; }
+}
+
+/// <summary>
+/// A <c>Bool</c> that must be <c>True</c> for the operation to occur (grammar G-VAL-10). It is worked out when an
+/// <see cref="IrConditionDto"/> would be, and a division by zero means the same.
+/// </summary>
+public sealed record IrHoldsDto : IrQualificationDto
+{
+    public required IrExpressionDto Value { get; init; }
 }
 
 /// <summary>
@@ -320,6 +330,9 @@ public sealed record IrDataChangeDto
 [JsonDerivedType(typeof(IrNewDto), "new")]
 [JsonDerivedType(typeof(IrOperatorDto), "operator")]
 [JsonDerivedType(typeof(IrNegativeDto), "negative")]
+[JsonDerivedType(typeof(IrComparisonDto), "comparison")]
+[JsonDerivedType(typeof(IrNotDto), "not")]
+[JsonDerivedType(typeof(IrLogicDto), "logic")]
 [JsonDerivedType(typeof(IrConvertDto), "convert")]
 [JsonDerivedType(typeof(IrTextDto), "text")]
 [JsonDerivedType(typeof(IrAsDto), "as")]
@@ -414,6 +427,38 @@ public sealed record IrOperatorDto : IrExpressionDto
 public sealed record IrNegativeDto : IrExpressionDto
 {
     public required IrExpressionDto Value { get; init; }
+}
+
+/// <summary>A comparison, which gives a <c>Bool</c> (grammar G-VAL-10, semantics S-BOOL-2).</summary>
+public sealed record IrComparisonDto : IrExpressionDto
+{
+    /// <summary><c>equal</c>, <c>less</c>, <c>greater</c>, <c>lessOrEqual</c> or <c>greaterOrEqual</c>: how the left side compares with the right.</summary>
+    public required string Comparison { get; init; }
+
+    /// <summary>A <c>Num</c>, or for <c>equal</c> possibly a <c>String</c> or a <c>Bool</c>. <see cref="Right"/> has the same type.</summary>
+    public required IrExpressionDto Left { get; init; }
+
+    public required IrExpressionDto Right { get; init; }
+}
+
+/// <summary>The other <c>Bool</c> than its value, which is one too (semantics S-BOOL-2).</summary>
+public sealed record IrNotDto : IrExpressionDto
+{
+    public required IrExpressionDto Value { get; init; }
+}
+
+/// <summary>
+/// Two values of type <c>Bool</c>, combined into one (semantics S-BOOL-2). <see cref="Left"/> is worked out first. If it settles the
+/// result, <see cref="Right"/> must not be worked out.
+/// </summary>
+public sealed record IrLogicDto : IrExpressionDto
+{
+    /// <summary><c>and</c> or <c>or</c>.</summary>
+    public required string Operator { get; init; }
+
+    public required IrExpressionDto Left { get; init; }
+
+    public required IrExpressionDto Right { get; init; }
 }
 
 /// <summary>

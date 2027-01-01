@@ -3,11 +3,12 @@ using Rede.Language.Analysis;
 using Rede.Language.Capabilities;
 using Rede.Language.Contracts;
 using Rede.Language.Export;
+using Rede.Language.Ir;
 using Rede.Language.Text;
 
 namespace Rede.Language.Tests;
 
-/// <summary>The type <c>Bool</c> and what gives one (L022), in the logic and the conditions of an operation.</summary>
+/// <summary>The type <c>Bool</c> and what gives one (L022, L023), in the logic and the conditions of an operation.</summary>
 public class BoolTests
 {
     private const string Declarations = """
@@ -46,6 +47,97 @@ public class BoolTests
     [InlineData("True is running", "RL1016")]
     [InlineData("evaluate Flags to Text", "RL2020")]
     public void Binds_bools(string logic, params string[] codes) => Assert.Equal(codes, Analyze(Try(logic)).Diagnostics.Select(d => d.Code));
+
+    /// <summary>The value as <see cref="IrPrinter"/> writes it, on one line and with parentheses.</summary>
+    private static string Bound(string value)
+    {
+        var result = Analyze($"{Declarations}Try :: Text, Score, Running : operation <text, score, running>? x is {value}, evaluate x as Running.");
+        Assert.Empty(result.Diagnostics);
+        return Written(Assert.IsType<IrNaming>(Assert.Single(result.Program.Operations).Body[0]).Value);
+    }
+
+    private static string Written(IrExpression value) => value switch
+    {
+        IrLogic logic => $"({Written(logic.Left)} {(logic.IsOr ? "or" : "and")} {Written(logic.Right)})",
+        IrNot not => $"not {Written(not.Value)}",
+        IrComparison comparison => $"({Written(comparison.Left)} {comparison.Comparison} {Written(comparison.Right)})",
+        IrLiteral literal => literal.Value.ToString()!,
+        IrRead read => Written(read.Value),
+        IrInput input => input.Name,
+        IrOperator operation => $"({Written(operation.Left)} {operation.Operator} {Written(operation.Right)})",
+        _ => value.ToString(),
+    };
+
+    [Theory]
+    [InlineData("score > 1", "(score Greater 1)")]
+    [InlineData("text = \"a\" + \"b\"", "(text Equal (a Join b))")]
+    [InlineData("running = score >= 1", null)]
+    [InlineData("running = (score >= 1)", "(running Equal (score GreaterOrEqual 1))")]
+    [InlineData("not score = 1 && running", "(not (score Equal 1) and running)")]
+    [InlineData("not (score = 1 && running)", "not ((score Equal 1) and running)")]
+    [InlineData("running || running && False || True", "((running or (running and False)) or True)")]
+    [InlineData("running && not running && True", "((running and not running) and True)")]
+    public void Operators_apply_in_order(string value, string? expected)
+    {
+        if (expected is null)
+        {
+            Assert.Equal(["RL1015"], Analyze(Try($"x is {value}, evaluate x to Text")).Diagnostics.Select(d => d.Code));
+            return;
+        }
+
+        Assert.Equal(expected, Bound(value));
+    }
+
+    [Theory]
+    [InlineData("when running")]
+    [InlineData("when not running, when running = False")]
+    [InlineData("when score > 0 && running || text = \"a\"")]
+    [InlineData("when (score > 0)")]
+    [InlineData("when \"\\(score > 0)\" = \"True\"")]
+    [InlineData("when Flags(y)")]
+    [InlineData("when score", "RL1014")]
+    [InlineData("when 1", "RL1014")]
+    [InlineData("when not score", "RL2018")]
+    [InlineData("when score is 1", "RL1014")]
+    [InlineData("when other && running", "RL2014")]
+    [InlineData("when running &&", "RL1009")]
+    [InlineData("when && running", "RL1007")]
+    [InlineData("when not not running", "RL1009")]
+    [InlineData("when running & running", "RL2014", "RL0001")]
+    [InlineData("when 1 < score < 3 && running", "RL1015")]
+    [InlineData("when text && text", "RL2018", "RL2018")]
+    [InlineData("when running > False", "RL2022")]
+    [InlineData("when score / 0 = 1 || running", "RL2019")]
+    public void A_condition_is_a_bool(string qualifications, params string[] codes) =>
+        Assert.Equal(codes, AnalyzeCondition(qualifications).Diagnostics.Select(d => d.Code));
+
+    private static AnalysisResult AnalyzeCondition(string qualifications, string version = "0.3.0") =>
+        Analyze($"{(version == "0.3.0" ? Declarations : "Text :: a String : context.\nScore :: a Num : context.\nRunning :: a Num : context.\n")}Try :: Text, Score, Running : operation <text, score, running> {qualifications}.", version);
+
+    [Theory]
+    [InlineData("when score = 1 || 2", "'||' combines Bools, but its right side is a Num; compare it too, as in '|| score = 2'.")]
+    [InlineData("when running && not score > 1 && score", "'&&' combines Bools, but its right side is the context 'Score', whose primary value is a Num; compare it too, as in '&& score > score'.")]
+    [InlineData("when running && score", "'&&' combines Bools, but its right side is the context 'Score', whose primary value is a Num.")]
+    [InlineData("when not text", "'not' reverses a Bool, but the value after it is the context 'Text', whose primary value is a String.")]
+    public void Explains_what_isnt_a_bool(string qualifications, string message) =>
+        Assert.Equal(("RL2018", message), Assert.Single(AnalyzeCondition(qualifications).Diagnostics.Select(d => (d.Code, d.Message))));
+
+    [Theory]
+    [InlineData("when score > 0 && score < 5", "RL9002")]
+    [InlineData("when (score > 0)", "RL9002")]
+    [InlineData("when 0 < score < 5", "RL1015")]
+    public void A_0_2_program_has_only_single_comparisons(string qualifications, string code) =>
+        Assert.Equal([code], AnalyzeCondition(qualifications, "0.2.0").Diagnostics.Select(d => d.Code));
+
+    [Fact]
+    public void A_single_comparison_keeps_its_shape_and_others_hold()
+    {
+        var qualifications = AnalyzeCondition("when not score > 1, when running = True, when running").Program.Operations[0].Qualifications;
+
+        Assert.Equal([typeof(IrCondition), typeof(IrHolds), typeof(IrHolds)], qualifications.Select(q => q.GetType()));
+        var json = Json(AnalyzeCondition("when not (score > 1) || running"));
+        Assert.Contains("\"qualifications\":[{\"kind\":\"holds\",\"value\":{\"kind\":\"logic\",\"operator\":\"or\",\"left\":{\"kind\":\"not\",\"value\":{\"kind\":\"comparison\",\"comparison\":\"greater\",\"left\":", json);
+    }
 
     [Fact]
     public void A_bool_is_a_literal_in_the_ir()

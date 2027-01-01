@@ -1,0 +1,23 @@
+Count :: a Num : context.
+Switch :: a Bool : context.
+Pair :: Bool, Num : context on, size.
+
+`RL1014: a number isn't a condition.`
+Number :: a Count : operation <count> when count.
+Not Number :: a Count : operation <count> when not (count + 1), when count is 1.
+
+`RL2018: each side must be a Bool.`
+Sides :: a Count : operation <count> when count > 0 && 5, when count = 1 || 2, when count && not count.
+
+`RL1015: two at a time.`
+Chained :: a Count : operation <count> when 0 < count < 5.
+
+`RL2022: a Bool and something else, and an order that a Bool doesn't have.`
+Kinds :: a Count and a Switch : operation <count, switch> when switch = count, when switch > False.
+
+`RL2010: a Pair has no primary value.`
+Pairs :: a Pair : operation <pair> when pair && True, when pair.
+
+`RL1001: a comparison between < and > needs parentheses.`
+Together :: a Count : operation <count>?
+    evaluate <count, count > 5>.

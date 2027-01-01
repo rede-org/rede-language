@@ -533,7 +533,7 @@ internal sealed class Parser
     private bool AtDefault() => AtLaterKeyword("default", TokenKind.DefaultKeyword);
 
     /// <summary>
-    /// G-OP-3, G-OP-4: <c>when initialized</c>, or <c>when [not] value comparison value</c>. G-OP-5: <c>before</c> or
+    /// G-OP-3, G-OP-4: <c>when initialized</c>, or <c>when value</c>. G-OP-5: <c>before</c> or
     /// <c>after</c>, and <c>all</c> or a name. G-OP-6: <c>with</c> or <c>without</c>, and a name. G-OP-8: <c>default</c>.
     /// </summary>
     private QualificationSyntax ParseQualification()
@@ -570,35 +570,23 @@ internal sealed class Parser
             return new DefaultSyntax(when, NextToken());
         }
 
-        var not = Current.Kind == TokenKind.NotKeyword ? NextToken() : null;
-        if (not is null && !AtValueStart())
+        if (Current.Kind != TokenKind.NotKeyword && !AtValueStart())
         {
             return new WhenInitializedSyntax(when, Missing(TokenKind.InitializedKeyword, DiagnosticDescriptors.ExpectedInitialized));
         }
 
-        var areAvailable = LanguageFeatures.IsAvailable(LanguageFeature.Conditions, _languageVersion);
-        var left = ParseExpression();
-        if (!TokenFacts.IsComparison(Current.Kind))
+        var value = ParseExpression();
+        if (Current.Kind == TokenKind.IsKeyword)
         {
-            // Before 0.2.0, nothing is a condition, which the binder reports.
-            var comparison = areAvailable
-                ? Missing(TokenKind.EqualsSign, DiagnosticDescriptors.ExpectedComparison)
-                : new Token(TokenKind.EqualsSign, new TextSpan(Current.FullSpan.Start, 0), string.Empty, IsMissing: true);
-            return new WhenConditionSyntax(when, not, left, comparison, new MissingExpressionSyntax(Current.FullSpan.Start));
-        }
-
-        var condition = new WhenConditionSyntax(when, not, left, NextToken(), ParseExpression());
-        if (TokenFacts.IsComparison(Current.Kind))
-        {
-            if (areAvailable)
-            {
-                Report(DiagnosticDescriptors.ChainedComparison, Current.Span);
-            }
-
+            // 'is' doesn't compare.
+            Report(DiagnosticDescriptors.NotACondition, Current.Span, TokenFacts.GetDisplayName(TokenKind.IsKeyword));
+            var end = Current.FullSpan.Start;
             SkipTokensUntil(() => Current.Kind is TokenKind.Comma or TokenKind.Question or TokenKind.Period or TokenKind.EndOfFile || AtDeclarationStart());
+            value = new ComparisonExpressionSyntax(
+                value, new Token(TokenKind.EqualsSign, new TextSpan(end, 0), string.Empty, IsMissing: true), new MissingExpressionSyntax(end));
         }
 
-        return condition;
+        return new WhenConditionSyntax(when, value);
     }
 
     /// <summary>The name of another operation. The name of the next declaration isn't one, so then it is missing.</summary>
@@ -750,27 +738,95 @@ internal sealed class Parser
         return new ValuesExpressionSyntax(open, values.ToImmutable(), separators.ToImmutable(), Match(TokenKind.CloseBrace));
     }
 
-    /// <summary>G-VAL-3: <c>&lt; value { , value } &gt;</c>, contexts evaluated together.</summary>
+    /// <summary>G-VAL-3: <c>&lt; value { , value } &gt;</c>, contexts evaluated together. <c>&gt;</c> can't compare here.</summary>
     private OperableExpressionSyntax ParseOperable()
     {
         var lessThan = NextToken();
         var contexts = ImmutableArray.CreateBuilder<ExpressionSyntax>();
         var separators = ImmutableArray.CreateBuilder<Token>();
-        contexts.Add(ParseExpression());
+        contexts.Add(ParseSum());
         while (Current.Kind == TokenKind.Comma)
         {
             separators.Add(NextToken());
-            contexts.Add(ParseExpression());
+            contexts.Add(ParseSum());
         }
 
         var greaterThan = Match(TokenKind.GreaterThan);
         return new OperableExpressionSyntax(lessThan, contexts.ToImmutable(), separators.ToImmutable(), greaterThan);
     }
 
-    // G-VAL-7: the operators, from the one that applies last to the one that applies first.
+    // G-VAL-10, G-VAL-7: the operators, from the one that applies last to the one that applies first.
+
+    /// <summary>Any value: <c>both { || both }</c></summary>
+    private ExpressionSyntax ParseExpression()
+    {
+        var left = ParseBoth();
+        while (Current.Kind == TokenKind.BarBar && !IsTooDeep(left))
+        {
+            left = ParseLogicRight(left, ParseBoth);
+        }
+
+        return left;
+    }
+
+    /// <summary><c>test { &amp;&amp; test }</c></summary>
+    private ExpressionSyntax ParseBoth()
+    {
+        var left = ParseTest();
+        while (Current.Kind == TokenKind.AmpersandAmpersand && !IsTooDeep(left))
+        {
+            left = ParseLogicRight(left, ParseTest);
+        }
+
+        return left;
+    }
+
+    private LogicExpressionSyntax ParseLogicRight(ExpressionSyntax left, Func<ExpressionSyntax> parse)
+    {
+        var operatorToken = NextToken();
+        var right = parse();
+        IsTooDeep(right);
+        return new LogicExpressionSyntax(left, operatorToken, right);
+    }
+
+    /// <summary><c>[ not ] sum [ comparison sum ]</c></summary>
+    private ExpressionSyntax ParseTest()
+    {
+        if (Current.Kind == TokenKind.NotKeyword)
+        {
+            var not = NextToken();
+            var value = ParseComparison();
+            IsTooDeep(value);
+            return new NotExpressionSyntax(not, value);
+        }
+
+        return ParseComparison();
+    }
+
+    private ExpressionSyntax ParseComparison()
+    {
+        var left = ParseSum();
+        var isReported = !LanguageFeatures.IsAvailable(LanguageFeature.Conditions, _languageVersion); // the binder reports it then
+        while (TokenFacts.IsComparison(Current.Kind) && !IsTooDeep(left))
+        {
+            if (left is ComparisonExpressionSyntax && !isReported)
+            {
+                Report(DiagnosticDescriptors.ChainedComparison, Current.Span,
+                    LanguageFeatures.IsAvailable(LanguageFeature.Logic, _languageVersion) ? "0 < count && count < 5" : "when 0 < count, when count < 5");
+                isReported = true;
+            }
+
+            var comparison = NextToken();
+            var right = ParseSum();
+            IsTooDeep(right);
+            left = new ComparisonExpressionSyntax(left, comparison, right);
+        }
+
+        return left;
+    }
 
     /// <summary><c>product { ( + | - ) product }</c></summary>
-    private ExpressionSyntax ParseExpression()
+    private ExpressionSyntax ParseSum()
     {
         var left = ParseProduct();
         while (Current.Kind is TokenKind.Plus or TokenKind.Minus && !IsTooDeep(left))

@@ -136,6 +136,8 @@ internal sealed class Lexer
             case '%': return Fixed(TokenKind.Percent, 1);
             case '?': return Fixed(TokenKind.Question, 1);
             case '=': return Fixed(TokenKind.EqualsSign, 1);
+            case '&' when Peek(1) == '&': return Fixed(TokenKind.AmpersandAmpersand, 2);
+            case '|' when Peek(1) == '|': return Fixed(TokenKind.BarBar, 2);
             case '<' when Peek(1) == '=': return Fixed(TokenKind.LessThanOrEqual, 2);
             case '>' when Peek(1) == '=': return Fixed(TokenKind.GreaterThanOrEqual, 2);
             case '<': return Fixed(TokenKind.LessThan, 1);

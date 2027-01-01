@@ -326,8 +326,8 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Kind:** keyword
 - **Spelling:** `not`
 - **Token:** `TokenKind.NotKeyword`
-- **Meaning:** Reverses the condition that follows it.
-- **Used in:** [G-OP-4](Grammar.md#g-op-4)
+- **Meaning:** Reverses the condition that follows it, or since 0.3.0 any `Bool`.
+- **Used in:** [G-OP-4](Grammar.md#g-op-4), [G-VAL-10](Grammar.md#g-val-10)
 - **Example:** `when not count = 0`
 - **Since:** 0.2.0
 - **Status:** Implemented
@@ -382,8 +382,8 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Kind:** symbol
 - **Spelling:** `=`, `<`, `>`, `<=`, `>=`
 - **Token:** `TokenKind.EqualsSign`, `TokenKind.LessThan`, `TokenKind.GreaterThan`, `TokenKind.LessThanOrEqual`, `TokenKind.GreaterThanOrEqual`
-- **Meaning:** Compare two values in a condition.
-- **Used in:** [G-OP-4](Grammar.md#g-op-4)
+- **Meaning:** Compare two values in a condition. Since 0.3.0, a comparison is a value too, which is a `Bool`.
+- **Used in:** [G-OP-4](Grammar.md#g-op-4), [G-VAL-10](Grammar.md#g-val-10)
 - **Example:** `when count > 0`
 - **Since:** 0.2.0
 - **Status:** Implemented
@@ -434,6 +434,28 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Since:** 0.1.0
 - **Status:** Implemented
 - **Notes:** In the book, `< >` builds an operable, which can also be named, passed on and declared as a type (chapter 5.2). Only the form after `evaluate` is implemented.
+
+### `&&`
+
+- **Kind:** symbol
+- **Spelling:** `&&`
+- **Token:** `TokenKind.AmpersandAmpersand`
+- **Meaning:** Gives `True` if both sides are. The right side is worked out only if the left one is `True`. Applies before `||`.
+- **Used in:** [G-VAL-10](Grammar.md#g-val-10)
+- **Example:** `when count > 0 && count < 5`
+- **Since:** 0.3.0
+- **Status:** Implemented
+
+### `||`
+
+- **Kind:** symbol
+- **Spelling:** `||`
+- **Token:** `TokenKind.BarBar`
+- **Meaning:** Gives `True` if at least one side is. The right side is worked out only if the left one is `False`.
+- **Used in:** [G-VAL-10](Grammar.md#g-val-10)
+- **Example:** `when count = 0 || count = 1`
+- **Since:** 0.3.0
+- **Status:** Implemented
 
 ---
 
@@ -520,8 +542,6 @@ Each gets a full entry when its feature is built. The words are keywords only fr
 
 | Word or symbol | Meaning | Rule |
 |---|---|---|
-| `&&` | Both are `True` | [G-VAL-10](Grammar.md#g-val-10) |
-| `\|\|` | At least one is `True` | [G-VAL-10](Grammar.md#g-val-10) |
 | `;` | Separates a type's data and its qualifiers | [G-QUAL-1](Grammar.md#g-qual-1) |
 | `this` | In a qualifier: the context or record it is asked of | [G-QUAL-1](Grammar.md#g-qual-1) |
 | `=>` | Separates a qualifier's wording from its value | [G-QUAL-1](Grammar.md#g-qual-1) |

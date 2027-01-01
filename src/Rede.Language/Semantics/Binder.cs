@@ -530,10 +530,10 @@ internal sealed class ProgramBinder(
         }
 
         // G-OP-1: the rest says for which contexts or when an operation occurs, so it needs contexts or a start.
-        if (!isChild && syntax.Parameters is null && types.Count == 0 && qualifications.Count + ordering.Count > 0 && qualifications.All(q => q is IrCondition or IrDependence))
+        if (!isChild && syntax.Parameters is null && types.Count == 0 && qualifications.Count + ordering.Count > 0 && qualifications.All(q => q is IrCondition or IrHolds or IrDependence))
         {
             diagnostics.Report(DiagnosticDescriptors.ExpectedEvaluationCondition, new SourceLocation(source, syntax.Qualifications[0].Span),
-                qualifications.Any(q => q is IrCondition) ? "only a condition" : qualifications.Count > 0 ? "only a dependence on another operation" : "only an order");
+                qualifications.Any(q => q is IrCondition or IrHolds) ? "only a condition" : qualifications.Count > 0 ? "only a dependence on another operation" : "only an order");
         }
 
         _order.Add(symbol, parent, isChild ? (parent is null ? null : $"child of {parent.Id}")
@@ -925,18 +925,65 @@ internal sealed class ProgramBinder(
         return read;
     }
 
-    /// <summary>G-OP-4: both sides must be numbers, or for <c>=</c> both text (S-WHEN-1). Null if the condition isn't valid, which is reported.</summary>
-    private IrCondition? BindCondition(WhenConditionSyntax condition, SourceLocation location, LogicScope scope)
+    /// <summary>
+    /// G-OP-4, G-VAL-10: the value must be a <c>Bool</c> (S-WHEN-1). A single comparison of numbers or text, perhaps with
+    /// <c>not</c>, is an <see cref="IrCondition"/>, as it was before any other value could be a condition. Null if the
+    /// condition isn't valid, which is reported.
+    /// </summary>
+    private IrQualification? BindCondition(WhenConditionSyntax condition, SourceLocation location, LogicScope scope)
     {
-        if (!RequireFeature(LanguageFeature.Conditions, scope.LanguageVersion, location) || condition.Comparison.IsMissing)
+        if (!RequireFeature(LanguageFeature.Conditions, scope.LanguageVersion, location))
         {
             return null;
         }
 
-        var left = BindExpression(condition.Left, scope);
-        var right = BindExpression(condition.Right, scope);
-        var written = condition.Comparison.Text;
-        var kind = condition.Comparison.Kind switch
+        var not = condition.Value as NotExpressionSyntax;
+        var tested = not?.Value ?? condition.Value;
+        if (tested is ComparisonExpressionSyntax comparison)
+        {
+            return BindComparison(comparison, scope) switch
+            {
+                null => null,
+                { Left.Type: var type } bound when type != RedeType.Bool => new IrCondition(not is not null, bound.Comparison, bound.Left, bound.Right, location),
+                var bound => new IrHolds(not is null ? bound : new IrNot(bound, new SourceLocation(scope.Source, not.Span)), location),
+            };
+        }
+
+        // Before 0.3.0, 'not' alone isn't the mistake in 'when not count'.
+        var isLogic = tested is LogicExpressionSyntax || LanguageFeatures.IsAvailable(LanguageFeature.Logic, scope.LanguageVersion);
+        var syntax = isLogic ? condition.Value : tested;
+        var value = BindExpression(syntax, scope);
+        if (value.Type.IsError)
+        {
+            return null;
+        }
+
+        if (!IsBool(value.Type))
+        {
+            diagnostics.Report(DiagnosticDescriptors.NotACondition, new SourceLocation(scope.Source, syntax.Span), Capitalize(Describe(value.Type)));
+            return null;
+        }
+
+        return new IrHolds(ReadPrimary(value, RedeType.Bool), location);
+    }
+
+    /// <summary>
+    /// G-VAL-10: both sides must be numbers, or for <c>=</c> both text or both a <c>Bool</c>. Null if the comparison isn't
+    /// valid, which is reported.
+    /// </summary>
+    private IrComparison? BindComparison(ComparisonExpressionSyntax comparison, LogicScope scope)
+    {
+        // The parser reports a third value.
+        if (comparison.Comparison.IsMissing || comparison.Left is ComparisonExpressionSyntax)
+        {
+            return null;
+        }
+
+        var left = BindExpression(comparison.Left, scope);
+        var right = BindExpression(comparison.Right, scope);
+        var location = new SourceLocation(scope.Source, comparison.Span);
+        var written = comparison.Comparison.Text;
+        var kind = comparison.Comparison.Kind switch
         {
             TokenKind.LessThan => IrComparisonKind.Less,
             TokenKind.GreaterThan => IrComparisonKind.Greater,
@@ -945,35 +992,70 @@ internal sealed class ProgramBinder(
             _ => IrComparisonKind.Equal,
         };
 
-        var isValid = CheckSide(left.Type, condition.Left, "its left side");
-        isValid &= CheckSide(right.Type, condition.Right, "its right side");
-        if (!isValid)
+        var leftType = TypeOfSide(left.Type, comparison.Left, "its left side");
+        var rightType = TypeOfSide(right.Type, comparison.Right, "its right side");
+        if (leftType is null || rightType is null)
         {
             return null;
         }
 
-        var type = IsNumber(left.Type) ? RedeType.Num : RedeType.String;
-        var problem = IsNumber(left.Type) != IsNumber(right.Type) ? "both must be numbers, or both text"
-            : type == RedeType.String && kind != IrComparisonKind.Equal ? "text can only be compared with '='"
-            : null;
+        var problem = leftType != rightType ? (leftType == RedeType.Bool || rightType == RedeType.Bool ? "both must be a Bool" : "both must be numbers, or both text")
+            : kind == IrComparisonKind.Equal || leftType == RedeType.Num ? null
+            : $"{(leftType == RedeType.Bool ? "a Bool" : "text")} can only be compared with '='";
         if (problem is not null)
         {
             diagnostics.Report(DiagnosticDescriptors.ComparisonMismatch, location, written, Describe(left.Type), Describe(right.Type), problem);
             return null;
         }
 
-        return new IrCondition(condition.NotKeyword is not null, kind, ReadPrimary(left, type), ReadPrimary(right, type), location);
+        return new IrComparison(kind, ReadPrimary(left, leftType), ReadPrimary(right, leftType), location);
 
-        bool CheckSide(RedeType side, ExpressionSyntax syntax, string place)
+        RedeType? TypeOfSide(RedeType side, ExpressionSyntax syntax, string place)
         {
-            if (IsNumber(side) || IsText(side))
+            if (IsNumber(side) || IsText(side) || IsBool(side))
             {
-                return true;
+                return IsNumber(side) ? RedeType.Num : IsText(side) ? RedeType.String : RedeType.Bool;
             }
 
-            ReportOperand(side, null, syntax, "it can't be compared", $"'{written}' compares numbers or text", place, scope);
-            return false;
+            ReportOperand(side, null, syntax, "it can't be compared", $"'{written}' compares numbers, text or Bools", place, scope);
+            return null;
         }
+    }
+
+    /// <summary>G-VAL-10: both sides must be a <c>Bool</c>.</summary>
+    private IrExpression BindLogic(LogicExpressionSyntax logic, SourceLocation location, LogicScope scope)
+    {
+        var written = logic.Operator.Text;
+        var left = BindTested(logic.Left, $"'{written}' combines Bools", "its left side", "", scope);
+        var hint = Unwrap(logic.Left) is ComparisonExpressionSyntax { Left: var compared, Comparison: { IsMissing: false } comparison }
+            && !scope.Source.ToString(TextSpan.FromBounds(compared.Span.Start, logic.Right.Span.End)).Contains('\n')
+            ? $"; compare it too, as in '{written} {scope.Source.ToString(compared.Span)} {comparison.Text} {scope.Source.ToString(logic.Right.Span)}'"
+            : "";
+        var right = BindTested(logic.Right, $"'{written}' combines Bools", "its right side", hint, scope);
+        return left.Type.IsError || right.Type.IsError
+            ? new IrErrorExpression(location)
+            : new IrLogic(logic.Operator.Kind == TokenKind.BarBar, left, right, location);
+
+        // The comparison closest to the operator.
+        static ExpressionSyntax Unwrap(ExpressionSyntax syntax) => syntax switch
+        {
+            LogicExpressionSyntax inner => Unwrap(inner.Right),
+            NotExpressionSyntax not => not.Value,
+            _ => syntax,
+        };
+    }
+
+    /// <summary>A value that must be a <c>Bool</c>, or stand for one. An error if it isn't, which is reported.</summary>
+    private IrExpression BindTested(ExpressionSyntax syntax, string requirement, string place, string hint, LogicScope scope)
+    {
+        var value = BindExpression(syntax, scope);
+        if (value.Type.IsError || IsBool(value.Type))
+        {
+            return ReadPrimary(value, RedeType.Bool);
+        }
+
+        ReportOperand(value.Type, RedeType.Bool, syntax, "it can't be true or false", requirement, place, scope, hint);
+        return new IrErrorExpression(value.Location);
     }
 
     /// <summary>G-EVAL-1: only contexts can be evaluated, one or several together (G-VAL-3).</summary>
@@ -1041,6 +1123,20 @@ internal sealed class ProgramBinder(
 
             case BinaryExpressionSyntax binary:
                 return BindBinary(binary, location, scope);
+
+            case ComparisonExpressionSyntax or NotExpressionSyntax or LogicExpressionSyntax
+                when !RequireFeature(LanguageFeature.Logic, scope.LanguageVersion, location):
+                return new IrErrorExpression(location);
+
+            case ComparisonExpressionSyntax comparison:
+                return BindComparison(comparison, scope) ?? (IrExpression)new IrErrorExpression(location);
+
+            case NotExpressionSyntax not:
+                var reversed = BindTested(not.Value, "'not' reverses a Bool", "the value after it", "", scope);
+                return reversed.Type.IsError ? new IrErrorExpression(location) : new IrNot(reversed, location);
+
+            case LogicExpressionSyntax logic:
+                return BindLogic(logic, location, scope);
 
             case ParenthesizedExpressionSyntax group:
                 return RequireFeature(LanguageFeature.Grouping, scope.LanguageVersion, location)
@@ -1222,12 +1318,12 @@ internal sealed class ProgramBinder(
     private bool IsText(RedeType type) => type == RedeType.String || PrimaryOf(type)?.Type == RedeType.String;
 
     /// <summary>
-    /// Reports a value that is neither a number nor text where one is needed. <paramref name="consequence"/> says what can't
+    /// Reports a value of a type that isn't, and doesn't stand for, one that is needed. <paramref name="consequence"/> says what can't
     /// be done with a type that has no primary value, and <paramref name="requirement"/> what is needed. The message suggests data of type
-    /// <paramref name="wanted"/>, or either if null.
+    /// <paramref name="wanted"/>, or of any built-in type if null.
     /// </summary>
     private void ReportOperand(
-        RedeType type, RedeType? wanted, ExpressionSyntax syntax, string consequence, string requirement, string place, LogicScope scope)
+        RedeType type, RedeType? wanted, ExpressionSyntax syntax, string consequence, string requirement, string place, LogicScope scope, string hint = "")
     {
         var primary = PrimaryOf(type);
         if (type.IsError || primary?.Type.IsError == true)
@@ -1242,7 +1338,7 @@ internal sealed class ProgramBinder(
             return;
         }
 
-        diagnostics.Report(DiagnosticDescriptors.OperandMismatch, location, requirement, place, DescribeWithPrimary(type));
+        diagnostics.Report(DiagnosticDescriptors.OperandMismatch, location, requirement, place, DescribeWithPrimary(type) + hint);
     }
 
     /// <summary>A hint that names data of type <paramref name="wanted"/>, or of any built-in type if null.</summary>
