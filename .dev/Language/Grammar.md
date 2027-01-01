@@ -498,12 +498,12 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Syntax:**
   ```ebnf
   qualifications = qualification , { "," , qualification } ;
-  qualification  = "when" , ( "initialized" | condition-test )
+  qualification  = "when" , ( "initialized" | value )
                  | ( "before" | "after" ) , ( "all" | name )
                  | ( "with" | "without" ) , name
                  | "default" ;
   ```
-- **Meaning:** Qualifications prescribe **when** the operation occurs. `when initialized` is a *circumstantial* qualification: it qualifies the operation when the application starts. A `condition-test` compares two values ([G-OP-4](#g-op-4)). `before` and `after` state an order ([G-OP-5](#g-op-5)), and `with` and `without` ask whether another operation occurred ([G-OP-6](#g-op-6)). `default` stands alone ([G-OP-8](#g-op-8)). More qualification forms, such as `where`, will be added from the book.
+- **Meaning:** Qualifications prescribe **when** the operation occurs. `when initialized` is a *circumstantial* qualification: it qualifies the operation when the application starts. A value is a condition, such as a comparison ([G-OP-4](#g-op-4)). `before` and `after` state an order ([G-OP-5](#g-op-5)), and `with` and `without` ask whether another operation occurred ([G-OP-6](#g-op-6)). `default` stands alone ([G-OP-8](#g-op-8)). More qualification forms, such as `where`, will be added from the book.
 - **Semantics:** [S-INIT-1](Semantics.md#s-init-1), [S-INIT-2](Semantics.md#s-init-2)
 - **Constraints:**
   - `when` must be followed by `initialized` or a condition (**RL1007**).
@@ -511,7 +511,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - Anything other than a qualification, `?` or `.` after the parameters is an error (**RL1006**).
 - **Valid examples:** `operation when initialized?`, `operation <settings> when initialized?`. A qualification may be repeated, and qualifications may be on separate lines.
 - **Invalid examples:** `operation <count> when?` (RL1007)
-- **Produces:** the `IrOperation`'s `qualifications` (`whenInitialized`, `condition`, `with`, `without` or `default`), and its `ordering`
+- **Produces:** the `IrOperation`'s `qualifications` (`whenInitialized`, `condition`, `holds`, `with`, `without` or `default`), and its `ordering`
 - **Feature:** [L002](../Features/FeatureMap.html#L002), [L009](../Features/FeatureMap.html#L009)
 - **Since:** 0.1.0
 - **Status:** Implemented
@@ -523,24 +523,23 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 
 - **Syntax:**
   ```ebnf
-  qualification = "when" , ( "initialized" | condition-test ) ;
-  condition-test = [ "not" ] , value , comparison , value ;
+  qualification = "when" , ( "initialized" | value ) ;
   comparison = "=" | "<" | ">" | "<=" | ">=" ;
   ```
-- **Meaning:** A condition is a qualification that compares two values, worked out from the contexts the operation requires. `not` reverses it. An operation with several qualifications needs all of them, and each is written with its own `when`.
+- **Meaning:** A condition is a qualification that compares two values, worked out from the contexts the operation requires. `not` reverses it. Since 0.3.0, any value that is a `Bool` can be a condition, and a comparison is one of them ([G-VAL-10](#g-val-10)). An operation with several qualifications needs all of them, and each is written with its own `when`.
 - **Semantics:** [S-WHEN-1](Semantics.md#s-when-1)
 - **Constraints:**
   - Only the operation's parameters, types and literals can be used.
-  - Numbers can be compared in every way, and text only with `=`. Both sides must be the same kind (**RL2022**). A context or record stands for its primary value (**RL2010** if it has none).
-  - A comparison is required (**RL1014**), and compares two values only (**RL1015**).
+  - Numbers can be compared in every way, and text and `Bool`s only with `=`. Both sides must be the same kind (**RL2022**). A context or record stands for its primary value (**RL2010** if it has none).
+  - The value must be a comparison, or since 0.3.0 a `Bool` (**RL1014**). A comparison compares two values only (**RL1015**).
   - An operation needs parameters or `when initialized` as well (**RL1011**), or nothing would cause it.
   - It needs language 0.2.0 (**RL9002**).
 - **Valid examples:** `operation <count> when count > 0?`, `operation <number> when number % 3 = 0, when not number % 5 = 0?`
 - **Invalid examples:**
   - `when count`: a number isn't a condition (RL1014).
   - `when count = "0"`: a number and text (RL2022).
-  - `when 0 < count < 5`: write two conditions (RL1015).
-- **Produces:** `IrCondition` (whether it is negated, the comparison, and both sides), one of the `IrOperation`'s `qualifications`
+  - `when 0 < count < 5`: compare each separately (RL1015).
+- **Produces:** `IrCondition` (whether it is negated, the comparison, and both sides), one of the `IrOperation`'s `qualifications`. Since 0.3.0, `IrHolds` for anything but a comparison of numbers or text.
 - **Feature:** [L010](../Features/FeatureMap.html#L010)
 - **Since:** 0.2.0
 - **Status:** Implemented
@@ -908,7 +907,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 
 - **Syntax:**
   ```ebnf
-  value = product , { ( "+" | "-" ) , product } ;
+  value = product , { ( "+" | "-" ) , product } ; (* since 0.3.0, this is a sum: see G-VAL-10 *)
   product = converted , { ( "*" | "/" | "%" ) , converted } ;
   converted = signed , { ( "as" | "to" ) , name } ;
   signed = [ "-" ] , detailed ;
@@ -1000,11 +999,12 @@ Group rules by area: lexical structure first, then top-down: program structure, 
 - **Meaning:** A comparison is a value, and so is what `not`, `&&` and `||` make of one. Each is a `Bool`. After `when`, any `Bool` can be the condition. The operators apply after arithmetic: `not` and comparisons first, then `&&`, then `||`.
 - **Semantics:** [S-BOOL-2](Semantics.md#s-bool-2)
 - **Constraints:**
-  - Each side of `&&` and `||`, and what follows `not`, must be a `Bool`, or a context or record whose primary value is one (new code).
+  - Each side of `&&` and `||`, and what follows `not`, must be a `Bool`, or a context or record whose primary value is one (**RL2018**).
   - `=` also compares two `Bool`s. The other comparisons are for numbers (**RL2022**).
   - A comparison compares two values only (**RL1015**). The message suggests `&&`.
   - A condition that isn't a `Bool` is an error (**RL1014**).
   - Inside `< >` after `evaluate`, a comparison needs parentheses.
+  - It needs language 0.3.0 (**RL9002**), except for the conditions that [G-OP-4](#g-op-4) had before.
 - **Valid examples:**
   - `when app(continue running)`
   - `when count > 0 && count < 5`
@@ -1012,12 +1012,12 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   - `when (a = 1 || b = 1) && not done`
 - **Invalid examples:**
   - `when count`: a number isn't a condition (RL1014).
-  - `when count > 0 && 5`: a number isn't a `Bool`.
-- **Produces:** assigned when implemented
+  - `when count > 0 && 5`: a number isn't a `Bool` (RL2018).
+- **Produces:** `IrComparison`, `IrNot` and `IrLogic`. After `when`, `IrCondition` for a single comparison of numbers or text, and otherwise `IrHolds` (the value).
 - **Feature:** [L023](../Features/FeatureMap.html#L023)
 - **Since:** 0.3.0
-- **Status:** Specified
-- **Conformance:** none yet
+- **Status:** Implemented
+- **Conformance:** `combining-conditions`, `combining-conditions-errors`
 
 ---
 

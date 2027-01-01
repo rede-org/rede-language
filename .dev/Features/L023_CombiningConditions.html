@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L023: Combining conditions (in design)</title>
+<title>L023: Combining conditions</title>
 <link rel="stylesheet" href="features.css">
 </head>
 <body>
 <main>
 <header>
   <h1>L023 · Combining conditions</h1>
-  <p>Stage: <b>in design</b>, for language 0.3.0. The design is settled, and nothing here is built yet.</p>
-  <p class="small">Builds on <a href="FeatureMap.html#L010">L010</a> and <a href="FeatureMap.html#L022">L022</a>. Part of the <a href="Plan-0.3.0.html">0.3.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+  <p>Stage: <b>implemented</b>, since language 0.3.0 and IR version 1.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L010">L010</a> and <a href="FeatureMap.html#L022">L022</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
 <section id="summary">
@@ -38,9 +38,9 @@ Ship :: ships an Order : operation &lt;order&gt; when order(paid) &amp;&amp; ord
   <div class="scroll"><table>
     <tr><th>Written</th><th>Why it is an error</th></tr>
     <tr><td><code>when count</code></td><td>A number isn't a condition (<code>RL1014</code>)</td></tr>
-    <tr><td><code>when count &gt; 0 &amp;&amp; 5</code></td><td><code>5</code> isn't a <code>Bool</code> (new code)</td></tr>
+    <tr><td><code>when count &gt; 0 &amp;&amp; 5</code></td><td><code>5</code> isn't a <code>Bool</code> (<code>RL2018</code>)</td></tr>
     <tr><td><code>when 0 &lt; count &lt; 5</code></td><td>Only two values are compared at a time (<code>RL1015</code>). The message suggests <code>&amp;&amp;</code>.</td></tr>
-    <tr><td><code>when count = 1 || 2</code></td><td><code>2</code> isn't a <code>Bool</code> (new code). The message suggests <code>|| count = 2</code>.</td></tr>
+    <tr><td><code>when count = 1 || 2</code></td><td><code>2</code> isn't a <code>Bool</code> (<code>RL2018</code>). The message suggests <code>|| count = 2</code>.</td></tr>
   </table></div>
 </section>
 
@@ -49,7 +49,7 @@ Ship :: ships an Order : operation &lt;order&gt; when order(paid) &amp;&amp; ord
   <div class="scroll"><table>
     <tr><th>Rule</th><th>What it settles</th></tr>
     <tr><td><a href="../Language/Grammar.md#g-op-4">G-OP-4</a></td><td>Changed: a condition is any value that gives a <code>Bool</code></td></tr>
-    <tr><td>[G-VAL-10]</td><td>The operators, and which applies first</td></tr>
+    <tr><td><a href="../Language/Grammar.md#g-val-10">G-VAL-10</a></td><td>The operators, and which applies first</td></tr>
     <tr><td><a href="../Language/Semantics.md#s-when-1">S-WHEN-1</a></td><td>Changed: a condition holds if its value is <code>True</code></td></tr>
     <tr><td><a href="../Language/Semantics.md#s-bool-2">S-BOOL-2</a></td><td>What the operators give, and when the right side is skipped</td></tr>
   </table></div>
@@ -57,11 +57,26 @@ Ship :: ships an Order : operation &lt;order&gt; when order(paid) &amp;&amp; ord
 
 <section id="how-it-works">
   <h2>How it works</h2>
-  <p>Conditions stop being a syntax of their own and become values, read by the same part of the parser as arithmetic. The IR gains kinds of value for a comparison, <code>not</code>, and <code>&amp;&amp;</code> or <code>||</code>, and a kind of qualification that holds a <code>Bool</code> value. A condition that is a single comparison keeps the shape it has today, so the output for 0.2.0 programs doesn't change.</p>
+  <p>Conditions are values, read by the same part of the parser as arithmetic. The IR has a kind of value for each: <code>comparison</code>, <code>not</code>, and <code>logic</code> for <code>&amp;&amp;</code> and <code>||</code>. A condition is then a qualification that holds one:</p>
+<pre><code>{ "kind": "holds", "value": { "kind": "logic", "operator": "and", "left": { … }, "right": { … }, "type": "Bool" } }</code></pre>
+  <p>A condition that is a single comparison of numbers or text, perhaps with <code>not</code>, keeps the kind <code>condition</code> that it had before. So the output for 0.2.0 programs is the same.</p>
 </section>
 
 <section id="record">
   <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>Reading the operators</td><td><code>ParseExpression</code> to <code>ParseComparison</code> in <code>Syntax/Parser.cs</code></td></tr>
+    <tr><td>Checking them</td><td><code>BindComparison</code>, <code>BindLogic</code> and <code>BindTested</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>Conditions</td><td><code>BindCondition</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>What they become</td><td><code>IrComparison</code>, <code>IrNot</code>, <code>IrLogic</code> and <code>IrHolds</code> in <code>Ir/IrNodes.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance cases:</b> <code>combining-conditions</code> and <code>combining-conditions-errors</code>.</li>
+    <li><b>Unit tests:</b> <code>BoolTests</code>.</li>
+  </ul>
   <h3>Known limits</h3>
   <ul>
     <li><b>No values are chosen by a condition.</b> Logic has no "if". That is what operations are for.</li>

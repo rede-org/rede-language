@@ -35,8 +35,8 @@ public static class DiagnosticDescriptors
 
     public static readonly DiagnosticDescriptor StandInWithValues = Error("RL1013", "A stand-in can't have values in it, since it is the same for every new instance."); // G-DATA-4, G-LEX-5
 
-    public static readonly DiagnosticDescriptor ExpectedComparison = Error("RL1014", "Expected a comparison ('=', '<', '>', '<=' or '>=') after the value but found {0}; a value isn't a condition by itself."); // G-OP-4
-    public static readonly DiagnosticDescriptor ChainedComparison = Error("RL1015", "A condition compares only two values; write another condition for the rest, as in 'when 0 < count, when count < 5'."); // G-OP-4
+    public static readonly DiagnosticDescriptor NotACondition = Error("RL1014", "{0} isn't a condition by itself; compare it with '=', '<', '>', '<=' or '>='."); // G-OP-4, G-VAL-10
+    public static readonly DiagnosticDescriptor ChainedComparison = Error("RL1015", "Only two values can be compared at a time; compare the rest separately, as in '{0}'."); // G-OP-4, G-VAL-10
 
     public static readonly DiagnosticDescriptor ExpectedTarget = Error("RL1016", "Expected a name before 'is', with its details if needed, such as 'order(total)'; nothing else can be changed."); // G-IS-1
     public static readonly DiagnosticDescriptor DefaultAfterWhen = Error("RL1017", "'default' is written without 'when'."); // G-OP-8

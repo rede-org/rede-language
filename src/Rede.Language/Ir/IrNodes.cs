@@ -169,7 +169,7 @@ public sealed record IrDefault(SourceLocation? Location) : IrQualification(Locat
 /// </summary>
 public sealed record IrDependence(bool IsNegated, IrSymbolId Operation, SourceLocation? Location) : IrQualification(Location);
 
-/// <summary>How an <see cref="IrCondition"/> compares its left side with its right side (S-WHEN-1).</summary>
+/// <summary>How an <see cref="IrCondition"/> or <see cref="IrComparison"/> compares its left side with its right side (S-WHEN-1).</summary>
 public enum IrComparisonKind
 {
     Equal,
@@ -181,10 +181,13 @@ public enum IrComparisonKind
 
 /// <summary>
 /// G-OP-4: <c>when [not] left comparison right</c>. Both sides are of type <c>Num</c>, or for
-/// <see cref="IrComparisonKind.Equal"/> possibly both <c>String</c>.
+/// <see cref="IrComparisonKind.Equal"/> possibly both <c>String</c>. Any other condition is an <see cref="IrHolds"/>.
 /// </summary>
 public sealed record IrCondition(
     bool IsNegated, IrComparisonKind Comparison, IrExpression Left, IrExpression Right, SourceLocation? Location) : IrQualification(Location);
+
+/// <summary>G-OP-4, G-VAL-10: <c>when value</c>, where the value is of type <c>Bool</c> and isn't an <see cref="IrCondition"/>.</summary>
+public sealed record IrHolds(IrExpression Value, SourceLocation? Location) : IrQualification(Location);
 
 // ---- Procedural code (operation bodies) ----
 
@@ -265,6 +268,22 @@ public sealed record IrOperator(IrOperatorKind Operator, IrExpression Left, IrEx
 
 /// <summary><c>-value</c> (S-NUM-2), with the type of the value, in the same way as <see cref="IrOperator"/>. A written <c>-1</c> is a literal instead.</summary>
 public sealed record IrNegative(IrExpression Value, SourceLocation? Location) : IrExpression(Value.Type, Location);
+
+/// <summary>
+/// G-VAL-10: <c>left comparison right</c>, a <c>Bool</c> (S-BOOL-2). Both sides are of type <c>Num</c>, or for
+/// <see cref="IrComparisonKind.Equal"/> possibly both <c>String</c> or both <c>Bool</c>.
+/// </summary>
+public sealed record IrComparison(IrComparisonKind Comparison, IrExpression Left, IrExpression Right, SourceLocation? Location)
+    : IrExpression(RedeType.Bool, Location);
+
+/// <summary>G-VAL-10: <c>not value</c>, where the value is of type <c>Bool</c>.</summary>
+public sealed record IrNot(IrExpression Value, SourceLocation? Location) : IrExpression(RedeType.Bool, Location);
+
+/// <summary>
+/// G-VAL-10: <c>left || right</c> if <see cref="IsOr"/>, and otherwise <c>left &amp;&amp; right</c>. Both sides are of type <c>Bool</c>.
+/// The right one is worked out only if the left one doesn't settle the result (S-BOOL-2).
+/// </summary>
+public sealed record IrLogic(bool IsOr, IrExpression Left, IrExpression Right, SourceLocation? Location) : IrExpression(RedeType.Bool, Location);
 
 /// <summary>
 /// <c>value to String</c> (S-TO-1): the text that a <c>Num</c> or <c>Bool</c> is written as. When the target is a context or record, an

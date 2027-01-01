@@ -20,7 +20,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 | [S-TEXT-1](#s-text-1) | Text can contain values, written the same way on every target. |
 | [S-TO-1](#s-to-1) | `to` turns a number into text. |
 | [S-BOOL-1](#s-bool-1) | A `Bool` is `True` or `False`. |
-| [S-BOOL-2](#s-bool-2) | Comparisons and logic give a `Bool`, and stop once the result is settled. *(0.3.0)* |
+| [S-BOOL-2](#s-bool-2) | Comparisons and logic give a `Bool`, and stop once the result is settled. |
 | [S-QUAL-1](#s-qual-1) | A qualifier answers a question about a context or record, and changes nothing. *(0.3.0)* |
 | [S-INIT-1](#s-init-1) | Operations qualified `when initialized` occur once, at startup. |
 | [S-INIT-2](#s-init-2) | An application can be started with contexts, which decide what occurs at startup. |
@@ -191,8 +191,8 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Rule:** A comparison gives `True` if it holds and `False` if it doesn't. `not` gives the other value. `a && b` is `True` if both are, and `a || b` if at least one is. The left side is worked out first. If it settles the result, the right side isn't worked out.
 - **Example:** `when b = 0 || a / b > 1` never divides by zero.
 - **Details:** If a division by zero is reached, then in a condition the operation doesn't occur ([S-WHEN-1](#s-when-1)), and in logic the program stops ([S-NUM-2](#s-num-2)). Two `Bool`s are equal if both are `True` or both are `False`.
-- **Analyzer:** Rejects sides that aren't a `Bool`.
-- **Feature:** [L023](../Features/FeatureMap.html#L023) · **Grammar:** [G-VAL-10](Grammar.md#g-val-10) · **Since:** 0.3.0, specified and not built yet
+- **Analyzer:** Rejects sides that aren't a `Bool` (`RL2018`).
+- **Feature:** [L023](../Features/FeatureMap.html#L023) · **Grammar:** [G-VAL-10](Grammar.md#g-val-10) · **Since:** 0.3.0
 
 ### S-QUAL-1
 
@@ -257,7 +257,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 
 **Conditions**
 
-- **Rule:** An operation occurs only if all of its conditions hold. They are checked when its turn comes, after every operation before it has finished, and with the data as they are then. `=` holds for equal numbers, or for text with exactly the same characters. If working out a condition divides by zero, the operation doesn't occur, even with `not`, and that isn't an error.
+- **Rule:** An operation occurs only if all of its conditions hold. They are checked when its turn comes, after every operation before it has finished, and with the data as they are then. `=` holds for equal numbers, or for text with exactly the same characters. Since 0.3.0, a condition can be any `Bool` ([S-BOOL-2](#s-bool-2)), and holds if that is `True`. If working out a condition divides by zero, the operation doesn't occur, even with `not`, and that isn't an error.
 - **Example:** If two operations require a `Count` and the first sets it to `0`, a second with `when count > 0` doesn't occur.
 - **Details:** This is meant: a change to a context affects the operations still waiting for their turn. An operation that must not be affected can be given a new context instead. Which operation goes first follows [S-ORD-1](#s-ord-1). Checking a condition never changes anything.
 - **Why:** The book's operations wait for others to fill in a context before they check it.

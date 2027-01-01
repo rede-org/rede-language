@@ -42,7 +42,7 @@ Finish :: ends a Count : operation &lt;count&gt; when count = 0?
     <tr><th>Written</th><th>Why it is an error</th></tr>
     <tr><td><code>when count</code></td><td>A number isn't a condition (<code>RL1014</code>). The message suggests a comparison.</td></tr>
     <tr><td><code>when count = "0"</code></td><td>A number and text can't be compared (<code>RL2022</code>)</td></tr>
-    <tr><td><code>when 0 &lt; count &lt; 5</code></td><td>Only two values are compared at a time (<code>RL1015</code>). The message suggests two conditions.</td></tr>
+    <tr><td><code>when 0 &lt; count &lt; 5</code></td><td>Only two values are compared at a time (<code>RL1015</code>). The message suggests two conditions, or since 0.3.0 <code>&amp;&amp;</code>.</td></tr>
     <tr><td><code>operation when 1 = 1?</code></td><td>Without contexts or <code>when initialized</code>, it would never occur (<code>RL1011</code>)</td></tr>
   </table></div>
 </section>
@@ -89,8 +89,7 @@ Finish :: ends a Count : operation &lt;count&gt; when count = 0?
   <h3>Known limits</h3>
   <ul>
     <li><b>Counting nests.</b> Each step of <code>Count Down</code> waits for the next, and Rede.Net stops at 1000 levels unless told otherwise (<a href="../Language/Semantics.md#s-term-1">S-TERM-1</a>). The book's <code>foreach</code> will avoid this.</li>
-    <li><b>Conditions exist only after <code>when</code>.</b> True and false aren't values yet, so a comparison can't be named.</li>
-    <li><b>There is no <code>and</code> or <code>or</code>.</b> Commas do the first, and a second operation does the other.</li>
+    <li><b>Before 0.3.0, a comparison is only a condition.</b> It can be named, stored and combined since then (<a href="FeatureMap.html#L023">L023</a>).</li>
   </ul>
   <h3>Decisions</h3>
   <ul>

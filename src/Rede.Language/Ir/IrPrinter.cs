@@ -91,14 +91,16 @@ public static class IrPrinter
             {
                 if (qualification is IrCondition condition)
                 {
-                    builder.Append(condition.IsNegated ? "    when not " : "    when ").AppendLine(condition.Comparison switch
-                    {
-                        IrComparisonKind.LessOrEqual => "less or equal",
-                        IrComparisonKind.GreaterOrEqual => "greater or equal",
-                        var other => other.ToString().ToLowerInvariant(),
-                    });
+                    builder.Append(condition.IsNegated ? "    when not " : "    when ").AppendLine(Words(condition.Comparison));
                     PrintExpression(builder, condition.Left, 3);
                     PrintExpression(builder, condition.Right, 3);
+                    continue;
+                }
+
+                if (qualification is IrHolds holds)
+                {
+                    builder.AppendLine("    when");
+                    PrintExpression(builder, holds.Value, 3);
                     continue;
                 }
 
@@ -194,6 +196,20 @@ public static class IrPrinter
                 builder.Append("negative : ").AppendLine(negative.Type.ToString());
                 PrintExpression(builder, negative.Value, depth + 1);
                 break;
+            case IrComparison comparison:
+                builder.AppendLine(Words(comparison.Comparison));
+                PrintExpression(builder, comparison.Left, depth + 1);
+                PrintExpression(builder, comparison.Right, depth + 1);
+                break;
+            case IrNot not:
+                builder.AppendLine("not");
+                PrintExpression(builder, not.Value, depth + 1);
+                break;
+            case IrLogic logic:
+                builder.AppendLine(logic.IsOr ? "or" : "and");
+                PrintExpression(builder, logic.Left, depth + 1);
+                PrintExpression(builder, logic.Right, depth + 1);
+                break;
             case IrConvert convert:
                 builder.Append("convert : ").AppendLine(convert.Type.ToString());
                 PrintExpression(builder, convert.Value, depth + 1);
@@ -226,6 +242,13 @@ public static class IrPrinter
                 break;
         }
     }
+
+    private static string Words(IrComparisonKind comparison) => comparison switch
+    {
+        IrComparisonKind.LessOrEqual => "less or equal",
+        IrComparisonKind.GreaterOrEqual => "greater or equal",
+        _ => comparison.ToString().ToLowerInvariant(),
+    };
 
     internal static string FormatLiteral(object value) => value switch
     {

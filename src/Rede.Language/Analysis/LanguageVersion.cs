@@ -119,6 +119,9 @@ public enum LanguageFeature
 
     /// <summary>L022: the type <c>Bool</c>, and its values <c>True</c> and <c>False</c>.</summary>
     BoolValues,
+
+    /// <summary>L023: comparisons as values, <c>not</c>, <c>&amp;&amp;</c> and <c>||</c>.</summary>
+    Logic,
 }
 
 public static class LanguageFeatures
@@ -149,6 +152,7 @@ public static class LanguageFeatures
         LanguageFeature.StartingWithContexts => "Starting an application with contexts",
         LanguageFeature.OrderingOperations => "Ordering operations with 'before' and 'after'",
         LanguageFeature.DependingOnOperations => "Depending on another operation with 'with' or 'without'",
+        LanguageFeature.Logic => "A comparison or logic as a value",
         LanguageFeature.BoolValues => "'True' or 'False'",
         LanguageFeature.DefaultOperations => "'default'",
         LanguageFeature.OperationHierarchies => "An operation with a parent",

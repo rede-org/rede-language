@@ -1,7 +1,7 @@
-main.rede(5,56): error RL1014: Expected a comparison ('=', '<', '>', '<=' or '>=') after the value but found '?'; a value isn't a condition by itself.
-main.rede(9,55): error RL1015: A condition compares only two values; write another condition for the rest, as in 'when 0 < count, when count < 5'.
-main.rede(13,48): error RL2022: '=' can't compare the context 'Count' with a String; both must be numbers, or both text.
-main.rede(15,43): error RL2022: '<' can't compare a String with a String; text can only be compared with '='.
+main.rede(5,51): error RL1014: The context 'Count' isn't a condition by itself; compare it with '=', '<', '>', '<=' or '>='.
+main.rede(9,55): error RL1015: Only two values can be compared at a time; compare the rest separately, as in 'when 0 < count, when count < 5'.
+main.rede(13,53): error RL2022: '=' can't compare the context 'Count' with a String; both must be numbers, or both text.
+main.rede(15,48): error RL2022: '<' can't compare a String with a String; text can only be compared with '='.
 main.rede(19,58): error RL2010: 'Segment' has no primary value, so it can't be compared; name one of its data instead, such as 'segment(start)'.
 main.rede(23,44): error RL1007: Expected 'initialized' or a condition (such as 'count > 0') after 'when' but found '?'.
 main.rede(27,20): error RL1011: Expected an evaluation condition after 'operation' (parameters such as '<message>', or 'when initialized') but found only a condition.
@@ -21,10 +21,6 @@ program (language 0.2.0, partial)
   operation $app:Chained "a Count"
     depends on $app:Count
     parameter count : $app:Count
-    when less
-      literal Num 0
-      read itself : Num
-        input count : $app:Count
     body
       evaluate
         input count : $app:Count
