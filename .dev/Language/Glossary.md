@@ -423,3 +423,24 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Example:** `Long Message :: a String : context.` A longer name may contain one.
 - **Since:** 0.2.0
 - **Status:** Implemented
+
+---
+
+## Added in 0.3.0
+
+Specified and not built yet. Each gets a full entry when its feature is built. The words are keywords only from 0.3.0 on, so earlier programs and capabilities can still use them in names.
+
+| Word or symbol | Meaning | Rule |
+|---|---|---|
+| `before`, `after` | States an order among operations | [G-OP-5](Grammar.md#g-op-5) |
+| `all` | After `before` or `after`: every other operation that can occur for the same reason | [G-OP-5](Grammar.md#g-op-5) |
+| `with`, `without` | Depends on whether another operation occurred | [G-OP-6](Grammar.md#g-op-6) |
+| `[ ]` after an operation's name | Holds the name of its parent | [G-OP-7](Grammar.md#g-op-7) |
+| `default` | The child that occurs when no other does | [G-OP-8](Grammar.md#g-op-8) |
+| `True`, `False` | The two values of `Bool` | [G-VAL-9](Grammar.md#g-val-9) |
+| `Bool` | Built-in type. Default value: `False`. | [G-VAL-9](Grammar.md#g-val-9) |
+| `&&` | Both are `True` | [G-VAL-10](Grammar.md#g-val-10) |
+| `\|\|` | At least one is `True` | [G-VAL-10](Grammar.md#g-val-10) |
+| `;` | Separates a type's data and its qualifiers | [G-QUAL-1](Grammar.md#g-qual-1) |
+| `this` | In a qualifier: the context or record it is asked of | [G-QUAL-1](Grammar.md#g-qual-1) |
+| `=>` | Separates a qualifier's wording from its value | [G-QUAL-1](Grammar.md#g-qual-1) |

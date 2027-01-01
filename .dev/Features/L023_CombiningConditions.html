@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L023: Combining conditions (in design)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L023 · Combining conditions</h1>
+  <p>Stage: <b>in design</b>, for language 0.3.0. The design is settled, and nothing here is built yet.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L010">L010</a> and <a href="FeatureMap.html#L022">L022</a>. Part of the <a href="Plan-0.3.0.html">0.3.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>Comparisons are values. They can be combined with <code>not</code>, <code>&amp;&amp;</code> and <code>||</code>, named, stored, and used as a condition.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+<pre><code>Order :: a Num of items and a Bool for whether it was paid : context quantity, paid.
+
+Ship :: ships an Order : operation &lt;order&gt; when order(paid) &amp;&amp; order(quantity) &gt; 0?
+    large is order(quantity) &gt; 100 || order(quantity) = 42,
+    evaluate "Shipping. Large: \(large)" as Console Message.</code></pre>
+  <ul>
+    <li><b>Every comparison gives a <code>Bool</code>,</b> with the same operators as before.</li>
+    <li><b>Any <code>Bool</code> can be a whole condition:</b> <code>when order(paid)</code>.</li>
+    <li><b>What comes first:</b> arithmetic, then comparisons, <code>not</code>, <code>&amp;&amp;</code>, and last <code>||</code>. So <code>not a = 1 &amp;&amp; b = 2</code> is <code>(not (a = 1)) &amp;&amp; (b = 2)</code>. Parentheses change it.</li>
+    <li><b>The left side can settle it.</b> Then the right side isn't worked out: <code>when b = 0 || a / b &gt; 1</code> never divides by zero.</li>
+    <li><b><code>=</code> compares two <code>Bool</code>s too.</b></li>
+    <li><b>Conditions separated by commas still work.</b> <code>when a, when b</code> is the same as <code>when a &amp;&amp; b</code>.</li>
+  </ul>
+  <h3>What is reported</h3>
+  <div class="scroll"><table>
+    <tr><th>Written</th><th>Why it is an error</th></tr>
+    <tr><td><code>when count</code></td><td>A number isn't a condition (<code>RL1014</code>)</td></tr>
+    <tr><td><code>when count &gt; 0 &amp;&amp; 5</code></td><td><code>5</code> isn't a <code>Bool</code> (new code)</td></tr>
+    <tr><td><code>when 0 &lt; count &lt; 5</code></td><td>Only two values are compared at a time (<code>RL1015</code>). The message suggests <code>&amp;&amp;</code>.</td></tr>
+    <tr><td><code>when count = 1 || 2</code></td><td><code>2</code> isn't a <code>Bool</code> (new code). The message suggests <code>|| count = 2</code>.</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it settles</th></tr>
+    <tr><td><a href="../Language/Grammar.md#g-op-4">G-OP-4</a></td><td>Changed: a condition is any value that gives a <code>Bool</code></td></tr>
+    <tr><td>[G-VAL-10]</td><td>The operators, and which applies first</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-when-1">S-WHEN-1</a></td><td>Changed: a condition holds if its value is <code>True</code></td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-bool-2">S-BOOL-2</a></td><td>What the operators give, and when the right side is skipped</td></tr>
+  </table></div>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p>Conditions stop being a syntax of their own and become values, read by the same part of the parser as arithmetic. The IR gains kinds of value for a comparison, <code>not</code>, and <code>&amp;&amp;</code> or <code>||</code>, and a kind of qualification that holds a <code>Bool</code> value. A condition that is a single comparison keeps the shape it has today, so the output for 0.2.0 programs doesn't change.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>No values are chosen by a condition.</b> Logic has no "if". That is what operations are for.</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b><code>&amp;&amp;</code> and <code>||</code> are the book's.</b> <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-2-creating-context/2.2-decorators">book 2.2</a> uses <code>&amp;&amp;</code>. Its <code>and</code> and <code>or</code> after <code>evaluate</code> are something else, and come later.</li>
+    <li><b><code>not</code> applies to a whole comparison,</b> as it has since 0.2.0.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

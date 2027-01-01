@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L021: default (in design)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L021 · <code>default</code></h1>
+  <p>Stage: <b>in design</b>, for language 0.3.0. The design is settled, and nothing here is built yet.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L020">L020</a>. Part of the <a href="Plan-0.3.0.html">0.3.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>One child of an operation can be its <code>default</code>, which occurs when none of the others did.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+<pre><code>Handle Count :: decides what a Count means : operation &lt;count&gt;.
+
+    Report Big [Handle Count] :: operation when count &gt; 100?
+        evaluate "Big." as Console Message.
+
+    Report Even [Handle Count] :: operation when count % 2 = 0?
+        evaluate "Even." as Console Message.
+
+    Otherwise [Handle Count] :: operation default?
+        evaluate "Nothing special." as Console Message.</code></pre>
+  <ul>
+    <li><b>It is considered last,</b> after every other child of the same parent, including those that are <code>after all</code>.</li>
+    <li><b>It occurs only if none of them did.</b> What their own children did doesn't matter.</li>
+    <li><b>It stands alone.</b> It has no conditions and no order of its own, and its siblings can't name it. It can have children.</li>
+    <li><b>A program's own child can replace a capability's default.</b> If a program adds a child to a capability's operation and that child occurs, the capability's <code>default</code> doesn't. The capability's author should expect that.</li>
+  </ul>
+  <h3>What is reported</h3>
+  <div class="scroll"><table>
+    <tr><th>Written</th><th>Why it is an error</th></tr>
+    <tr><td><code>Otherwise :: for a Count : operation &lt;count&gt; default?</code></td><td>Only a child can be a default (new code)</td></tr>
+    <tr><td>A second <code>default</code> with the same parent</td><td>There can be only one (new code). The message names the first.</td></tr>
+    <tr><td><code>operation default, when count &gt; 0?</code></td><td>It has no conditions of its own (new code). The message suggests a child without <code>default</code>, or a child of the default.</td></tr>
+    <tr><td><code>after Otherwise</code>, in a sibling</td><td>Nothing comes after the default (new code)</td></tr>
+    <tr><td><code>when default</code></td><td>It is written without <code>when</code> (new code)</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it settles</th></tr>
+    <tr><td><a href="../Language/Grammar.md#g-op-3">G-OP-3</a></td><td>Changed: <code>default</code> is a qualification</td></tr>
+    <tr><td><a href="../Language/Grammar.md#g-op-8">G-OP-8</a></td><td>Where <code>default</code> can be used</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-def-1">S-DEF-1</a></td><td>When it occurs</td></tr>
+  </table></div>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p>The checker looks for a second default among all children of a parent, including those from a capability. The IR gains a kind of qualification, <code>default</code>. The runtime already knows which children occurred, for <a href="FeatureMap.html#L019">L019</a>.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>Only hierarchies have one.</b> Operations without a parent can use <code>without</code> for the same.</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>It is from <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-3-evaluating-with-operations/3.3-operation-hierarchies">book 3.3</a>,</b> which uses it once and doesn't say what happens with two.</li>
+    <li><b>No conditions of its own.</b> "Otherwise, if" is a default with children, which then can have a default too.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

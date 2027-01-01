@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L024: Qualifiers (in design)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L024 · Qualifiers</h1>
+  <p>Stage: <b>in design</b>, for language 0.3.0. The design is settled, and nothing here is built yet.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L001">L001</a> and <a href="FeatureMap.html#L023">L023</a>. Part of the <a href="Plan-0.3.0.html">0.3.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>A context or record can declare questions about itself in plain words, and operations can ask them.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+<pre><code>Order :: a Num of items, a Num for the price of each and a Bool for whether it was paid : context
+    quantity, price, paid;
+    this is free : =&gt; this(price) = 0;
+    this is ready : =&gt; this(paid) || this is free.
+
+Ship :: ships an Order : operation &lt;order&gt; when order is ready?
+    evaluate "Shipping." as Console Message.</code></pre>
+  <ul>
+    <li><b>Declared after the data names,</b> each after a <code>;</code>. A type without data names can have them too: <code>Some Num :: Num : context; this is even : =&gt; this % 2 = 0.</code></li>
+    <li><b><code>this</code> is the context or record that is asked.</b> The words after it are the phrase.</li>
+    <li><b>Used in the same words,</b> with a value in place of <code>this</code>. Parentheses after a value are only for its data.</li>
+    <li><b>The answer is a <code>Bool</code>,</b> so it works wherever one does: in conditions, with <code>not</code>, as a named value, and in other qualifiers.</li>
+    <li><b>Asking changes nothing,</b> and causes no operation.</li>
+    <li><b>The primary value's qualifiers can be used too,</b> as in arithmetic: if a <code>Score</code> is a <code>Some Num</code>, then <code>score is even</code> works. If both have the same words, the type's own comes first.</li>
+    <li><b>Names are told apart by what is declared.</b> In <code>order is ready</code>, <code>order</code> is a name that is known there, and <code>is ready</code> is a phrase of <code>Order</code>. If two readings are possible, it is an error, and parentheses settle it.</li>
+    <li><b>In a statement, <code>is</code> still changes or names a value:</b> <code>ready is order is ready</code> names the answer.</li>
+  </ul>
+  <h3>What is reported</h3>
+  <div class="scroll"><table>
+    <tr><th>Written</th><th>Why it is an error</th></tr>
+    <tr><td><code>this is even : =&gt; this % 2</code></td><td>The value isn't a <code>Bool</code> (new code)</td></tr>
+    <tr><td><code>this is even : () =&gt; …</code></td><td>Without parameters, nothing is written there (new code)</td></tr>
+    <tr><td><code>when order is redy</code></td><td><code>Order</code> has no such qualifier (new code). The message suggests one.</td></tr>
+    <tr><td><code>this is ready</code> twice</td><td>Already declared for this type (new code)</td></tr>
+    <tr><td><code>this is odd : =&gt; not this is odd</code></td><td>A qualifier can't use itself, directly or through others (new code)</td></tr>
+    <tr><td><code>this is even, : …</code></td><td>A comma can't end a phrase (new code)</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it settles</th></tr>
+    <tr><td><a href="../Language/Grammar.md#g-data-1">G-DATA-1</a></td><td>Changed: qualifiers can follow the data names</td></tr>
+    <tr><td><a href="../Language/Grammar.md#g-qual-1">G-QUAL-1</a></td><td>How a qualifier is declared</td></tr>
+    <tr><td><a href="../Language/Grammar.md#g-qual-2">G-QUAL-2</a></td><td>How one is used, and how its words are found</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-qual-1">S-QUAL-1</a></td><td>What using one does</td></tr>
+  </table></div>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p>Qualifiers are collected with the types, before any value is read. The parser keeps the words of a value together, and the checker splits them into a name and a phrase, because only the checker knows what is declared.</p>
+  <p>The IR lists the qualifiers of each type, with their phrase, parameters and value. Each use names the qualifier, and doesn't repeat what it says. Reder can then show the condition in the words of the program.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>Only contexts and records have them,</b> not built-in types. A program can't add one to a capability's type.</li>
+    <li><b>A qualifier can't be used through several levels.</b> Only the primary value's own are found, as in arithmetic.</li>
+    <li><b>Custom operators and mappings come later,</b> with the rest of book 2.2.</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>This is the form in <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-2-creating-context/2.2-decorators">book 2.2</a>.</b> The book also has a shorter one elsewhere, which isn't used.</li>
+    <li><b>Plain words, without parentheses.</b> A condition then reads like a sentence.</li>
+    <li><b>A phrase can have commas,</b> as in book 2.3: <code>this matches Int, Int, and Int</code>. Other punctuation is an error.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

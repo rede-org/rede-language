@@ -19,15 +19,22 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 | [S-NUM-3](#s-num-3) | Arithmetic on a context gives a new one, with its other data copied. |
 | [S-TEXT-1](#s-text-1) | Text can contain values, written the same way on every target. |
 | [S-TO-1](#s-to-1) | `to` turns a number into text. |
+| [S-BOOL-1](#s-bool-1) | A `Bool` is `True` or `False`. *(0.3.0)* |
+| [S-BOOL-2](#s-bool-2) | Comparisons and logic give a `Bool`, and stop once the result is settled. *(0.3.0)* |
+| [S-QUAL-1](#s-qual-1) | A qualifier answers a question about a context or record, and changes nothing. *(0.3.0)* |
 | [S-INIT-1](#s-init-1) | Operations qualified `when initialized` occur once, at startup. |
 | [S-INIT-2](#s-init-2) | An application can be started with contexts, which decide what occurs at startup. |
 | [S-EVAL-1](#s-eval-1) | `evaluate` performs every operation the context qualifies, and waits for them. |
 | [S-EVAL-2](#s-eval-2) | Contexts evaluated together qualify operations that require exactly those contexts. |
 | [S-WHEN-1](#s-when-1) | A condition is checked when the operation's turn comes. |
+| [S-HIER-1](#s-hier-1) | Children are considered as part of their parent's turn, after its logic. *(0.3.0)* |
+| [S-DEF-1](#s-def-1) | The default child occurs when no other child of its parent did. *(0.3.0)* |
 | [S-AS-1](#s-as-1) | `value as Context` creates a new instance with that primary value. |
 | [S-INPUT-1](#s-input-1) | An operation's input contexts are the contexts that were evaluated, not copies. |
 | [S-CAP-1](#s-cap-1) | A capability's operation without logic is performed by a binding. |
 | [S-ORD-1](#s-ord-1) | The order of qualifying operations is unspecified, but the same on every run. |
+| [S-ORD-2](#s-ord-2) | `before` and `after` state an order, whether or not the operations occur. *(0.3.0)* |
+| [S-WITH-1](#s-with-1) | `with` needs another operation to have occurred, and `without` needs it not to have. *(0.3.0)* |
 | [S-CONC-1](#s-conc-1) | One operation runs at a time. |
 | [S-TERM-1](#s-term-1) | A runtime may limit how deep evaluations nest, and must fail clearly at the limit. |
 | [S-ERR-1](#s-err-1) | A missing or failing binding stops the program with a clear error. |
@@ -38,6 +45,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Analyzer** is what `rede-lang` checks or records, so that a runtime doesn't have to.
 - **Not decided** is what the rule leaves open. A program can't depend on it, and a runtime shouldn't invent an answer that programs could notice.
 - **Feature** links to the feature map, and **Grammar** to the syntax the rule gives meaning to.
+- Rules marked **0.3.0** are specified but not built yet.
 - IDs are `S-<AREA>-<n>` and are never reused. A withdrawn rule stays, marked *Removed*.
 
 ---
@@ -166,6 +174,37 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Analyzer:** Rejects any other conversion (`RL2020`), and one that isn't needed (`RL2021`).
 - **Feature:** [L018](../Features/FeatureMap.html#L018) · **Grammar:** [G-VAL-8](Grammar.md#g-val-8) · **Since:** 0.2.0
 
+### S-BOOL-1
+
+**`Bool`**
+
+- **Rule:** A `Bool` is either `True` or `False`, and defaults to `False`. It is copied like a number. In text, and with `to`, it is written `True` or `False`.
+- **Example:** With `running is count > 0`, `"Running: \(running)"` is `Running: True` when `count` is `3`.
+- **Details:** The language or region of the computer makes no difference.
+- **Analyzer:** Records each value as a literal of type `Bool`.
+- **Feature:** [L022](../Features/FeatureMap.html#L022) · **Grammar:** [G-VAL-9](Grammar.md#g-val-9) · **Since:** 0.3.0, specified and not built yet
+
+### S-BOOL-2
+
+**Comparisons and logic**
+
+- **Rule:** A comparison gives `True` if it holds and `False` if it doesn't. `not` gives the other value. `a && b` is `True` if both are, and `a || b` if at least one is. The left side is worked out first. If it settles the result, the right side isn't worked out.
+- **Example:** `when b = 0 || a / b > 1` never divides by zero.
+- **Details:** If a division by zero is reached, then in a condition the operation doesn't occur ([S-WHEN-1](#s-when-1)), and in logic the program stops ([S-NUM-2](#s-num-2)). Two `Bool`s are equal if both are `True` or both are `False`.
+- **Analyzer:** Rejects sides that aren't a `Bool`.
+- **Feature:** [L023](../Features/FeatureMap.html#L023) · **Grammar:** [G-VAL-10](Grammar.md#g-val-10) · **Since:** 0.3.0, specified and not built yet
+
+### S-QUAL-1
+
+**Qualifiers**
+
+- **Rule:** Using a qualifier works out the values it is given, from left to right, and then its own value, with `this` as the context or record it is asked of. The result is a `Bool`. Nothing is changed, and no operation occurs because of it.
+- **Example:** With `this is even : => this % 2 = 0`, `when number is even` is the same condition as `when number % 2 = 0`.
+- **Details:** The data are read as they are at that moment ([S-DATA-1](#s-data-1)). If the qualifier belongs to the type of the primary value, `this` is the primary value. A division by zero counts where the qualifier is used: in a condition, the operation doesn't occur, and in logic, the program stops.
+- **Why:** A condition can then say what it means, and the meaning is in one place.
+- **Analyzer:** Finds the qualifier by its words, and records which one it is. Rejects qualifiers that use themselves, so working one out always ends.
+- **Feature:** [L024](../Features/FeatureMap.html#L024) · **Grammar:** [G-QUAL-1](Grammar.md#g-qual-1), [G-QUAL-2](Grammar.md#g-qual-2) · **Since:** 0.3.0, specified and not built yet
+
 ---
 
 ## Causing operations
@@ -225,6 +264,29 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Analyzer:** Rejects comparing values of different kinds (`RL2022`).
 - **Feature:** [L010](../Features/FeatureMap.html#L010) · **Grammar:** [G-OP-4](Grammar.md#g-op-4) · **Since:** 0.2.0
 
+### S-HIER-1
+
+**Parents and children**
+
+- **Rule:** When an operation has occurred and its logic has run, each of its children is considered, one at a time. A child occurs if its own qualifications hold when its turn comes, and then its children are considered before the next child. All of this belongs to the parent's turn: nothing outside the family has a turn in between.
+- **Example:** With `Divisible By 15` and `Not Divisible By 15` under `Perform Fizz Buzz`, the children of `Not Divisible By 15` are considered only when it occurs itself.
+- **Details:** If the parent doesn't occur, none of its children do. Its qualifications are checked once, so a change made by its logic or a child doesn't stop the others. Children don't exclude each other, and their order is unspecified unless stated ([S-ORD-2](#s-ord-2)). A child uses the same contexts as its parent, not copies ([S-INPUT-1](#s-input-1)). What the logic evaluates is waited for as always ([S-EVAL-1](#s-eval-1)).
+- **External operations:** A program can give children to a capability's operation. If it is external, its binding finishes first ([S-CAP-1](#s-cap-1)). A capability's operation without logic isn't external if the capability itself gives it children. It then only groups them.
+- **Why:** What several operations share is written once, and a case can be added without changing the others.
+- **Analyzer:** Records each child's parent.
+- **Not decided:** Children that require contexts of their own, and children with several parents.
+- **Feature:** [L020](../Features/FeatureMap.html#L020) · **Grammar:** [G-OP-7](Grammar.md#g-op-7) · **Since:** 0.3.0, specified and not built yet
+
+### S-DEF-1
+
+**`default`**
+
+- **Rule:** The default child has its turn after all other children of its parent, including those that are `after all`. It occurs only if none of them did.
+- **Example:** For `7`, neither `Divisible By 3` nor `Divisible By 5` occurs, so `Otherwise` does.
+- **Details:** Only the parent's direct children count. One that only groups others has occurred even if none of its own children did. A child that a program adds to a capability's operation counts like any other, so the capability's default doesn't occur when that child did.
+- **Analyzer:** Records which child is the default.
+- **Feature:** [L021](../Features/FeatureMap.html#L021) · **Grammar:** [G-OP-8](Grammar.md#g-op-8) · **Since:** 0.3.0, specified and not built yet
+
 ### S-AS-1
 
 **`as`: a value as a context or record**
@@ -276,8 +338,29 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 - **Details:** Since 0.2.0, operations can change contexts that others were given ([S-DATA-2](#s-data-2)), so the order can change a result. Programs must not rely on the order they observe. Another version of a tool, or a change elsewhere in the program, may change it. Every operation finishes before the next begins ([S-CONC-1](#s-conc-1)).
 - **Why:** A program that doesn't state an order says that the order doesn't matter to it.
 - **Analyzer:** Nothing yet, since source can't state an order.
-- **Not decided:** Stating an order with `before` and `after`, planned as [L005](../Features/FeatureMap.html#L005).
+- **In 0.3.0:** source can state an order ([S-ORD-2](#s-ord-2)).
 - **Feature:** [L005](../Features/FeatureMap.html#L005) · **Grammar:** none yet · **Since:** 0.1.0
+
+### S-ORD-2
+
+**Stated order**
+
+- **Rule:** When an operation says that it is `before` or `after` another, they have their turns in that order whenever both are considered for the same reason. `after all` puts an operation after every other one that isn't `after all` itself, and `before all` before every other one that isn't `before all` itself. Operations that share an end have no order between them. Order carries through: if A is before B and B is before C, then A is before C.
+- **Example:** `Initiate Valid Input Evaluation : operation <response> after all?` has its turn when every other operation that requires a `Console Response` has had its own.
+- **Details:** An order doesn't depend on what occurs. It holds when the named operation doesn't occur, and A is before C even if B doesn't. So the order of a whole program is known before it runs. An operation with children ([S-HIER-1](#s-hier-1)) has one turn together with all of them. What no statement settles follows [S-ORD-1](#s-ord-1).
+- **Why:** A tool can show the order, and a runtime can follow one list.
+- **Analyzer:** Rejects orders that contradict each other. Records what was stated, and doesn't work out the rest.
+- **Feature:** [L005](../Features/FeatureMap.html#L005) · **Grammar:** [G-OP-5](Grammar.md#g-op-5) · **Since:** 0.3.0, specified and not built yet
+
+### S-WITH-1
+
+**`with` and `without`**
+
+- **Rule:** An operation that is `with` another occurs only if that one occurred for the same reason, and one that is `without` another only if it didn't. The named operation has its turn first. If this doesn't hold, the operation isn't considered further.
+- **Example:** `Divisible By 3 … when i % 3 = 0, without Divisible By 15?` doesn't occur for `30`, because `Divisible By 15` did.
+- **Details:** It works like `&&` with the named operation on the left. All of an operation's `with`, `without` and `when` have to hold. An operation has occurred once its logic has run, even if it has none. What counts is this startup, this `evaluate` or this occurrence of the parent, and never an earlier one.
+- **Analyzer:** Rejects what would contradict the order this gives ([S-ORD-2](#s-ord-2)).
+- **Feature:** [L019](../Features/FeatureMap.html#L019) · **Grammar:** [G-OP-6](Grammar.md#g-op-6) · **Since:** 0.3.0, specified and not built yet
 
 ### S-CONC-1
 

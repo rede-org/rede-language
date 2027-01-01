@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L019: with and without (in design)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L019 · <code>with</code> and <code>without</code></h1>
+  <p>Stage: <b>in design</b>, for language 0.3.0. The design is settled, and nothing here is built yet.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L005">L005</a>. Part of the <a href="Plan-0.3.0.html">0.3.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p>An operation can depend on whether another one occurred for the same reason.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+<pre><code>Divisible By 15 :: checks a Count : operation &lt;count&gt; when count % 15 = 0?
+    evaluate "Fizz Buzz" as Console Message.
+
+Divisible By 3 :: checks a Count : operation &lt;count&gt; when count % 3 = 0, without Divisible By 15?
+    evaluate "Fizz" as Console Message.
+
+Celebrate :: celebrates a Count : operation &lt;count&gt; with Divisible By 15?
+    evaluate "Both!" as Console Message.</code></pre>
+  <ul>
+    <li><b><code>with</code> needs the named operation to have occurred,</b> and <code>without</code> needs it not to have.</li>
+    <li><b>It works like <code>&amp;&amp;</code> with the named operation on the left.</b> That one has its turn first, and only then is this one considered. So both also mean <code>after</code>, which can be written beside them but isn't needed.</li>
+    <li><b>Only the same occasion counts:</b> the same startup, <code>evaluate</code>, or occurrence of the parent. What happened earlier doesn't matter.</li>
+    <li><b>All conditions have to hold.</b> <code>with</code>, <code>without</code> and <code>when</code> can be combined, separated by commas.</li>
+  </ul>
+  <h3>What is reported</h3>
+  <div class="scroll"><table>
+    <tr><th>Written</th><th>Why it is an error</th></tr>
+    <tr><td><code>without Second</code> and <code>without First</code>, in each other</td><td>Each waits for the other (new code)</td></tr>
+    <tr><td><code>with Report, before Report</code></td><td><code>with</code> already means after (new code)</td></tr>
+    <tr><td><code>with Report, without Report</code></td><td>Both can't hold (new code)</td></tr>
+    <tr><td><code>without Report</code>, where <code>Report</code> is <code>after all</code></td><td>Nothing comes after it (new code)</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it settles</th></tr>
+    <tr><td><a href="../Language/Grammar.md#g-op-3">G-OP-3</a></td><td>Changed: both are qualifications</td></tr>
+    <tr><td><a href="../Language/Grammar.md#g-op-6">G-OP-6</a></td><td>What they can name</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-with-1">S-WITH-1</a></td><td>When an operation has occurred, and what that decides</td></tr>
+  </table></div>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p>The checker adds each <code>with</code> and <code>without</code> to the graph of orders, so loops through them are found too. The IR gains two kinds of qualification, <code>with</code> and <code>without</code>. A compiler that doesn't know them refuses the program instead of ignoring them.</p>
+  <p>The runtime remembers, for each startup, evaluation and parent, which operations occurred.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>They ask about one operation each.</b> Several are written one by one, and all have to hold.</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b>Both are from <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-3-evaluating-with-operations/3.2-expanding-on-when">book 3.2</a>.</b> That they also state the order is this project's reading, since the answer must be known first.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

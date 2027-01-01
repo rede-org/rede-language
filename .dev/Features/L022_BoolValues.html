@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L022: Bool values (in design)</title>
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>L022 · <code>Bool</code> values</h1>
+  <p>Stage: <b>in design</b>, for language 0.3.0. The design is settled, and nothing here is built yet.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L001">L001</a> and <a href="FeatureMap.html#L014">L014</a>. Part of the <a href="Plan-0.3.0.html">0.3.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+</header>
+
+<section id="summary">
+  <h2>Summary</h2>
+  <p><code>True</code> and <code>False</code> are values of the built-in type <code>Bool</code>, which contexts and records can hold.</p>
+</section>
+
+<section id="behaviour">
+  <h2>Behaviour</h2>
+<pre><code>App State :: whether the app should go on, a Bool : context continue running[True].
+
+Stop :: stops the app : operation when initialized?
+    state is App State,
+    state(continue running) is False,
+    evaluate "Running: \(state(continue running))" as Console Message.</code></pre>
+  <ul>
+    <li><b>It has two values,</b> and its default is <code>False</code>. The program above writes <code>Running: False</code>.</li>
+    <li><b>It works wherever a built-in type does:</b> as data, as a default, as a named value, and with <code>as</code>.</li>
+    <li><b>In text it is <code>True</code> or <code>False</code>.</b> <code>to</code> converts it as well: <code>True to Console Message</code>.</li>
+  </ul>
+  <h3>What is reported</h3>
+  <div class="scroll"><table>
+    <tr><th>Written</th><th>Why it is an error</th></tr>
+    <tr><td><code>running[1]</code></td><td><code>1</code> isn't a <code>Bool</code> (<code>RL2006</code>)</td></tr>
+    <tr><td><code>state(continue running) is "yes"</code></td><td>Text isn't a <code>Bool</code> (<code>RL2011</code>)</td></tr>
+    <tr><td><code>true</code></td><td>Not a name here (<code>RL2014</code>). The message suggests <code>True</code>.</td></tr>
+    <tr><td><code>True + 1</code></td><td>A <code>Bool</code> can't be used in arithmetic</td></tr>
+  </table></div>
+</section>
+
+<section id="rules">
+  <h2>Language rules</h2>
+  <div class="scroll"><table>
+    <tr><th>Rule</th><th>What it settles</th></tr>
+    <tr><td><a href="../Language/Grammar.md#g-data-4">G-DATA-4</a></td><td>Changed: a stand-in can be <code>True</code> or <code>False</code></td></tr>
+    <tr><td><a href="../Language/Grammar.md#g-val-9">G-VAL-9</a></td><td>How the two values are written</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-state-1">S-STATE-1</a></td><td>Changed: the default is <code>False</code></td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-text-1">S-TEXT-1</a></td><td>Changed: how a <code>Bool</code> is written in text</td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-to-1">S-TO-1</a></td><td>Changed: <code>to</code> also takes a <code>Bool</code></td></tr>
+    <tr><td><a href="../Language/Semantics.md#s-bool-1">S-BOOL-1</a></td><td>What a <code>Bool</code> is</td></tr>
+  </table></div>
+</section>
+
+<section id="how-it-works">
+  <h2>How it works</h2>
+  <p><code>Bool</code> joins <code>String</code> and <code>Num</code> as a built-in type, and <code>True</code> and <code>False</code> become literals. The IR uses its existing shapes for built-in types and literals, with a new type name. Rede.Compiler and Rede.Net both have to know it.</p>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <h3>Known limits</h3>
+  <ul>
+    <li><b>Text can't become a <code>Bool</code>.</b> That can fail, so it waits for <code>where</code>, as with numbers.</li>
+  </ul>
+  <h3>Decisions</h3>
+  <ul>
+    <li><b><code>Bool</code> is the book's name.</b> <a href="https://rede.gitbook.io/a-general-introduction-to-contextual-programming/chapter-2-creating-context/2.2-decorators">book 2.2</a> uses it for what a qualifier gives.</li>
+    <li><b>Capitalized.</b> The values are written like names of types, so they stand out from data names, and text shows them the same way.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>
