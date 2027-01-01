@@ -1,0 +1,22 @@
+Running :: a Bool : context.
+Score :: a Num : context.
+
+`RL2006: a stand-in must suit the type.`
+Wrong Defaults :: Bool, Num, Bool : context a[1], b[True], c["True"].
+
+`RL1005: the sign and the spelling.`
+Misspelled :: Bool : record a[true].
+
+Try :: a Running and a Score : operation <running, score>?
+    running is "yes",                `RL2011`
+    running is true,                 `RL2014`
+    score is True + 1,               `RL2018`
+    score is -False,                 `RL2018`
+    evaluate True as Score,          `RL2011`
+    evaluate True as Console Message, `RL2011: 'to' converts it`
+    evaluate "True" to Running,      `RL2020`
+    evaluate True to Running,        `RL2021`
+    evaluate True.                   `RL2012`
+
+`RL2001: it is the name of a built-in type.`
+Bool :: a Num : context.

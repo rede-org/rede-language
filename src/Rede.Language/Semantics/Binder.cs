@@ -113,7 +113,7 @@ internal sealed class ProgramBinder(
                     _ => throw new InvalidOperationException($"Unexpected declaration {declaration.GetType().Name}."),
                 };
 
-                if (RedeType.TryGetBuiltIn(symbol.Name, out _))
+                if (RedeType.TryGetBuiltIn(symbol.Name, symbol.LanguageVersion, out _))
                 {
                     diagnostics.Report(DiagnosticDescriptors.DuplicateName, symbol.NameLocation, symbol.Name, "a built-in type");
                     continue;
@@ -196,6 +196,8 @@ internal sealed class ProgramBinder(
                 case DataTypeSymbol record:
                     recordsUsed?.Add(record);
                     types.Add(new FoundType(record.Type, location));
+                    break;
+                case RedeType builtIn when !builtIn.IsBuiltInSince(symbol.LanguageVersion):
                     break;
                 case RedeType builtIn when contextsOnly:
                     diagnostics.Report(DiagnosticDescriptors.ContextRequired, location, builtIn.Name, Describe(builtIn), "a context");
@@ -309,11 +311,16 @@ internal sealed class ProgramBinder(
             object? value = standIn.Value.Kind switch
             {
                 TokenKind.String when type == RedeType.String => (string)standIn.Value.Value!,
+                TokenKind.TrueKeyword or TokenKind.FalseKeyword when type == RedeType.Bool => standIn.Value.Kind == TokenKind.TrueKeyword,
                 TokenKind.Number when type == RedeType.Num => Number(standIn.Value, standIn.Minus is not null),
                 _ => null,
             };
 
-            if (value is RedeNumber && !RequireDecimals(standIn.Value, symbol.LanguageVersion, location))
+            if (standIn.Value.Kind is TokenKind.TrueKeyword or TokenKind.FalseKeyword && !RequireFeature(LanguageFeature.BoolValues, symbol.LanguageVersion, location))
+            {
+                // Reported.
+            }
+            else if (value is RedeNumber && !RequireDecimals(standIn.Value, symbol.LanguageVersion, location))
             {
                 // Reported. The type's own default takes its place.
             }
@@ -762,7 +769,7 @@ internal sealed class ProgramBinder(
         }
 
         var owner = _byName.TryGetValue(name, out var symbol) ? (symbol is DataTypeSymbol ? "a type" : "an operation")
-            : RedeType.TryGetBuiltIn(name, out _) ? "a type"
+            : RedeType.TryGetBuiltIn(name, scope.LanguageVersion, out _) ? "a type"
             : RedeType.ReservedNames.Contains(name) ? "a later number type"
             : null;
         if (owner is not null)
@@ -793,7 +800,7 @@ internal sealed class ProgramBinder(
             return BindNaming(change, newName, scope);
         }
 
-        if (RootOf(change.Target) is { } name && !scope.HasName(name.Name.Text) && FindType(name.Name.Text) is not null)
+        if (RootOf(change.Target) is { } name && !scope.HasName(name.Name.Text) && FindType(name.Name.Text, scope.LanguageVersion) is not null)
         {
             diagnostics.Report(DiagnosticDescriptors.ContextRequired, new SourceLocation(scope.Source, name.Span), name.Name.Text, "a type", "a value that the operation has");
             return null;
@@ -907,7 +914,7 @@ internal sealed class ProgramBinder(
         var read = ReadPrimary(value, needed);
         if (!RedeType.IsAssignable(read.Type, needed))
         {
-            var hint = needed == RedeType.String && IsNumber(value.Type) ? "; use 'to String' to convert it"
+            var hint = needed == RedeType.String && (IsNumber(value.Type) || IsBool(value.Type)) ? "; use 'to String' to convert it"
                 : !needed.IsBuiltIn && PrimaryOf(needed) is { } primary && RedeType.IsAssignable(ReadPrimary(value, primary.Type).Type, primary.Type)
                     ? $"; use 'as {_typesById[needed.Name].Name}'"
                 : "";
@@ -1023,6 +1030,9 @@ internal sealed class ProgramBinder(
             case NumberLiteralSyntax number:
                 return BindNumber(number, isNegative: false, location, scope);
 
+            case BoolLiteralSyntax boolean:
+                return new IrLiteral(RedeType.Bool, boolean.Value, location);
+
             case NegativeExpressionSyntax { Value: NumberLiteralSyntax number }:
                 return BindNumber(number, isNegative: true, location, scope);
 
@@ -1071,7 +1081,7 @@ internal sealed class ProgramBinder(
             : new IrErrorExpression(location);
 
     /// <summary>
-    /// G-LEX-5: a string with values in it. Each part of the result is text: numbers are converted, and contexts and records
+    /// G-LEX-5: a string with values in it. Each part of the result is text: numbers and Bools are converted, and contexts and records
     /// are read (S-TEXT-1).
     /// </summary>
     private IrExpression BindText(TextExpressionSyntax text, SourceLocation location, LogicScope scope)
@@ -1107,12 +1117,12 @@ internal sealed class ProgramBinder(
             return ReadPrimary(value, RedeType.String);
         }
 
-        if (IsNumber(value.Type))
+        if (IsNumber(value.Type) || IsBool(value.Type))
         {
-            return new IrConvert(ReadPrimary(value, RedeType.Num), RedeType.String, value.Location);
+            return new IrConvert(ReadPrimary(value, IsNumber(value.Type) ? RedeType.Num : RedeType.Bool), RedeType.String, value.Location);
         }
 
-        ReportOperand(value.Type, null, syntax, "it can't be put in a string", "Only text and numbers can be put in a string", "this", scope);
+        ReportOperand(value.Type, null, syntax, "it can't be put in a string", "Only text, numbers and Bools can be put in a string", "this", scope);
         return new IrErrorExpression(value.Location);
     }
 
@@ -1205,6 +1215,9 @@ internal sealed class ProgramBinder(
     /// <summary>Whether a value of this type is a number, or stands for one (S-DATA-1).</summary>
     private bool IsNumber(RedeType type) => type == RedeType.Num || PrimaryOf(type)?.Type == RedeType.Num;
 
+    /// <summary>Whether it is a <c>Bool</c>, or a context or record whose primary value is one.</summary>
+    private bool IsBool(RedeType type) => type == RedeType.Bool || PrimaryOf(type)?.Type == RedeType.Bool;
+
     /// <summary>Whether a value of this type is text, or stands for it (S-DATA-1).</summary>
     private bool IsText(RedeType type) => type == RedeType.String || PrimaryOf(type)?.Type == RedeType.String;
 
@@ -1259,7 +1272,7 @@ internal sealed class ProgramBinder(
             return new IrNamed(named.Name, named.Type, location);
         }
 
-        if (FindType(input.Name.Text) is { } type)
+        if (FindType(input.Name.Text, scope.LanguageVersion) is { } type)
         {
             return BindNew(type, [], location, scope);
         }
@@ -1279,26 +1292,38 @@ internal sealed class ProgramBinder(
             }
         }
 
+        // Before 0.3.0, 'True' is a name.
+        if (input.Name.Text is "True" or "False" && !RequireFeature(LanguageFeature.BoolValues, scope.LanguageVersion, location))
+        {
+            return new IrErrorExpression(location);
+        }
+
         scope.UnknownNames.Add(input.Name.Text);
         if (!scope.HasUnknownInputs)
         {
-            diagnostics.Report(DiagnosticDescriptors.UnknownInput, location, input.Name.Text, scope.Operation);
+            diagnostics.Report(DiagnosticDescriptors.UnknownInput, location, input.Name.Text, scope.Operation, SpellingOfBool(input.Name.Text, scope));
         }
 
         return new IrErrorExpression(location);
     }
 
-    /// <summary>The declared or built-in type with this name, if there is one.</summary>
-    private RedeType? FindType(string name) =>
-        RedeType.TryGetBuiltIn(name, out var builtIn) ? builtIn
-        : _byName.TryGetValue(name, out var symbol) && symbol is DataTypeSymbol type ? type.Type
+    /// <summary>The end of a message about an unknown name, which may be a <c>Bool</c> as other languages write it.</summary>
+    private static string SpellingOfBool(string name, LogicScope scope) =>
+        name is "true" or "false" && LanguageFeatures.IsAvailable(LanguageFeature.BoolValues, scope.LanguageVersion)
+            ? $"; did you mean '{Capitalize(name)}'?"
+            : ".";
+
+    /// <summary>The declared or built-in type with this name, if there is one. What an older capability declares comes first.</summary>
+    private RedeType? FindType(string name, LanguageVersion version) =>
+        _byName.TryGetValue(name, out var symbol) && symbol is DataTypeSymbol type ? type.Type
+        : RedeType.TryGetBuiltIn(name, version, out var builtIn) ? builtIn
         : null;
 
     /// <summary>G-VAL-5: a new instance with the given data. An operation's own name is never a type here.</summary>
     private IrExpression BindInstance(InstanceExpressionSyntax instance, SourceLocation location, LogicScope scope)
     {
         var name = instance.Name.Name.Text;
-        var type = scope.HasName(name) ? null : FindType(name);
+        var type = scope.HasName(name) ? null : FindType(name, scope.LanguageVersion);
         if (type is not null)
         {
             return BindNew(type, instance.Values, location, scope);
@@ -1313,7 +1338,7 @@ internal sealed class ProgramBinder(
             }
             else
             {
-                diagnostics.Report(DiagnosticDescriptors.UnknownInput, nameLocation, name, scope.Operation);
+                diagnostics.Report(DiagnosticDescriptors.UnknownInput, nameLocation, name, scope.Operation, ".");
             }
         }
 
@@ -1388,7 +1413,7 @@ internal sealed class ProgramBinder(
                 return new IrGivenData(field.Name, Suit(BindExpression(only, scope), field.Type, field.Name));
             }
 
-            if (!scope.HasName(name.Text) && !_byName.ContainsKey(name.Text) && FindType(name.Text) is null)
+            if (!scope.HasName(name.Text) && !_byName.ContainsKey(name.Text) && FindType(name.Text, scope.LanguageVersion) is null)
             {
                 ReportUnknownData(name, symbol.Type, scope, "without a name");
                 return null;
@@ -1492,7 +1517,7 @@ internal sealed class ProgramBinder(
     }
 
     /// <summary>
-    /// G-VAL-8: <c>value to Type</c> turns a number into text, which is then the primary value of a new <c>Type</c> unless
+    /// G-VAL-8: <c>value to Type</c> turns a number or a Bool into text, which is then the primary value of a new <c>Type</c> unless
     /// that is <c>String</c> itself.
     /// </summary>
     private IrExpression BindTo(ToExpressionSyntax expression, SourceLocation location, LogicScope scope)
@@ -1510,7 +1535,8 @@ internal sealed class ProgramBinder(
 
         var targetName = expression.Target.Text;
         DataTypeSymbol? target = null;
-        if (!RedeType.TryGetBuiltIn(targetName, out var needed))
+        var needed = FindType(targetName, scope.LanguageVersion);
+        if (needed is null || !needed.IsBuiltIn)
         {
             target = BindTargetType(expression.Target, scope);
             if (target is null || value.Type.IsError)
@@ -1540,14 +1566,13 @@ internal sealed class ProgramBinder(
             return new IrErrorExpression(location);
         }
 
-        var number = ReadPrimary(value, RedeType.Num);
-        if (number.Type != RedeType.Num || needed != RedeType.String)
+        if (needed != RedeType.String || !(IsNumber(value.Type) || IsBool(value.Type)))
         {
             diagnostics.Report(DiagnosticDescriptors.NoConversion, location, Capitalize(Describe(value.Type)), targetName);
             return new IrErrorExpression(location);
         }
 
-        var text = new IrConvert(number, needed, location);
+        var text = new IrConvert(ReadPrimary(value, IsNumber(value.Type) ? RedeType.Num : RedeType.Bool), needed, location);
         return target is null ? text : new IrAs(text, target.Id, location);
     }
 
@@ -1589,7 +1614,7 @@ internal sealed class ProgramBinder(
             else if (!RedeType.IsAssignable(value.Type, primary.Type))
             {
                 diagnostics.Report(DiagnosticDescriptors.PrimaryValueMismatch, location, Capitalize(Describe(value.Type)), targetName, $"whose primary value is {Describe(primary.Type)}",
-                    primary.Type == RedeType.String && IsNumber(value.Type)
+                    primary.Type == RedeType.String && (IsNumber(value.Type) || IsBool(value.Type))
                         && LanguageFeatures.IsAvailable(LanguageFeature.Converting, scope.LanguageVersion) ? $"; use 'to {targetName}' to convert it" : "");
             }
         }
@@ -1662,23 +1687,18 @@ internal sealed class TypeNameMatcher
 
     public TypeNameMatcher(IEnumerable<DataTypeSymbol> symbols)
     {
-        foreach (var builtIn in RedeType.BuiltIns)
-        {
-            Add(builtIn.Name, builtIn);
-        }
-
         foreach (var symbol in symbols)
         {
             Add(symbol.Name, symbol);
         }
 
-        // G-NAME-2: these aren't types, but a description that names one should say so. A declared name comes first: a
-        // capability written for 0.1.0 can still have one of these.
-        foreach (var reserved in RedeType.ReservedNames)
+        // A declared name comes first: a capability written for an older version can still have one that the language has
+        // taken since. G-NAME-2: the reserved names aren't types, but a description that names one should say so.
+        foreach (var (name, target) in RedeType.BuiltIns.Select(t => (t.Name, (object)t)).Concat(RedeType.ReservedNames.Select(n => (n, (object)n))))
         {
-            if (!_byFirstWord.TryGetValue(reserved, out var list) || !list.Exists(c => c.Words.Length == 1))
+            if (!_byFirstWord.TryGetValue(name, out var list) || !list.Exists(c => c.Words.Length == 1))
             {
-                Add(reserved, reserved);
+                Add(name, target);
             }
         }
 

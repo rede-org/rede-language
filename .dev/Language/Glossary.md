@@ -236,6 +236,17 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Since:** 0.3.0
 - **Status:** Implemented
 
+### `True`, `False`
+
+- **Kind:** keywords
+- **Spelling:** `True`, `False`
+- **Token:** `TokenKind.TrueKeyword`, `TokenKind.FalseKeyword`
+- **Meaning:** The two values of `Bool`.
+- **Used in:** [G-VAL-9](Grammar.md#g-val-9)
+- **Example:** `state(continue running) is False`
+- **Since:** 0.3.0
+- **Status:** Implemented
+
 ---
 
 ## Symbols
@@ -490,6 +501,17 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Since:** 0.2.0
 - **Status:** Implemented
 
+### `Bool`
+
+- **Kind:** built-in type
+- **Spelling:** `Bool`
+- **Token:** none; a name, matched where types are expected (e.g. in a description).
+- **Meaning:** Whether something is so: `True` or `False`. Default value: `False`.
+- **Used in:** [G-DATA-2](Grammar.md#g-data-2), [G-VAL-9](Grammar.md#g-val-9)
+- **Example:** `App State :: whether the app runs, as a Bool : context continue running[True].`
+- **Since:** 0.3.0
+- **Status:** Implemented
+
 ---
 
 ## Added in 0.3.0
@@ -498,8 +520,6 @@ Each gets a full entry when its feature is built. The words are keywords only fr
 
 | Word or symbol | Meaning | Rule |
 |---|---|---|
-| `True`, `False` | The two values of `Bool` | [G-VAL-9](Grammar.md#g-val-9) |
-| `Bool` | Built-in type. Default value: `False`. | [G-VAL-9](Grammar.md#g-val-9) |
 | `&&` | Both are `True` | [G-VAL-10](Grammar.md#g-val-10) |
 | `\|\|` | At least one is `True` | [G-VAL-10](Grammar.md#g-val-10) |
 | `;` | Separates a type's data and its qualifiers | [G-QUAL-1](Grammar.md#g-qual-1) |

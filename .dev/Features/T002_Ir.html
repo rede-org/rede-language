@@ -72,6 +72,7 @@
     <tr><td><code>with</code>, <code>without</code></td><td>Remembering which operations occurred for the same reason. The named one has its turn first.</td><td><a href="../Language/Semantics.md#s-with-1">S-WITH-1</a></td></tr>
     <tr><td><code>childOf</code></td><td>Considering children as part of their parent's turn, after its logic, with the parent's contexts. This goes for the children of an external operation too.</td><td><a href="../Language/Semantics.md#s-hier-1">S-HIER-1</a></td></tr>
     <tr><td><code>default</code></td><td>Considering that child last, and only if none of its siblings occurred.</td><td><a href="../Language/Semantics.md#s-def-1">S-DEF-1</a></td></tr>
+    <tr><td>The type <code>Bool</code></td><td>Literals and defaults <code>True</code> and <code>False</code>, and a <code>convert</code> from one to text.</td><td><a href="../Language/Semantics.md#s-bool-1">S-BOOL-1</a></td></tr>
   </table></div>
   <div class="callout"><b><code>before</code> and <code>after</code> aren't refused by every older tool,</b> because the IR has had a place for them since 0.1.0. Rede.Compiler accepts them without checking for loops, and Rede.Net warns that it ignores them. Every other addition of 0.3.0 is refused by a tool that doesn't know it.</div>
   <h3>For anyone reading it</h3>

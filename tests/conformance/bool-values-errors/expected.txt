@@ -1,0 +1,67 @@
+main.rede(5,46): error RL2006: '1' can't stand in for 'a', which is a Bool.
+main.rede(5,52): error RL2006: 'True' can't stand in for 'b', which is a Num.
+main.rede(5,61): error RL2006: '"True"' can't stand in for 'c', which is a Bool.
+main.rede(8,31): error RL1005: Expected a number, a string, 'True' or 'False' inside '[' and ']' but found 'true'.
+main.rede(11,16): error RL2011: A String can't be used as 'running', which is a Bool.
+main.rede(12,16): error RL2014: 'true' isn't an input context of 'Try', a name given earlier in its logic, or a type; did you mean 'True'?
+main.rede(13,14): error RL2018: '+' works with numbers and text, but its left side is a Bool.
+main.rede(14,15): error RL2018: '-' works with numbers, but the value after it is a Bool.
+main.rede(15,14): error RL2011: A Bool can't be used as 'Score', whose primary value is a Num.
+main.rede(16,14): error RL2011: A Bool can't be used as 'Console Message', whose primary value is a String; use 'to Console Message' to convert it.
+main.rede(17,14): error RL2020: A String can't be converted to 'Running'; only a number or a Bool can be converted, and only to text.
+main.rede(18,14): error RL2021: A Bool doesn't need converting to 'Running'; use 'as Running'.
+main.rede(19,14): error RL2012: Only contexts can be evaluated, but this is a Bool; use 'as' to treat a value as a context.
+main.rede(22,1): error RL2001: 'Bool' is already declared (a built-in type).
+program (language 0.3.0, partial)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Running "a Bool"
+    field itself : Bool (primary), default False
+  context $app:Score "a Num"
+    field itself : Num (primary), default 0
+  context $app:Wrong Defaults "Bool, Num, Bool"
+    field a : Bool, default False
+    field b : Num, default 0
+    field c : Bool, default False
+  record $app:Misspelled "Bool"
+    field a : Bool, default False
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Try "a Running and a Score"
+    depends on $app:Running, $app:Score, rede.console:Console Message
+    parameter running : $app:Running
+    parameter score : $app:Score
+    body
+      change
+        read itself : Bool
+          input running : $app:Running
+        literal String "yes"
+      change
+        read itself : Bool
+          input running : $app:Running
+        error
+      change
+        read itself : Num
+          input score : $app:Score
+        error
+      change
+        read itself : Num
+          input score : $app:Score
+        error
+      evaluate
+        as $app:Score
+          literal Bool True
+      evaluate
+        as rede.console:Console Message
+          literal Bool True
+      evaluate
+        error
+      evaluate
+        error
+      evaluate
+        literal Bool True
+14 error(s), 0 warning(s)

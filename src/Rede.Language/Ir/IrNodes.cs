@@ -267,7 +267,7 @@ public sealed record IrOperator(IrOperatorKind Operator, IrExpression Left, IrEx
 public sealed record IrNegative(IrExpression Value, SourceLocation? Location) : IrExpression(Value.Type, Location);
 
 /// <summary>
-/// <c>value to String</c> (S-TO-1): the text that a <c>Num</c> is written as. When the target is a context or record, an
+/// <c>value to String</c> (S-TO-1): the text that a <c>Num</c> or <c>Bool</c> is written as. When the target is a context or record, an
 /// <see cref="IrAs"/> is around it.
 /// </summary>
 public sealed record IrConvert(IrExpression Value, RedeType Type, SourceLocation? Location) : IrExpression(Type, Location);

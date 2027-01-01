@@ -1,0 +1,4 @@
+{
+  "status": "active",
+  "description": "Values that aren't Bools, and Bools where they can't be."
+}
