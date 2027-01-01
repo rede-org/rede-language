@@ -389,17 +389,21 @@ internal sealed class ProgramBinder(
             {
                 qualifications.Add(bound);
             }
-            else if (qualification is OrderSyntax order && BindOrder(order, location, symbol, dependsOn) is { } bound2)
+            else if (qualification is DependenceSyntax dependence && BindDependence(dependence, location, symbol, dependsOn) is { } boundDependence)
             {
-                ordering.Add(bound2);
+                qualifications.Add(boundDependence);
+            }
+            else if (qualification is OrderSyntax order && BindOrder(order, location, symbol, dependsOn) is { } boundOrder)
+            {
+                ordering.Add(boundOrder);
             }
         }
 
         // G-OP-1: the rest says for which contexts or when an operation occurs, so it needs contexts or a start.
-        if (syntax.Parameters is null && types.Count == 0 && qualifications.Count + ordering.Count > 0 && qualifications.All(q => q is IrCondition))
+        if (syntax.Parameters is null && types.Count == 0 && qualifications.Count + ordering.Count > 0 && qualifications.All(q => q is IrCondition or IrDependence))
         {
             diagnostics.Report(DiagnosticDescriptors.ExpectedEvaluationCondition, new SourceLocation(source, syntax.Qualifications[0].Span),
-                qualifications.Count > 0 ? "only a condition" : "only an order");
+                qualifications.Any(q => q is IrCondition) ? "only a condition" : qualifications.Count > 0 ? "only a dependence on another operation" : "only an order");
         }
 
         _order.Add(symbol, ReasonOf(symbol, [.. parameters], qualifications.Any(q => q is IrWhenInitialized)));
@@ -473,6 +477,20 @@ internal sealed class ProgramBinder(
 
         _order.Add(symbol, other, isBefore, location);
         return new IrOrdering(isBefore ? IrOrderingRelation.Before : IrOrderingRelation.After, other.Id, location);
+    }
+
+    /// <summary>G-OP-6: what another operation's turn must have come to. Null if the name isn't valid, which is reported.</summary>
+    private IrDependence? BindDependence(DependenceSyntax dependence, SourceLocation location, OperationSymbol symbol, List<IrSymbolId> dependsOn)
+    {
+        if (!RequireFeature(LanguageFeature.DependingOnOperations, symbol.LanguageVersion, location)
+            || BindOperationName(dependence.Name, symbol, dependsOn) is not { } other)
+        {
+            return null;
+        }
+
+        var isNegated = dependence.Keyword.Kind == TokenKind.WithoutKeyword;
+        _order.AddDependence(symbol, other, isNegated, location);
+        return new IrDependence(isNegated, other.Id, location);
     }
 
     /// <summary>The operation with this name, which <paramref name="symbol"/> then depends on. Null if there is none, which is reported.</summary>

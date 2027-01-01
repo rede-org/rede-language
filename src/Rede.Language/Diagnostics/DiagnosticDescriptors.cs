@@ -82,6 +82,7 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor ContradictingOrders = Error("RL2031", "These orders contradict each other: {0}."); // G-OP-5
     public static readonly DiagnosticDescriptor BeyondTheEnd = Error("RL2032", "'{0}' can't come {1} '{2}', which is '{1} all'{3}."); // G-OP-5
     public static readonly DiagnosticDescriptor BothEnds = Error("RL2033", "'{0}' can't be both 'before all' and 'after all'."); // G-OP-5
+    public static readonly DiagnosticDescriptor WithAndWithout = Error("RL2034", "'{0}' can't be both 'with' and 'without' '{1}'."); // G-OP-6
 
     // ---- RL3xxx: capabilities ----
     public static readonly DiagnosticDescriptor DuplicateCapability = Error("RL3001", "Capability '{0}' is included more than once.");

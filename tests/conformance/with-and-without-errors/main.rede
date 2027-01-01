@@ -1,0 +1,19 @@
+Count :: a Num : context.
+
+`RL2031: each waits for the other.`
+First :: a Count : operation <count> without Second.
+Second :: a Count : operation <count> without First.
+
+`RL2031: 'with' already places it after.`
+Early :: a Count : operation <count> with Other, before Other.
+Other :: a Count : operation <count>.
+
+`RL2034: both can't hold.`
+Never :: a Count : operation <count> with Other, without Other.
+
+`RL2032: nothing comes after an operation that is 'after all'.`
+Last :: a Count : operation <count> after all.
+Later :: a Count : operation <count> with Last.
+
+`RL2030: they never occur for the same reason.`
+Start :: operation when initialized, without Other.

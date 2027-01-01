@@ -203,6 +203,28 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Since:** 0.3.0
 - **Status:** Implemented
 
+### `with`
+
+- **Kind:** keyword
+- **Spelling:** `with`
+- **Token:** `TokenKind.WithKeyword`
+- **Meaning:** A qualification: the named operation must have occurred for the same reason.
+- **Used in:** [G-OP-6](Grammar.md#g-op-6)
+- **Example:** `operation <order> with Accept Order?`
+- **Since:** 0.3.0
+- **Status:** Implemented
+
+### `without`
+
+- **Kind:** keyword
+- **Spelling:** `without`
+- **Token:** `TokenKind.WithoutKeyword`
+- **Meaning:** A qualification: the named operation must not have occurred for the same reason.
+- **Used in:** [G-OP-6](Grammar.md#g-op-6)
+- **Example:** `operation <order> without Accept Order?`
+- **Since:** 0.3.0
+- **Status:** Implemented
+
 ---
 
 ## Symbols
@@ -465,7 +487,6 @@ Each gets a full entry when its feature is built. The words are keywords only fr
 
 | Word or symbol | Meaning | Rule |
 |---|---|---|
-| `with`, `without` | Depends on whether another operation occurred | [G-OP-6](Grammar.md#g-op-6) |
 | `[ ]` after an operation's name | Holds the name of its parent | [G-OP-7](Grammar.md#g-op-7) |
 | `default` | The child that occurs when no other does | [G-OP-8](Grammar.md#g-op-8) |
 | `True`, `False` | The two values of `Bool` | [G-VAL-9](Grammar.md#g-val-9) |

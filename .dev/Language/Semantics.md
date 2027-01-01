@@ -34,7 +34,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 | [S-CAP-1](#s-cap-1) | A capability's operation without logic is performed by a binding. |
 | [S-ORD-1](#s-ord-1) | An order that isn't stated is unspecified, but the same on every run. |
 | [S-ORD-2](#s-ord-2) | `before` and `after` state an order, whether or not the operations occur. |
-| [S-WITH-1](#s-with-1) | `with` needs another operation to have occurred, and `without` needs it not to have. *(0.3.0)* |
+| [S-WITH-1](#s-with-1) | `with` needs another operation to have occurred, and `without` needs it not to have. |
 | [S-CONC-1](#s-conc-1) | One operation runs at a time. |
 | [S-TERM-1](#s-term-1) | A runtime may limit how deep evaluations nest, and must fail clearly at the limit. |
 | [S-ERR-1](#s-err-1) | A missing or failing binding stops the program with a clear error. |
@@ -269,7 +269,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 **Parents and children**
 
 - **Rule:** When an operation has occurred and its logic has run, each of its children is considered, one at a time. A child occurs if its own qualifications hold when its turn comes, and then its children are considered before the next child. All of this belongs to the parent's turn: nothing outside the family has a turn in between.
-- **Example:** With `Divisible By 15` and `Not Divisible By 15` under `Perform Fizz Buzz`, the children of `Not Divisible By 15` are considered only when it occurs itself.
+- **Example:** With `Divisible By Fifteen` and `Not Divisible By Fifteen` under `Perform Fizz Buzz`, the children of `Not Divisible By Fifteen` are considered only when it occurs itself.
 - **Details:** If the parent doesn't occur, none of its children do. Its qualifications are checked once, so a change made by its logic or a child doesn't stop the others. Children don't exclude each other, and their order is unspecified unless stated ([S-ORD-2](#s-ord-2)). A child uses the same contexts as its parent, not copies ([S-INPUT-1](#s-input-1)). What the logic evaluates is waited for as always ([S-EVAL-1](#s-eval-1)).
 - **External operations:** A program can give children to a capability's operation. If it is external, its binding finishes first ([S-CAP-1](#s-cap-1)). A capability's operation without logic isn't external if the capability itself gives it children. It then only groups them.
 - **Why:** What several operations share is written once, and a case can be added without changing the others.
@@ -282,7 +282,7 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 **`default`**
 
 - **Rule:** The default child has its turn after all other children of its parent, including those that are `after all`. It occurs only if none of them did.
-- **Example:** For `7`, neither `Divisible By 3` nor `Divisible By 5` occurs, so `Otherwise` does.
+- **Example:** For `7`, neither `Divisible By Three` nor `Divisible By Five` occurs, so `Otherwise` does.
 - **Details:** Only the parent's direct children count. One that only groups others has occurred even if none of its own children did. A child that a program adds to a capability's operation counts like any other, so the capability's default doesn't occur when that child did.
 - **Analyzer:** Records which child is the default.
 - **Feature:** [L021](../Features/FeatureMap.html#L021) · **Grammar:** [G-OP-8](Grammar.md#g-op-8) · **Since:** 0.3.0, specified and not built yet
@@ -356,10 +356,10 @@ What a Rede program does when it runs. [Grammar.md](Grammar.md) defines how prog
 **`with` and `without`**
 
 - **Rule:** An operation that is `with` another occurs only if that one occurred for the same reason, and one that is `without` another only if it didn't. The named operation has its turn first. If this doesn't hold, the operation isn't considered further.
-- **Example:** `Divisible By 3 … when i % 3 = 0, without Divisible By 15?` doesn't occur for `30`, because `Divisible By 15` did.
+- **Example:** `Divisible By Three … when i % 3 = 0, without Divisible By Fifteen?` doesn't occur for `30`, because `Divisible By Fifteen` did.
 - **Details:** It works like `&&` with the named operation on the left. All of an operation's `with`, `without` and `when` have to hold. An operation has occurred once its logic has run, even if it has none. What counts is this startup, this `evaluate` or this occurrence of the parent, and never an earlier one.
 - **Analyzer:** Rejects what would contradict the order this gives ([S-ORD-2](#s-ord-2)).
-- **Feature:** [L019](../Features/FeatureMap.html#L019) · **Grammar:** [G-OP-6](Grammar.md#g-op-6) · **Since:** 0.3.0, specified and not built yet
+- **Feature:** [L019](../Features/FeatureMap.html#L019) · **Grammar:** [G-OP-6](Grammar.md#g-op-6) · **Since:** 0.3.0
 
 ### S-CONC-1
 

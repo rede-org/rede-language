@@ -105,6 +105,7 @@ public static class IrPrinter
                 builder.Append("    ").AppendLine(qualification switch
                 {
                     IrWhenInitialized => "when initialized",
+                    IrDependence dependence => $"{(dependence.IsNegated ? "without" : "with")} {dependence.Operation}",
                     _ => qualification.GetType().Name,
                 });
             }

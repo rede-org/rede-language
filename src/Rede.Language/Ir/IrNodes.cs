@@ -154,6 +154,12 @@ public abstract record IrQualification(SourceLocation? Location);
 /// <summary><c>when initialized</c>: the operation occurs when the application starts (S-INIT-1).</summary>
 public sealed record IrWhenInitialized(SourceLocation? Location) : IrQualification(Location);
 
+/// <summary>
+/// G-OP-6: <c>with Operation</c>, or <c>without Operation</c> if <see cref="IsNegated"/>. The named operation must have occurred
+/// for the same reason, or not, and has its turn before this one (S-WITH-1).
+/// </summary>
+public sealed record IrDependence(bool IsNegated, IrSymbolId Operation, SourceLocation? Location) : IrQualification(Location);
+
 /// <summary>How an <see cref="IrCondition"/> compares its left side with its right side (S-WHEN-1).</summary>
 public enum IrComparisonKind
 {

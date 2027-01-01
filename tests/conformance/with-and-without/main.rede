@@ -1,0 +1,10 @@
+Count :: a Num : context.
+
+Divisible By Fifteen :: checks a Count : operation <count> when count % 15 = 0?
+    evaluate "Fizz Buzz" as Console Message.
+
+Divisible By Three :: checks a Count : operation <count> when count % 3 = 0, without Divisible By Fifteen?
+    evaluate "Fizz" as Console Message.
+
+Celebrate :: celebrates a Count : operation <count> with Divisible By Fifteen, without Divisible By Three?
+    evaluate "Both!" as Console Message.
