@@ -69,6 +69,33 @@ public enum TokenKind
     /// <summary><c>not</c>, a keyword since 0.2.0.</summary>
     NotKeyword,
 
+    /// <summary><c>before</c>, a keyword since 0.3.0.</summary>
+    BeforeKeyword,
+
+    /// <summary><c>after</c>, a keyword since 0.3.0.</summary>
+    AfterKeyword,
+
+    /// <summary><c>all</c>, a keyword since 0.3.0.</summary>
+    AllKeyword,
+
+    /// <summary><c>with</c>, a keyword since 0.3.0.</summary>
+    WithKeyword,
+
+    /// <summary><c>without</c>, a keyword since 0.3.0.</summary>
+    WithoutKeyword,
+
+    /// <summary><c>default</c>, a keyword since 0.3.0.</summary>
+    DefaultKeyword,
+
+    /// <summary><c>this</c>, a keyword since 0.3.0.</summary>
+    ThisKeyword,
+
+    /// <summary><c>True</c>, a keyword since 0.3.0.</summary>
+    TrueKeyword,
+
+    /// <summary><c>False</c>, a keyword since 0.3.0.</summary>
+    FalseKeyword,
+
     /// <summary><c>?</c> ends an operation's qualifications and introduces its logic.</summary>
     Question,
 
@@ -243,7 +270,7 @@ public static class TokenFacts
 
     /// <summary>
     /// The keyword <paramref name="text"/> is in <paramref name="languageVersion"/>, or null for an ordinary word.
-    /// Keywords are lowercase and case-sensitive: <c>Context</c> is an ordinary word.
+    /// Keywords are case-sensitive, and all but the two values of a <c>Bool</c> are lowercase: <c>Context</c> is an ordinary word.
     /// </summary>
     public static TokenKind? GetKeywordKind(string text, LanguageVersion languageVersion) => text switch
     {
@@ -258,8 +285,20 @@ public static class TokenFacts
         "is" when languageVersion >= LanguageVersion.V0_2_0 => TokenKind.IsKeyword,
         "to" when languageVersion >= LanguageVersion.V0_2_0 => TokenKind.ToKeyword,
         "not" when languageVersion >= LanguageVersion.V0_2_0 => TokenKind.NotKeyword,
+        "before" when languageVersion >= LanguageVersion.V0_3_0 => TokenKind.BeforeKeyword,
+        "after" when languageVersion >= LanguageVersion.V0_3_0 => TokenKind.AfterKeyword,
+        "all" when languageVersion >= LanguageVersion.V0_3_0 => TokenKind.AllKeyword,
+        "with" when languageVersion >= LanguageVersion.V0_3_0 => TokenKind.WithKeyword,
+        "without" when languageVersion >= LanguageVersion.V0_3_0 => TokenKind.WithoutKeyword,
+        "default" when languageVersion >= LanguageVersion.V0_3_0 => TokenKind.DefaultKeyword,
+        "this" when languageVersion >= LanguageVersion.V0_3_0 => TokenKind.ThisKeyword,
+        "True" when languageVersion >= LanguageVersion.V0_3_0 => TokenKind.TrueKeyword,
+        "False" when languageVersion >= LanguageVersion.V0_3_0 => TokenKind.FalseKeyword,
         _ => null,
     };
+
+    /// <summary>Whether <paramref name="kind"/> is a keyword that came after the first language version, and was a word before.</summary>
+    public static bool IsLaterKeyword(TokenKind kind) => kind is >= TokenKind.IsKeyword and <= TokenKind.FalseKeyword;
 
     /// <summary>The keywords that say what a declaration declares (G-PROG-1).</summary>
     public static bool IsDeclarationKindKeyword(TokenKind kind) =>
@@ -284,6 +323,15 @@ public static class TokenFacts
         TokenKind.IsKeyword => "'is'",
         TokenKind.ToKeyword => "'to'",
         TokenKind.NotKeyword => "'not'",
+        TokenKind.BeforeKeyword => "'before'",
+        TokenKind.AfterKeyword => "'after'",
+        TokenKind.AllKeyword => "'all'",
+        TokenKind.WithKeyword => "'with'",
+        TokenKind.WithoutKeyword => "'without'",
+        TokenKind.DefaultKeyword => "'default'",
+        TokenKind.ThisKeyword => "'this'",
+        TokenKind.TrueKeyword => "'True'",
+        TokenKind.FalseKeyword => "'False'",
         TokenKind.Question => "'?'",
         TokenKind.LessThan => "'<'",
         TokenKind.GreaterThan => "'>'",
@@ -316,7 +364,7 @@ public static class TokenFacts
     public static string Describe(Token token) => token.Kind switch
     {
         TokenKind.EndOfFile => "end of file",
-        TokenKind.IsKeyword or TokenKind.ToKeyword or TokenKind.NotKeyword => $"the keyword '{token.Text}'",
+        _ when IsLaterKeyword(token.Kind) => $"the keyword '{token.Text}'",
         _ => $"'{token.Text}'",
     };
 }

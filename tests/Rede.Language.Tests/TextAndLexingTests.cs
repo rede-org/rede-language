@@ -81,6 +81,22 @@ public class LexerTests
         Assert.Equal(expected, Lex(text).Tokens[0].Kind);
 
     [Theory]
+    [InlineData("before", TokenKind.BeforeKeyword)]
+    [InlineData("after", TokenKind.AfterKeyword)]
+    [InlineData("all", TokenKind.AllKeyword)]
+    [InlineData("with", TokenKind.WithKeyword)]
+    [InlineData("without", TokenKind.WithoutKeyword)]
+    [InlineData("default", TokenKind.DefaultKeyword)]
+    [InlineData("this", TokenKind.ThisKeyword)]
+    [InlineData("True", TokenKind.TrueKeyword)]
+    [InlineData("False", TokenKind.FalseKeyword)]
+    public void Words_that_became_keywords_in_0_3_are_ordinary_in_0_2(string text, TokenKind expected)
+    {
+        Assert.Equal(TokenKind.Word, Lex(text, LanguageVersion.V0_2_0).Tokens[0].Kind);
+        Assert.Equal(expected, Lex(text, LanguageVersion.V0_3_0).Tokens[0].Kind);
+    }
+
+    [Theory]
     [InlineData("is", TokenKind.IsKeyword)]
     [InlineData("to", TokenKind.ToKeyword)]
     [InlineData("not", TokenKind.NotKeyword)]

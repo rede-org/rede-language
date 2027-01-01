@@ -91,7 +91,7 @@ Group rules by area: lexical structure first, then top-down: program structure, 
   word-start   = ? a letter ? | "_" ;
   word-part    = ? a letter or digit ? | "_" ;
   ```
-- **Meaning:** Words are the building blocks of names and data names. A word that spells a [keyword](Glossary.md#keywords) is that keyword instead. Keywords are lowercase and case-sensitive, so `Context` is an ordinary word. `is`, `to` and `not` are keywords since 0.2.0. A program or capability written for 0.1.0 can still use them in names.
+- **Meaning:** Words are the building blocks of names and data names. A word that spells a [keyword](Glossary.md#keywords) is that keyword instead. Keywords are case-sensitive, and all but `True` and `False` are lowercase, so `Context` is an ordinary word. `is`, `to` and `not` are keywords since 0.2.0, and `before`, `after`, `all`, `with`, `without`, `default`, `this`, `True` and `False` since 0.3.0. A program or capability written for an earlier version can still use them in names.
 - **Semantics:** none
 - **Constraints:** none beyond the syntax. A declared name that contains a keyword is an error at that keyword (**RL1001**). Any other character outside a description or comment is an error (**RL0001**).
 - **Valid examples:** `Position`, `x`, `_count2`, `Größe`

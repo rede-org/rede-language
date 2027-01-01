@@ -61,8 +61,8 @@ public sealed class CliTests : IDisposable
         var info = JsonSerializer.Deserialize(output, RedeJson.Indented.ToolInfoDto)!;
         Assert.Equal(ContractVersions.SupportedProtocols, info.ProtocolVersions);
         Assert.Equal(ContractVersions.CapabilityPackage, info.CapabilityPackageVersion);
-        Assert.Equal(["0.1.0", "0.2.0"], info.LanguageVersions);
-        Assert.Equal("0.2.0", info.DefaultLanguageVersion);
+        Assert.Equal(["0.1.0", "0.2.0", "0.3.0"], info.LanguageVersions);
+        Assert.Equal("0.3.0", info.DefaultLanguageVersion);
         Assert.DoesNotContain('+', info.ToolVersion); // installers compare it with the folder the tool is installed in
     }
 

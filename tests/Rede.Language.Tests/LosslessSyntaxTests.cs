@@ -97,7 +97,7 @@ public class LosslessSyntaxTests
         string[] pieces =
         [
             "A", "Some", "Num", "x", "_y", "1", "2.5", "context", "record", "itself", "::", ":", ",", ".", "[", "]", "(", ")", "\"a \\(", "\\(", "\"", "{", "}", "=", "<=", ">=", "+", "-", "*", "/", "%",
-            "\"", "\"text\"", "'", "!", "operation", "when", "initialized", "evaluate", "as", "is", "to", "not", "?", "<", ">", " ", "\t", "\n", "\r\n", "\r", "`", "`c`", "`multi\nline`", "/", "#", "😀", " ",
+            "\"", "\"text\"", "'", "!", "operation", "when", "initialized", "evaluate", "as", "is", "to", "not", "before", "after", "all", "with", "without", "default", "this", "True", "False", "?", "<", ">", " ", "\t", "\n", "\r\n", "\r", "`", "`c`", "`multi\nline`", "/", "#", "😀", " ",
         ];
         var random = new Random(20261213);
 
