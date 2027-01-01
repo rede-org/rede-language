@@ -83,6 +83,10 @@ public static class DiagnosticDescriptors
     public static readonly DiagnosticDescriptor BeyondTheEnd = Error("RL2032", "'{0}' can't come {1} '{2}', which is '{1} all'{3}."); // G-OP-5
     public static readonly DiagnosticDescriptor BothEnds = Error("RL2033", "'{0}' can't be both 'before all' and 'after all'."); // G-OP-5
     public static readonly DiagnosticDescriptor WithAndWithout = Error("RL2034", "'{0}' can't be both 'with' and 'without' '{1}'."); // G-OP-6
+    public static readonly DiagnosticDescriptor ParentOfData = Error("RL2035", "'{0}' is {1}, and only an operation can have a parent."); // G-OP-7
+    public static readonly DiagnosticDescriptor ChildDecidesItself = Error("RL2036", "'{0}' is a child of '{1}', which decides when it is considered, so it can't {2}."); // G-OP-7
+    public static readonly DiagnosticDescriptor RecursiveParent = Error("RL2037", "'{0}' can't be part of itself: '{0}' is a child of {1}."); // G-OP-7
+    public static readonly DiagnosticDescriptor SeveralParents = Error("RL2038", "'{0}' can have only one parent."); // G-OP-7
 
     // ---- RL3xxx: capabilities ----
     public static readonly DiagnosticDescriptor DuplicateCapability = Error("RL3001", "Capability '{0}' is included more than once.");

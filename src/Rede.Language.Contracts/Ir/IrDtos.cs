@@ -129,7 +129,7 @@ public sealed record IrOperationDto
     /// <summary>The declaration's prose description, normalized to single spaces; empty when there is none.</summary>
     public required string Description { get; init; }
 
-    /// <summary>The contexts the operation requires (G-OP-2), in description order.</summary>
+    /// <summary>The contexts the operation requires (G-OP-2), in description order. A child (<see cref="IrChildOfDto"/>) has none.</summary>
     public IReadOnlyList<IrParameterDto> Parameters { get; set; } = [];
 
     /// <summary>The qualifications (G-OP-3): part of the operation's "when".</summary>
@@ -141,7 +141,10 @@ public sealed record IrOperationDto
     /// <summary>The operation's logic; empty for qualification-only and external operations.</summary>
     public IReadOnlyList<IrStatementDto> Body { get; set; } = [];
 
-    /// <summary>True for an operation declared by a capability without logic: per-target bindings supply its body.</summary>
+    /// <summary>
+    /// True for an operation declared by a capability without logic: per-target bindings supply its body. One that the
+    /// capability itself gives children isn't external. It only groups them.
+    /// </summary>
     public required bool IsExternal { get; init; }
 
     /// <summary>Symbol ids of the declarations this operation refers to (parameter types, contexts it evaluates, …).</summary>
@@ -167,6 +170,7 @@ public sealed record IrParameterDto
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
 [JsonDerivedType(typeof(IrWhenInitializedDto), "whenInitialized")]
 [JsonDerivedType(typeof(IrConditionDto), "condition")]
+[JsonDerivedType(typeof(IrChildOfDto), "childOf")]
 [JsonDerivedType(typeof(IrWithDto), "with")]
 [JsonDerivedType(typeof(IrWithoutDto), "without")]
 public abstract record IrQualificationDto
@@ -196,6 +200,18 @@ public sealed record IrConditionDto : IrQualificationDto
     public required IrExpressionDto Left { get; init; }
 
     public required IrExpressionDto Right { get; init; }
+}
+
+/// <summary>
+/// The operation is a child of another one (grammar G-OP-7, semantics S-HIER-1). It is considered each time its parent has
+/// occurred, after the parent's own logic, and never otherwise. It has no <c>parameters</c> and isn't <c>whenInitialized</c>.
+/// An <c>input</c> in it is one of its parent's, or its parent's parent's, and so on. An operation has one of these at most,
+/// and parents never form a loop.
+/// </summary>
+public sealed record IrChildOfDto : IrQualificationDto
+{
+    /// <summary>Id of the parent.</summary>
+    public required string Operation { get; init; }
 }
 
 /// <summary>
@@ -319,8 +335,8 @@ public sealed record IrLiteralDto : IrExpressionDto
 }
 
 /// <summary>
-/// An input context: the very context given to one of the operation's own parameters (grammar G-VAL-4, semantics
-/// S-INPUT-1). Its type is the parameter's.
+/// An input context: the very context given to one of the operation's own parameters, or of its parent's if it is a child
+/// (grammar G-VAL-4, semantics S-INPUT-1). Its type is the parameter's.
 /// </summary>
 public sealed record IrInputDto : IrExpressionDto
 {

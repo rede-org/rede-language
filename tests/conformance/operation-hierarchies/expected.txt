@@ -1,0 +1,76 @@
+program (language 0.3.0, complete)
+  capability rede.console@0.1.0
+  document ../_capabilities/console/console.rede (rede.console)
+  document main.rede ($app)
+  context rede.console:Console Message "a String of text to show in the console"
+    field itself : String (primary), default ""
+  context $app:Count "a Num"
+    field itself : Num (primary), default 0
+  operation rede.console:Write Console Message "writes a Console Message to the console" (external)
+    depends on rede.console:Console Message
+    parameter message : rede.console:Console Message
+  operation $app:Handle Count "decides what a Count means"
+    depends on $app:Count, rede.console:Console Message
+    parameter count : $app:Count
+    when greater
+      read itself : Num
+        input count : $app:Count
+      literal Num 0
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Looking."
+  operation $app:Report Even
+    depends on $app:Handle Count, rede.console:Console Message
+    child of $app:Handle Count
+    when equal
+      read itself : Num
+        operator remainder : $app:Count
+          input count : $app:Count
+          literal Num 2
+      literal Num 0
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "Even."
+  operation $app:Report Big
+    depends on $app:Handle Count, $app:Report Even, rede.console:Console Message
+    child of $app:Handle Count
+    when greater
+      read itself : Num
+        input count : $app:Count
+      literal Num 100
+    after $app:Report Even
+    body
+      evaluate
+        as rede.console:Console Message
+          convert : String
+            read itself : Num
+              input count : $app:Count
+  operation $app:Report Odd "for a Count that is odd"
+    depends on $app:Handle Count, $app:Report Even
+    child of $app:Handle Count
+    without $app:Report Even
+  operation $app:Report One
+    depends on $app:Report Odd, rede.console:Console Message
+    child of $app:Report Odd
+    when equal
+      read itself : Num
+        input count : $app:Count
+      literal Num 1
+    body
+      evaluate
+        as rede.console:Console Message
+          literal String "One."
+  operation $app:After Counting "a Count"
+    depends on $app:Count, $app:Handle Count
+    parameter count : $app:Count
+    after $app:Handle Count
+  operation $app:Log Message
+    depends on rede.console:Write Console Message, $app:Count
+    child of rede.console:Write Console Message
+    body
+      evaluate
+        as $app:Count
+          literal Num 0
+0 error(s), 0 warning(s)

@@ -30,7 +30,7 @@
   </table></div>
   <p>Every declaration also has its place in the source, and <code>dependsOn</code>, the declarations it refers to.</p>
   <h3>When an operation occurs</h3>
-  <p>Its <code>parameters</code> say which contexts it requires, and its <code>qualifications</code> must all hold. A qualification is <code>whenInitialized</code> (<a href="FeatureMap.html#L002">L002</a>), a <code>condition</code> (<a href="FeatureMap.html#L010">L010</a>), or <code>with</code> or <code>without</code> another operation (<a href="FeatureMap.html#L019">L019</a>). Its <code>ordering</code> holds the orders it states (<a href="FeatureMap.html#L005">L005</a>).</p>
+  <p>Its <code>parameters</code> say which contexts it requires, and its <code>qualifications</code> must all hold. A qualification is <code>whenInitialized</code> (<a href="FeatureMap.html#L002">L002</a>), a <code>condition</code> (<a href="FeatureMap.html#L010">L010</a>), <code>childOf</code> a parent (<a href="FeatureMap.html#L020">L020</a>), or <code>with</code> or <code>without</code> another operation (<a href="FeatureMap.html#L019">L019</a>). Its <code>ordering</code> holds the orders it states (<a href="FeatureMap.html#L005">L005</a>).</p>
   <h3>What logic is made of</h3>
   <p>Each part of an operation's logic has a <code>kind</code>. A value also has its <code>type</code>.</p>
   <div class="scroll"><table>
@@ -42,7 +42,7 @@
     <tr><td><code>change</code></td><td>A statement that gives data new values</td><td><a href="FeatureMap.html#L015">L015</a></td></tr>
     <tr><td><code>operable</code></td><td>Several contexts, evaluated together</td><td><a href="FeatureMap.html#L007">L007</a></td></tr>
     <tr><td><code>literal</code></td><td>Text, or an exact number of any size, written as text</td><td><a href="FeatureMap.html#L003">L003</a>, <a href="FeatureMap.html#L008">L008</a></td></tr>
-    <tr><td><code>input</code></td><td>One of the contexts the operation was given</td><td><a href="FeatureMap.html#L003">L003</a></td></tr>
+    <tr><td><code>input</code></td><td>One of the contexts the operation, or its parent, was given</td><td><a href="FeatureMap.html#L003">L003</a></td></tr>
     <tr><td><code>read</code></td><td>One of the data inside a context or record. <code>itself</code> is the primary value.</td><td><a href="FeatureMap.html#L014">L014</a></td></tr>
     <tr><td><code>operator</code></td><td>Arithmetic on two values, or joining two texts, <code>left</code> and <code>right</code></td><td><a href="FeatureMap.html#L013">L013</a></td></tr>
     <tr><td><code>negative</code></td><td>The negative of a value</td><td><a href="FeatureMap.html#L013">L013</a></td></tr>
@@ -70,6 +70,7 @@
     <tr><th>In the IR</th><th>What has to be supported</th><th>Rules</th></tr>
     <tr><td><code>ordering</code>, with <code>before</code>, <code>after</code>, <code>beforeAll</code> and <code>afterAll</code></td><td>Giving operations their turns in the stated order. A compiler can work out one order for the whole program.</td><td><a href="../Language/Semantics.md#s-ord-2">S-ORD-2</a></td></tr>
     <tr><td><code>with</code>, <code>without</code></td><td>Remembering which operations occurred for the same reason. The named one has its turn first.</td><td><a href="../Language/Semantics.md#s-with-1">S-WITH-1</a></td></tr>
+    <tr><td><code>childOf</code></td><td>Considering children as part of their parent's turn, after its logic, with the parent's contexts. This goes for the children of an external operation too.</td><td><a href="../Language/Semantics.md#s-hier-1">S-HIER-1</a></td></tr>
   </table></div>
   <div class="callout"><b><code>before</code> and <code>after</code> aren't refused by every older tool,</b> because the IR has had a place for them since 0.1.0. Rede.Compiler accepts them without checking for loops, and Rede.Net warns that it ignores them. Every other addition of 0.3.0 is refused by a tool that doesn't know it.</div>
   <h3>For anyone reading it</h3>

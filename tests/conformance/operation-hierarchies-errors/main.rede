@@ -1,0 +1,33 @@
+Count :: a Num : context.
+Handle Count :: a Count : operation <count>?
+    total is count + 1,
+    evaluate total.
+
+`RL2036: the parent decides when a child is considered.`
+Requires [Handle Count] :: a Count : operation <other>.
+Starts [Handle Count] :: operation when initialized.
+
+`RL2037: an operation can't be part of itself.`
+First [Second] :: operation?
+    evaluate count.
+Second [First] :: operation.
+
+`RL2038: one parent.`
+Torn [Handle Count, Starts] :: operation.
+
+`RL2035: only operations have parents.`
+Amount [Handle Count] :: a Num : context.
+
+`RL2008, RL2009: the parent must be an operation.`
+Lost [Handle Cuont] :: operation when count > 0.
+Kept [Count] :: operation.
+
+`RL2030: a child names only its siblings, and no one else names it.`
+Sibling [Handle Count] :: operation after Other, before Starts.
+Other :: a Count : operation <count> before Sibling.
+
+`RL2014: what the parent's logic names is its own.`
+Curious [Handle Count] :: operation when total > 1.
+
+`RL1010: the brackets must hold a name.`
+Nameless [] :: operation.

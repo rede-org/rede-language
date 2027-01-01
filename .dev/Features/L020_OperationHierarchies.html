@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L020: Operation hierarchies (in design)</title>
+<title>L020: Operation hierarchies</title>
 <link rel="stylesheet" href="features.css">
 </head>
 <body>
 <main>
 <header>
   <h1>L020 · Operation hierarchies</h1>
-  <p>Stage: <b>in design</b>, for language 0.3.0. The design is settled, and nothing here is built yet.</p>
-  <p class="small">Builds on <a href="FeatureMap.html#L005">L005</a>, <a href="FeatureMap.html#L010">L010</a> and <a href="FeatureMap.html#L019">L019</a>. Part of the <a href="Plan-0.3.0.html">0.3.0 plan</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
+  <p>Stage: <b>implemented</b>, since language 0.3.0 and IR version 1.</p>
+  <p class="small">Builds on <a href="FeatureMap.html#L005">L005</a>, <a href="FeatureMap.html#L010">L010</a> and <a href="FeatureMap.html#L019">L019</a>. Back to the <a href="FeatureMap.html">feature map</a>.</p>
 </header>
 
 <section id="summary">
@@ -44,11 +44,11 @@ Handle Count :: decides what a Count means : operation &lt;count&gt; when count 
   <h3>What is reported</h3>
   <div class="scroll"><table>
     <tr><th>Written</th><th>Why it is an error</th></tr>
-    <tr><td><code>Report Even [Handle Count] :: for a Count : operation &lt;count&gt;?</code></td><td>A child can't require contexts of its own (new code)</td></tr>
-    <tr><td><code>[Handle Count] :: operation when initialized?</code></td><td>The parent decides when a child is considered (new code)</td></tr>
-    <tr><td><code>[First, Second]</code></td><td>An operation has one parent (new code)</td></tr>
-    <tr><td><code>A [B] ::</code> and <code>B [A] ::</code></td><td>An operation can't be its own parent (new code)</td></tr>
-    <tr><td><code>after Report</code>, in a child, where <code>Report</code> isn't a sibling</td><td>A child can name only siblings (new code)</td></tr>
+    <tr><td><code>Report Even [Handle Count] :: for a Count : operation &lt;count&gt;?</code></td><td>A child can't require contexts of its own (<code>RL2036</code>)</td></tr>
+    <tr><td><code>[Handle Count] :: operation when initialized?</code></td><td>The parent decides when a child is considered (<code>RL2036</code>)</td></tr>
+    <tr><td><code>[First, Second]</code></td><td>An operation has one parent (<code>RL2038</code>)</td></tr>
+    <tr><td><code>A [B] ::</code> and <code>B [A] ::</code></td><td>An operation can't be its own parent (<code>RL2037</code>)</td></tr>
+    <tr><td><code>after Report</code>, in a child, where <code>Report</code> isn't a sibling</td><td>A child can name only siblings (<code>RL2030</code>)</td></tr>
   </table></div>
 </section>
 
@@ -67,12 +67,31 @@ Handle Count :: decides what a Count means : operation &lt;count&gt; when count 
 
 <section id="how-it-works">
   <h2>How it works</h2>
-  <p>Parents are bound before their children, so that the parent's contexts are in reach. Orders are then checked separately for each parent's children.</p>
-  <p>The IR gains a kind of qualification, <code>childOf</code>, that names the parent. A compiler that doesn't know it refuses the program, where an unknown property would be ignored and the child would be treated as an operation of its own. Every operation stays in one list, and Reder can draw the flow from the parents and the orders.</p>
+  <p>Parents are bound before their children, so that the parent's contexts are in reach. Orders are then checked separately for each parent's children. In the IR, the parent is a kind of qualification:</p>
+<pre><code>{ "kind": "childOf", "operation": "$app:Handle Count" }</code></pre>
+  <ul>
+    <li><b>Every operation stays in one list.</b> A tool that draws the flow follows each <code>childOf</code> and the orders.</li>
+    <li><b>A child has no <code>parameters</code>.</b> An <code>input</code> in it is its parent's, or that of the closest parent above that requires contexts.</li>
+    <li><b>An older compiler refuses it,</b> because it doesn't know the kind. It would ignore an unknown property, and treat the child as an operation of its own.</li>
+    <li><b>A parent from a capability</b> stays external if only the program gives it children.</li>
+  </ul>
 </section>
 
 <section id="record">
   <h2>Record</h2>
+  <h3>Where it lives</h3>
+  <div class="scroll"><table>
+    <tr><th>Part</th><th>Code, under <code>src/Rede.Language/</code></th></tr>
+    <tr><td>Reading a parent</td><td><code>ParseParent</code> in <code>Syntax/Parser.cs</code></td></tr>
+    <tr><td>Finding it</td><td><code>BindParents</code> in <code>Semantics/Binder.cs</code></td></tr>
+    <tr><td>Keeping order within a family</td><td><code>Semantics/OperationOrder.cs</code></td></tr>
+    <tr><td>What it becomes</td><td><code>IrChildOf</code> in <code>Ir/IrNodes.cs</code></td></tr>
+  </table></div>
+  <h3>How it is tested</h3>
+  <ul>
+    <li><b>Conformance cases:</b> <code>operation-hierarchies</code> and <code>operation-hierarchies-errors</code>.</li>
+    <li><b>Unit tests:</b> <code>OperationControlTests</code>.</li>
+  </ul>
   <h3>Known limits</h3>
   <ul>
     <li><b>A child can't require contexts of its own.</b> An enclosing behavior may allow this later.</li>

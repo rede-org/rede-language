@@ -282,8 +282,8 @@ Keywords are lowercase and case-sensitive: `Context` is an ordinary word.
 - **Kind:** symbol (paired)
 - **Spelling:** `[` opens, `]` closes
 - **Token:** `TokenKind.OpenBracket`, `TokenKind.CloseBracket`
-- **Meaning:** Enclose a **stand-in**: a value that takes the place of another in specific circumstances. After a data name, the stand-in is the data value's default. Since 0.2.0, they also enclose the data given to a new instance: `Order [price[5]]`.
-- **Used in:** [G-DATA-4](Grammar.md#g-data-4), [G-VAL-5](Grammar.md#g-val-5)
+- **Meaning:** Enclose a **stand-in**: a value that takes the place of another in specific circumstances. After a data name, the stand-in is the data value's default. Since 0.2.0, they also enclose the data given to a new instance: `Order [price[5]]`. Since 0.3.0, after an operation's name, they enclose the name of its parent: `Report Big [Handle Count] :: …`.
+- **Used in:** [G-DATA-4](Grammar.md#g-data-4), [G-VAL-5](Grammar.md#g-val-5), [G-OP-7](Grammar.md#g-op-7)
 - **Example:** `context x[-1], y[-1].`
 - **Since:** 0.1.0
 - **Status:** Implemented
@@ -487,7 +487,6 @@ Each gets a full entry when its feature is built. The words are keywords only fr
 
 | Word or symbol | Meaning | Rule |
 |---|---|---|
-| `[ ]` after an operation's name | Holds the name of its parent | [G-OP-7](Grammar.md#g-op-7) |
 | `default` | The child that occurs when no other does | [G-OP-8](Grammar.md#g-op-8) |
 | `True`, `False` | The two values of `Bool` | [G-VAL-9](Grammar.md#g-val-9) |
 | `Bool` | Built-in type. Default value: `False`. | [G-VAL-9](Grammar.md#g-val-9) |

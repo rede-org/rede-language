@@ -100,12 +100,24 @@ public sealed class NameSyntax(ImmutableArray<Token> words) : SyntaxNode
     public override IEnumerable<Token> DescendantTokens() => Words;
 }
 
+/// <summary>G-OP-7: <c>[Parent Name]</c> after an operation's name. There is one name, and the binder refuses more.</summary>
+public sealed class ParentSyntax(Token openBracket, ImmutableArray<NameSyntax> names, ImmutableArray<Token> separators, Token closeBracket) : SyntaxNode
+{
+    public Token OpenBracket { get; } = openBracket;
+    public ImmutableArray<NameSyntax> Names { get; } = names;
+    public ImmutableArray<Token> Separators { get; } = separators;
+    public Token CloseBracket { get; } = closeBracket;
+
+    public override IEnumerable<Token> DescendantTokens() => Separated(Names, Separators).Prepend(OpenBracket).Append(CloseBracket);
+}
+
 /// <summary>
-/// The shared head of every declaration: <c>name :: [description :]</c> followed by the keyword saying what
+/// The shared head of every declaration: <c>name [ [parent] ] :: [description :]</c> followed by the keyword saying what
 /// is declared. With no description, <see cref="Colon"/> is null (e.g. <c>Name :: operation …</c>).
 /// </summary>
 public abstract class DeclarationSyntax(
     ImmutableArray<Token> nameWords,
+    ParentSyntax? parent,
     Token doubleColon,
     ImmutableArray<Token> description,
     Token? colon,
@@ -113,6 +125,9 @@ public abstract class DeclarationSyntax(
 {
     /// <summary>G-NAME-1: the words of the name, e.g. <c>Some</c>, <c>Num</c>.</summary>
     public ImmutableArray<Token> NameWords { get; } = nameWords;
+
+    /// <summary>G-OP-7: the parent in brackets, or null. Only an operation can have one, which the binder checks.</summary>
+    public ParentSyntax? Parent { get; } = parent;
 
     public Token DoubleColon { get; } = doubleColon;
 
@@ -139,6 +154,11 @@ public abstract class DeclarationSyntax(
             yield return word;
         }
 
+        foreach (var token in Parent?.DescendantTokens() ?? [])
+        {
+            yield return token;
+        }
+
         yield return DoubleColon;
         foreach (var token in Description)
         {
@@ -157,13 +177,14 @@ public abstract class DeclarationSyntax(
 /// <summary>G-DATA-1: <c>Name :: [description :] context [data names] .</c> (or <c>record</c>).</summary>
 public sealed class DataTypeDeclarationSyntax(
     ImmutableArray<Token> nameWords,
+    ParentSyntax? parent,
     Token doubleColon,
     ImmutableArray<Token> description,
     Token? colon,
     Token kindKeyword,
     ImmutableArray<DataNameSyntax> dataNames,
     ImmutableArray<Token> separators,
-    Token period) : DeclarationSyntax(nameWords, doubleColon, description, colon, kindKeyword)
+    Token period) : DeclarationSyntax(nameWords, parent, doubleColon, description, colon, kindKeyword)
 {
     /// <summary>G-DATA-3: the data names, possibly empty.</summary>
     public ImmutableArray<DataNameSyntax> DataNames { get; } = dataNames;
@@ -210,6 +231,7 @@ public sealed class StandInSyntax(Token openBracket, Token? minus, Token value, 
 /// </summary>
 public sealed class OperationDeclarationSyntax(
     ImmutableArray<Token> nameWords,
+    ParentSyntax? parent,
     Token doubleColon,
     ImmutableArray<Token> description,
     Token? colon,
@@ -220,7 +242,7 @@ public sealed class OperationDeclarationSyntax(
     Token? question,
     ImmutableArray<StatementSyntax> statements,
     ImmutableArray<Token> statementSeparators,
-    Token period) : DeclarationSyntax(nameWords, doubleColon, description, colon, operationKeyword)
+    Token period) : DeclarationSyntax(nameWords, parent, doubleColon, description, colon, operationKeyword)
 {
     /// <summary>G-OP-2: the parameters, or null when there are none.</summary>
     public ParameterListSyntax? Parameters { get; } = parameters;

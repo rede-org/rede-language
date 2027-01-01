@@ -8,7 +8,7 @@ using Rede.Language.Text;
 
 namespace Rede.Language.Tests;
 
-/// <summary>How operations relate to each other: their order, and whether one depends on another.</summary>
+/// <summary>How operations relate to each other: their order, whether one depends on another, and which are part of one.</summary>
 public class OperationControlTests
 {
     private const string Declarations = """
@@ -159,6 +159,73 @@ public class OperationControlTests
 
         Assert.Contains("\"qualifications\":[{\"kind\":\"with\",\"operation\":\"$app:B\",", json);
         Assert.Contains("{\"kind\":\"without\",\"operation\":\"$app:C\",", json);
+    }
+
+    // ---- L020: hierarchies ----
+
+    private const string Parent = "P :: a Score : operation <score>.\n";
+
+    [Theory]
+    [InlineData("C [P] :: operation.")]
+    [InlineData("C [P] :: operation?\n evaluate score.")]
+    [InlineData("C [P] :: for a Num of the Score : operation when score > 0.")]
+    [InlineData("C [P] :: operation.\nD [C] :: operation when score > 0? score is 1.")]
+    [InlineData("D [C] :: operation when score > 0.\nC [P] :: operation.")]
+    [InlineData("C [P] :: operation after all.\nD [P] :: operation before C.\nE :: a Score : operation <s> after P.")]
+    [InlineData("C [P] :: operation?\n evaluate score\nD [P] :: operation.", "RL1001")]                     // a missing '.'
+    [InlineData("C [P] :: operation\nD [P] :: operation.", "RL1001")]
+    [InlineData("C [P] :: no colon\nD [P] :: operation.", "RL1001")]
+    [InlineData("C [P] :: no colon, or [brackets]\nP2 :: a Score : operation <s>.", "RL1001")]
+    [InlineData("C\n[P] :: operation.", "RL2002", "RL1001", "RL1005")]                                       // a head is on one line
+    [InlineData("C [P :: operation.", "RL1001")]
+    [InlineData("C [P, P] :: operation? evaluate score.", "RL2038")]
+    [InlineData("C [Q] :: operation? evaluate score, x is 1.", "RL2008")]                                    // its contexts aren't known
+    [InlineData("C [Q] :: operation after P.", "RL2008")]
+    [InlineData("C [C] :: operation.", "RL2037")]
+    [InlineData("C [D] :: operation.\nD [E] :: operation.\nE [D] :: operation.", "RL2037")]
+    [InlineData("C [P] :: a Score : operation <other> when other > score.", "RL2036")]
+    [InlineData("C [P] :: a Score : operation <a, b>.", "RL2002", "RL2036")]
+    [InlineData("C [P] :: operation when initialized.", "RL2036")]
+    [InlineData("C [P] :: record.", "RL2035")]
+    [InlineData("C [P] :: operation.\nD [C] :: operation after P.", "RL2030")]
+    [InlineData("C [P] :: operation.\nD [C] :: operation.\nE [P] :: operation after D.", "RL2030")]
+    [InlineData("C [P] :: operation without P.", "RL2030")]
+    [InlineData("A :: a Score : operation <score>? x is 1, evaluate x as Score.\nC [A] :: operation when x > 0.", "RL2014")]
+    public void Children_belong_to_their_parent(string source, params string[] codes) => AssertReports(Parent + source, codes);
+
+    [Fact]
+    public void A_grandchild_has_the_contexts_of_the_first()
+    {
+        var result = Analyze(Parent + "D [C] :: operation when score > 0.\nC [P] :: operation.");
+
+        var child = Operation(result, "D");
+        Assert.Empty(child.Parameters);
+        Assert.Equal("$app:C", Assert.IsType<IrChildOf>(child.Qualifications[0]).Parent.ToString());
+        Assert.IsType<IrInput>(Assert.IsType<IrRead>(Assert.IsType<IrCondition>(child.Qualifications[1]).Left).Value);
+        Assert.Contains("\"qualifications\":[{\"kind\":\"childOf\",\"operation\":\"$app:C\",\"location\":", Json(result));
+    }
+
+    [Fact]
+    public void A_capabilitys_operation_that_it_gives_children_isnt_external()
+    {
+        const string capability = "Reply :: a String : context.\nGroup :: a Reply : operation <reply>.\nSay [Group] :: operation.\nLog :: a Reply : operation <reply>.";
+
+        var result = Analyze("Count [Log] :: operation? evaluate reply.", capability: capability);
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal([("Group", false), ("Say", true), ("Log", true), ("Count", false)], result.Program.Operations.Select(o => (o.Id.Name, o.IsExternal)));
+    }
+
+    [Fact]
+    public void An_older_program_is_told_which_version_a_parent_needs() =>
+        Assert.Equal(["RL9002"], Analyze(Parent + "C [P] :: operation when score > 0? evaluate score.", "0.2.0").Diagnostics.Select(d => d.Code));
+
+    [Fact]
+    public void Deep_hierarchies_are_analyzed()
+    {
+        var source = string.Concat(Enumerable.Range(1, 5000).Reverse().Select(i => $"C{i} [C{i - 1}] :: operation.\n"));
+
+        Assert.Empty(Analyze("C0 :: a Score : operation <score>.\n" + source).Diagnostics);
     }
 
     [Fact]

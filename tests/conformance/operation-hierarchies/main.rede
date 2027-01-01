@@ -1,0 +1,22 @@
+Count :: a Num : context.
+
+Handle Count :: decides what a Count means : operation <count> when count > 0?
+    evaluate "Looking." as Console Message.
+
+    Report Even [Handle Count] :: operation when count % 2 = 0?
+        evaluate "Even." as Console Message.
+
+    Report Big [Handle Count] :: operation when count > 100, after Report Even?
+        evaluate count to Console Message.
+
+`A child that only groups others. Its description is prose, and the Count in it isn't required again.`
+    Report Odd [Handle Count] :: for a Count that is odd : operation without Report Even.
+
+        Report One [Report Odd] :: operation when count = 1?
+            evaluate "One." as Console Message.
+
+After Counting :: a Count : operation <count> after Handle Count.
+
+`A capability's operation can have children too.`
+Log Message [Write Console Message] :: operation?
+    evaluate 0 as Count.
